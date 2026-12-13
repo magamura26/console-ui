@@ -26,6 +26,7 @@ dynamic = ["version"]
 dependencies = []
 
 [project.urls]
+Homepage = "https://conui.csabagergely.hu"
 Source = "https://github.com/magamura26/console-ui"
 Changelog = "https://github.com/magamura26/console-ui/blob/main/CHANGELOG.md"
 Documentation = "https://github.com/magamura26/console-ui/blob/main/docs/guide/en/index.md"

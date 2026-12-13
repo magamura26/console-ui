@@ -6,7 +6,7 @@ console_ui is one Python package with no dependencies. Install it with pip from 
 
 - Python 3.9 or newer. `console_ui/__init__.py` sets `MIN_PYTHON = (3, 9)`. On an older interpreter, `import console_ui` raises `ImportError` with the message `console_ui needs Python 3.9 or newer`, followed by the running version.
 - No third-party packages.
-- A terminal with 24-bit colour, on Unix (Linux, macOS, SSH) or a Windows 10+ console. See [Platform backends](platforms.md).
+- A terminal with 24-bit colour, on Linux, macOS (not tested yet) or a Windows 10+ console, locally or over SSH. See [Platform backends](platforms.md).
 
 ## Install with pip
 

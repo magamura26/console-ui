@@ -6,7 +6,7 @@ A console_ui application runs in one terminal window and takes over that window 
 
 - Python 3.9 or newer. console_ui has no third-party dependencies.
 - A terminal that supports 24-bit colour (truecolor). Current terminal emulators do. For a terminal without it, see [Display and terminal](display.md).
-- A Unix terminal (Linux, macOS, or an SSH session) or a Windows 10+ console. Both take mouse input.
+- A terminal on Linux or macOS (not tested yet), or a Windows 10+ console, locally or over SSH. Both take mouse input.
 - A window of at least 100 columns by 30 rows to see every demo page.
 
 ## Start the demo

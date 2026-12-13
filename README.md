@@ -22,7 +22,7 @@ python3 run_demo.py --page forms   # open one page first (--list names them all)
 python3 tools/mouse_probe.py        # diagnostic: dump raw read_key() events
 ```
 
-Linux (also macOS and SSH) and Windows 10+ consoles, both with mouse.
+Linux, macOS (not tested yet) and Windows 10+ consoles, with mouse, locally or over SSH.
 Truecolor required: every modern terminal emulator qualifies. Resize to at
 least 100x30 for the demo. A full guide lives in [`docs/guide/`](docs/guide/en/index.md).
 

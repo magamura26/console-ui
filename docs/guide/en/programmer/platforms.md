@@ -1,6 +1,6 @@
 # Platform backends
 
-console_ui runs on Unix terminals (Linux, macOS, SSH) and on the Windows console. The platform code sits in two modules, `console_ui/keyboard.py` and `console_ui/keyboard_win.py`. Nothing above the keyboard layer branches on the platform. This page describes the two backends, `RawMode`, resize handling, the Esc delay and the environment variables that change them.
+console_ui runs on Unix terminals (Linux; macOS uses the same code and is not tested yet) and on the Windows console, locally or over SSH. The platform code sits in two modules, `console_ui/keyboard.py` and `console_ui/keyboard_win.py`. Nothing above the keyboard layer branches on the platform. This page describes the two backends, `RawMode`, resize handling, the Esc delay and the environment variables that change them.
 
 ## Support matrix
 
