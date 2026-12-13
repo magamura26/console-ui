@@ -1,0 +1,14 @@
+{
+  "demo.morph.title": "Theme morph",
+  "demo.morph.blurb": "Themes cross-fade into each other instead of switching",
+  "demo.morph.lacks": "[hotkey::b]LAB[-] [text]No theme transition in the framework.[-] The palette is blended on each tick.",
+  "demo.morph.status": "↑↓: fade theme",
+  "demo.morph.auto": "Auto",
+  "demo.morph.speed": "Fade",
+  "demo.morph.speed.0": "¼ s",
+  "demo.morph.speed.1": "½ s",
+  "demo.morph.speed.2": "1 s",
+  "demo.morph.speed.3": "2 s",
+  "demo.morph.keys": "[hotkey]↑↓[-] or a click picks a theme",
+  "demo.morph.help": "Theme morph\n\nconsoleUI switches themes between two frames: a theme is a table from role\nnames (accent, winBg, text ...) to colours, and the cells on screen hold\nthe names. This page swaps the table gradually. For the length of a fade it\ngives the app a table that lies between the two themes, every colour mixed\na little further toward the new one on each step, and asks for the whole\nscreen to be sent again. The menu bar, the status row and every widget\nfade with it, because they are all painted in role names.\n\nUsing it\n  the list     move the highlight (arrows, a click, the wheel): the demo\n               fades to that theme. Pick another half way and the fade\n               goes on from the colours it had reached.\n  Auto         walks through all themes, one fade after another\n  Fade         how long a fade takes\n\nOn the right: a plasma in the theme's colours, the fade's progress, and\nevery colour role as a patch with the value it has right now.\n\nGood to know\n  Every step repaints the whole terminal. On a large terminal a fade takes\n  fewer steps, not more time.\n  A theme you pick here stays when you leave the page. A theme Auto walked\n  to does not: the one you had comes back.\n  The Theme dialog of the system menu still switches at once.\n\nKeys\n  ↑ ↓          the next theme in the list: the fade starts at once\n  Tab          to Auto and Fade\n  Space        on Auto: start and stop the walk through all themes\n  ← →          on Fade: shorter and longer\n\nTry\n  Hold ↓ and watch one fade run into the next.\n  Set Fade to its longest and read the role patches while they change."
+}

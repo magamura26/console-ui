@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "name": "markdown",
+  "title": "Markdown",
+  "aliases": ["md", "mkd", "mdown"],
+  "extensions": [".md", ".markdown", ".mkd", ".mdown", ".mdx"],
+  "states": {
+    "root": [
+      {"match": "^(\\s*)(```+)([ \\t]*)([A-Za-z0-9_+.#-]*)(.*)$", "groups": [null, "punctuation", null, "label", "meta"], "embed": {"language_group": 4, "end": "^\\s*```+\\s*$", "end_token": "punctuation"}},
+      {"match": "^(\\s*)(~~~+)([ \\t]*)([A-Za-z0-9_+.#-]*)(.*)$", "groups": [null, "punctuation", null, "label", "meta"], "embed": {"language_group": 4, "end": "^\\s*~~~+\\s*$", "end_token": "punctuation"}},
+      {"match": "^\\s{0,3}#{1,6}(?:\\s.*)?$", "token": "heading"},
+      {"match": "^\\s{0,3}=+\\s*$", "token": "heading"},
+      {"match": "^\\s{0,3}(?:-(?:\\s*-){2,}|\\*(?:\\s*\\*){2,}|_(?:\\s*_){2,})\\s*$", "token": "meta"},
+      {"match": "^\\s*(?:\\|\\s*)?:?-{2,}:?\\s*(?:\\|\\s*:?-{2,}:?\\s*)*(?:\\|\\s*)?$", "token": "punctuation"},
+      {"match": "<!--.*?-->", "token": "comment"},
+      {"match": "<!--", "token": "comment", "push": "htmlcomment"},
+      {"match": "^(\\s{0,3})((?:>[ \\t]?)+)", "groups": [null, "punctuation"]},
+      {"match": "^(\\s*)([-+*]|[0-9]{1,9}[.)])([ \\t]+)(?:(\\[[ xX]\\])([ \\t]+))?", "groups": [null, "punctuation", null, "meta", null]},
+      {"match": "^(\\s{0,3})(\\[\\^[^\\]]+\\])(:)", "groups": [null, "label", "punctuation"]},
+      {"match": "^(\\s{0,3})(\\[[^\\]]+\\])(:)(\\s*)(\\S+)", "groups": [null, "label", "punctuation", null, "link"]},
+      {"match": "``[^`]*(?:`[^`]+)*``|`[^`]+`", "token": "code"},
+      {"match": "(!)(\\[)([^\\]]*)(\\])(\\()([^)\\s]*)((?:\\s+\\\"[^\\\"]*\\\")?)(\\))", "groups": ["meta", "punctuation", "link", "punctuation", "punctuation", "string", "string", "punctuation"]},
+      {"match": "(\\[)([^\\]]*)(\\])(\\()([^)\\s]*)((?:\\s+\\\"[^\\\"]*\\\")?)(\\))", "groups": ["punctuation", "link", "punctuation", "punctuation", "string", "string", "punctuation"]},
+      {"match": "(\\[)([^\\]]+)(\\])(\\[)([^\\]]*)(\\])", "groups": ["punctuation", "link", "punctuation", "punctuation", "label", "punctuation"]},
+      {"match": "\\[\\^[^\\]]+\\]", "token": "label"},
+      {"match": "<(?:https?|ftp|mailto):[^>\\s]+>|https?://[^\\s<>)\\]]*[^\\s<>)\\].,;:!?'\\\"]", "token": "link"},
+      {"match": "</?[A-Za-z][A-Za-z0-9-]*(?:\\s[^<>]*)?/?>", "token": "tag"},
+      {"match": "\\\\[\\\\`*_{}\\[\\]()#+.!|<>~-]", "token": "string.escape"},
+      {"match": "&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);", "token": "string.escape"},
+      {"match": "[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+", "token": null},
+      {"match": "\\*\\*[^*\\s][^*]*(?:\\*[^*]+)*\\*\\*|__[^_\\s][^_]*__", "token": "strong"},
+      {"match": "\\*[^*\\s][^*]*\\*|_[^_\\s][^_]*_", "token": "emphasis"},
+      {"match": "\\[(?=[^\\]]*$)", "token": null, "push": "md_br_none"},
+      {"match": "\\[(?=[^)]*$)", "token": null, "push": "md_br_np_until"},
+      {"match": "\\[", "token": null, "push": "md_br_until"},
+      {"match": "[A-Za-z0-9]", "token": null, "push": "md_word"}
+    ],
+    "md_word": {"eol_pop": true, "rules": [
+      {"match": "(?![A-Za-z0-9])", "token": null, "pop": true},
+      {"match": "https?://[^\\s<>)\\]]*[^\\s<>)\\].,;:!?'\\\"]", "token": "link", "pop": true},
+      {"match": "[A-Za-gi-z0-9]+|h", "token": null}
+    ]},
+    "md_br_none": {"eol_pop": true, "rules": [
+      {"match": "(?=<!--)", "token": null, "pop": true},
+      {"match": "``[^`]*(?:`[^`]+)*``|`[^`]+`", "token": "code"},
+      {"match": "<(?:https?|ftp|mailto):[^>\\s]+>|https?://[^\\s<>)\\]]*[^\\s<>)\\].,;:!?'\\\"]", "token": "link"},
+      {"match": "</?[A-Za-z][A-Za-z0-9-]*(?:\\s[^<>]*)?/?>", "token": "tag"},
+      {"match": "\\\\[\\\\`*_{}\\[\\]()#+.!|<>~-]", "token": "string.escape"},
+      {"match": "&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);", "token": "string.escape"},
+      {"match": "[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+", "token": null},
+      {"match": "\\*\\*[^*\\s][^*]*(?:\\*[^*]+)*\\*\\*|__[^_\\s][^_]*__", "token": "strong"},
+      {"match": "\\*[^*\\s][^*]*\\*|_[^_\\s][^_]*_", "token": "emphasis"},
+      {"match": "[A-Za-z0-9]", "token": null, "push": "md_word"}
+    ]},
+    "md_br_np": {"eol_pop": true, "rules": [
+      {"match": "(?=<!--)", "token": null, "pop": true},
+      {"match": "``[^`]*(?:`[^`]+)*``|`[^`]+`", "token": "code"},
+      {"match": "(\\[)([^\\]]+)(\\])(\\[)([^\\]]*)(\\])", "groups": ["punctuation", "link", "punctuation", "punctuation", "label", "punctuation"]},
+      {"match": "\\[\\^[^\\]]+\\]", "token": "label"},
+      {"match": "<(?:https?|ftp|mailto):[^>\\s]+>|https?://[^\\s<>)\\]]*[^\\s<>)\\].,;:!?'\\\"]", "token": "link"},
+      {"match": "</?[A-Za-z][A-Za-z0-9-]*(?:\\s[^<>]*)?/?>", "token": "tag"},
+      {"match": "\\\\[\\\\`*_{}\\[\\]()#+.!|<>~-]", "token": "string.escape"},
+      {"match": "&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);", "token": "string.escape"},
+      {"match": "[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+", "token": null},
+      {"match": "\\*\\*[^*\\s][^*]*(?:\\*[^*]+)*\\*\\*|__[^_\\s][^_]*__", "token": "strong"},
+      {"match": "\\*[^*\\s][^*]*\\*|_[^_\\s][^_]*_", "token": "emphasis"},
+      {"match": "\\[(?=[^\\]]*$)", "token": null, "next": "md_br_none"},
+      {"match": "\\[", "token": null, "next": "md_br_np_until"},
+      {"match": "[A-Za-z0-9]", "token": null, "push": "md_word"}
+    ]},
+    "md_br_until": {"eol_pop": true, "rules": [
+      {"match": "(?=\\])", "token": null, "pop": true},
+      {"match": "(?=<!--)", "token": null, "pop": true},
+      {"match": "``[^`]*(?:`[^`]+)*``|`[^`]+`", "token": "code", "pop": true},
+      {"match": "\\[\\^[^\\]]+\\]", "token": "label", "pop": true},
+      {"match": "<(?:https?|ftp|mailto):[^>\\s]+>|https?://[^\\s<>)\\]]*[^\\s<>)\\].,;:!?'\\\"]", "token": "link", "pop": true},
+      {"match": "</?[A-Za-z][A-Za-z0-9-]*(?:\\s[^<>]*)?/?>", "token": "tag", "pop": true},
+      {"match": "\\\\[\\\\`*_{}\\[\\]()#+.!|<>~-]", "token": "string.escape", "pop": true},
+      {"match": "&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);", "token": "string.escape"},
+      {"match": "[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+", "token": null},
+      {"match": "\\*\\*[^*\\s][^*]*(?:\\*[^*]+)*\\*\\*|__[^_\\s][^_]*__", "token": "strong", "pop": true},
+      {"match": "\\*[^*\\s][^*]*\\*|_[^_\\s][^_]*_", "token": "emphasis", "pop": true},
+      {"match": "[A-Za-z0-9]", "token": null, "push": "md_word"}
+    ]},
+    "md_br_np_until": {"eol_pop": true, "rules": [
+      {"match": "(?=\\])", "token": null, "next": "md_br_np"},
+      {"match": "(?=<!--)", "token": null, "pop": true},
+      {"match": "``[^`]*(?:`[^`]+)*``|`[^`]+`", "token": "code", "next": "md_br_np"},
+      {"match": "\\[\\^[^\\]]+\\]", "token": "label", "next": "md_br_np"},
+      {"match": "<(?:https?|ftp|mailto):[^>\\s]+>|https?://[^\\s<>)\\]]*[^\\s<>)\\].,;:!?'\\\"]", "token": "link", "next": "md_br_np"},
+      {"match": "</?[A-Za-z][A-Za-z0-9-]*(?:\\s[^<>]*)?/?>", "token": "tag", "next": "md_br_np"},
+      {"match": "\\\\[\\\\`*_{}\\[\\]()#+.!|<>~-]", "token": "string.escape", "next": "md_br_np"},
+      {"match": "&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);", "token": "string.escape"},
+      {"match": "[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+", "token": null},
+      {"match": "\\*\\*[^*\\s][^*]*(?:\\*[^*]+)*\\*\\*|__[^_\\s][^_]*__", "token": "strong", "next": "md_br_np"},
+      {"match": "\\*[^*\\s][^*]*\\*|_[^_\\s][^_]*_", "token": "emphasis", "next": "md_br_np"},
+      {"match": "[A-Za-z0-9]", "token": null, "push": "md_word"}
+    ]},
+    "htmlcomment": {"default": "comment", "rules": [
+      {"match": "-->", "token": "comment", "pop": true}
+    ]}
+  }
+}

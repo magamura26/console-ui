@@ -1,0 +1,77 @@
+%YAML 1.2
+---
+# Sample for the yaml definition: every state and rule.
+name: console_ui
+version: 2.14.2
+enabled: true
+nothing: null
+empty: ~
+count: 42
+ratio: -3.5e-2
+hex: 0x1F
+inf: .inf
+date: 2026-12-11
+stamp: 2026-12-11T10:20:30.5+01:00
+release: 1.2.3-rc1
+"quoted key": "double \"quoted\" value\né\x41 and a: colon"
+'single key': 'it''s single'
+plain: don't treat this apostrophe as a quote # trailing comment
+url: http://example.com:8080/path#frag
+multi: "first line
+  second line with \
+  continuation"
+multi_single: 'one
+  two'
+literal: |
+  line one: not a key
+    indented more # not a comment
+
+  after a blank line
+folded: >-
+  folded text
+  continues here
+keep: |+
+  keep trailing
+indented: |2
+    two extra spaces
+after_block: done
+steps:
+  - name: build
+    run: |
+      make all
+      make test
+    env: &env
+      CI: "1"
+      DEBUG: false
+  - name: deploy
+    env: *env
+    tags: !!set {a, b}
+    comment: !custom "tagged value"
+  - >
+    folded item
+  - plain item with # comment
+  - - nested
+    - list
+  - &anchor value
+  - !!str 123
+  -
+base: &base { retries: 3, timeout: 30 }
+derived: { <<: *base, name: "x", 'q': 'y', list: [1, 2.5, "three", true, null, [nested, flow]] }
+flow_multi: [
+  one, two,  # comment in flow
+  { k: v, "q": 1 },
+  2026-01-02, plain words
+]
+empty_flow: []
+tagged: !<tag:yaml.org,2002:str> text
+binary: !!binary |
+  R0lGODlhDAAMAIQAAP
+...
+---
+- item one
+- key: value
+  other: [a, b]
+- "string item"
+- 'single item'
+- ? complex
+- 12

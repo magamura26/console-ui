@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "language": "Deutsch",
+    "code": "de",
+    "locale": "de-DE",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": "."
+  },
+  "demo.walk.title": "Galerierundgang",
+  "demo.walk.blurb": "Eine 3D-Galerie mit den Seiten dieser Demo",
+  "demo.walk.lacks": "[hotkey::b]LAB[-] [text]Kein 3D im Framework.[-] Ein Strahl je Spalte aus Halbblock-Pixeln.",
+  "demo.walk.status": "Pfeile gehen und drehen, Enter öffnet das Bild vorn",
+  "demo.walk.open": "[accent::b]{page}[-] hängt vor dir: [hotkey]Enter[-] öffnet es",
+  "demo.walk.auto": "Die Kamera geht von selbst: [hotkey]↑[-] übernimmt",
+  "demo.walk.keys": "[hotkey]↑ ↓[-] gehen  [hotkey]← →[-] drehen  [hotkey]A D[-] seitwärts  [hotkey]M[-] Karte  [hotkey]Home[-] Tür",
+  "demo.walk.home": "Start",
+  "demo.walk.help": "Galerierundgang\n\nconsoleUI kennt kein 3D. Diese Seite schickt für jede Spalte aus Halbblock-Pixeln einen Strahl durch einen Plan aus vier Räumen; wie weit er kommt, gibt die Höhe der Wand, wo er auftrifft, die Spalte der Textur. Decke und Boden sind Verläufe aus den Farben des Themas, die Wände verblassen in sechs Stufen in der Ferne. Die sechs Bilder sind Seiten dieser Demo, von einer versteckten Kamera aufgenommen und bei jedem Themenwechsel neu.\n\nTasten\n  ↑ ↓          vor und zurück (auch das Mausrad)\n  ← →          drehen\n  A  D         nach links und rechts treten\n  Enter        die Seite des Bildes vor dir öffnen\n  M            Karte zeigen oder verbergen\n  Home         zurück zur Tür\n  Tab          weiter zum Rest der Demo\n\nBis zur ersten Taste geht die Kamera von selbst von Bild zu Bild, und wieder nach 20 Sekunden ohne Taste. Wände halten dich auf; du gleitest an ihnen entlang."
+}

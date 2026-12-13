@@ -1,0 +1,23 @@
+{
+  "demo.sheet.title": "Számolótábla",
+  "demo.sheet.blurb": "Helyben szerkeszthető cellák, képletek, újraszámítás és élő diagram",
+  "demo.sheet.name": "Háztartási költségvetés",
+  "demo.sheet.cell": "Aktuális cella",
+  "demo.sheet.chart": "{head} tételenként ({col} oszlop)",
+  "demo.sheet.chart.none": "A(z) {col} oszlopban nincs ábrázolható szám",
+  "demo.sheet.trend": "{label}, januártól áprilisig",
+  "demo.sheet.trend.none": "A(z) {row}. sorban nincs ábrázolható havi adat",
+  "demo.sheet.info.cell": "Cella",
+  "demo.sheet.info.value": "Érték",
+  "demo.sheet.info.uses": "Hivatkozik rájuk",
+  "demo.sheet.info.users": "Ezek hivatkoznak rá",
+  "demo.sheet.kind.formula": "képlet",
+  "demo.sheet.kind.number": "szám",
+  "demo.sheet.kind.text": "szöveg",
+  "demo.sheet.kind.empty": "üres",
+  "demo.sheet.edit.title": "{ref} cella",
+  "demo.sheet.edit.prompt": "Érték vagy =képlet",
+  "demo.sheet.hint.table": "Enter szerkesztés · gépelés felülír",
+  "demo.sheet.keys": "[hotkey]←↑↓→ Tab[-] mozgatás  [hotkey]Enter[-] szerkesztés  [hotkey]type[-] felülírás  [hotkey]Del[-] törlés  [hotkey]Ctrl+Z Ctrl+Y[-] visszavonás, ismétlés  [hotkey]Esc[-] mégse",
+  "demo.sheet.help": "Számolótábla: szerkeszthető háztartási költségvetés\n\n  ← ↑ ↓ →  Tab   a kijelölt cella mozgatása (kattintással is választhatsz)\n  Enter  F4      cella helyben szerkesztése\n  gépelés        a cella tartalmának felülírása\n  Delete         a cella ürítése\n  Ctrl+Z Ctrl+Y  visszavonás / ismétlés\n\nSzerkesztéskor az Enter ment és lefelé lép, a Tab ment és jobbra lép, az Esc megtartja a korábbi értéket.\n\nA képlet = jellel indul. Számokat, cellákat (B4), + - * / jeleket és zárójeleket, valamint a SUM, AVG, MIN, MAX és COUNT függvényeket használhatja, például a B2:E2 tartományra. Értékváltozáskor minden függő cella újraszámolódik. Körkörös hivatkozásnál #CYCLE, értelmezhetetlen képletnél #ERR, nullával osztásnál #DIV/0 jelenik meg.\n\nAz oszlopdiagram a kijelölt cella oszlopát, a vonaldiagram a sorát követi hónapról hónapra."
+}

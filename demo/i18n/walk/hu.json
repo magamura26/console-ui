@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "language": "Magyar",
+    "code": "hu",
+    "locale": "hu-HU",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": " "
+  },
+  "demo.walk.title": "Képtár séta",
+  "demo.walk.blurb": "3D képtár, a falain a demó saját oldalai",
+  "demo.walk.lacks": "[hotkey::b]LAB[-] [text]Nincs 3D a keretrendszerben.[-] Félblokk-pixelek oszloponként egy sugárral.",
+  "demo.walk.status": "nyilak: séta és fordulás, Enter: a szemközti kép",
+  "demo.walk.open": "[accent::b]{page}[-] van előtted: [hotkey]Enter[-] megnyitja",
+  "demo.walk.auto": "A kamera magától sétál: a [hotkey]↑[-] átveszi az irányítást",
+  "demo.walk.keys": "[hotkey]↑ ↓[-] séta  [hotkey]← →[-] fordulás  [hotkey]A D[-] oldalra  [hotkey]M[-] térkép  [hotkey]Home[-] ajtó",
+  "demo.walk.home": "Kezdőlap",
+  "demo.walk.help": "Képtár séta\n\nA consoleUI nem ismeri a 3D-t. Ez az oldal a félblokk-pixelek minden oszlopán át egy sugarat küld egy négyszobás alaprajzon; amilyen messzire jut a sugár, olyan magas a fal, ahol becsapódik, az adja a textúra oszlopát. A mennyezet és a padló a téma színeiből készült színátmenet, a falak hat lépésben vesznek bele a távolba. A hat kép a demó saját oldala: egy rejtett kamera fotózza le őket, és témaváltáskor újra.\n\nBillentyűk\n  ↑ ↓          előre és hátra (a görgő is)\n  ← →          fordulás\n  A  D         lépés balra és jobbra\n  Enter        megnyitja a szemközti kép oldalát\n  M            térkép be és ki\n  Home         vissza az ajtóhoz\n  Tab          tovább a demó többi részére\n\nAz első billentyűig a kamera magától sétál képről képre, és 20 másodperc tétlenség után újra. A falon nem lehet átmenni; mellette elcsúszol."
+}

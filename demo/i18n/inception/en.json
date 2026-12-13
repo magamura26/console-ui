@@ -1,0 +1,19 @@
+{
+  "demo.inception.title": "Inception",
+  "demo.inception.blurb": "The demo running inside itself, and one page in all 21 themes at once",
+  "demo.inception.lacks": "[hotkey::b]LAB[-] [text]No app inside an app in the framework.[-] A view draws a second app's cells.",
+  "demo.inception.tab.inside": "The demo inside",
+  "demo.inception.tab.wall": "Theme wall",
+  "demo.inception.out": "[hotkey]Tab[-] or a click goes into the demo below · [hotkey]Ctrl+G[-] comes back out",
+  "demo.inception.in": "[::b]INSIDE[-] every key goes to the demo below · [::b]Ctrl+G[-] comes back out · [::b]F2[-] outer Home",
+  "demo.inception.status.view": "Ctrl+G: leave",
+  "demo.inception.status.wall": "Enter: use theme",
+  "demo.inception.page": "Page",
+  "demo.inception.page.home": "Home",
+  "demo.inception.keys": "[hotkey]←↑↓→[-] theme · [hotkey]Enter[-] use it",
+  "demo.inception.subject": "showing: {page}",
+  "demo.inception.use": "Enter or double click: use it",
+  "demo.inception.light": "light",
+  "demo.inception.dark": "dark",
+  "demo.inception.help": "Inception\n\nconsoleUI draws one app on one terminal. This page puts a second app into a\nwidget: the view builds the app, lets it compose into a buffer of its own\nand copies the cells out, each colour resolved through the inner app's\ntheme.\n\nThe demo inside\n  The whole demo, running in a view of this page. Tab or click into it;\n  from then on every key goes to the demo inside, Tab, Esc and F10 too.\n  The mouse works in it as well.\n    Ctrl+G     come back out (the line above the view shows who has the keys)\n    F2         always the outer demo's Home\n    Ctrl+Q     always quits\n  The demo inside can open this page again. It stops three levels down.\n\nTheme wall\n  One page of the demo in every bundled theme. It is one inner app: for\n  each tile its theme is switched, a picture is taken and scaled down, and\n  the frame replays the pictures. Every tile is taken again in turn, the\n  highlighted one on every tick, so the whole wall moves.\n    arrows, Home, End    move the highlight\n    Enter, Space         use that theme for the demo (a second click too)\n    Page                 choose the page the wall shows\n  The dot marks the theme the demo is in."
+}

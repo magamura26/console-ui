@@ -1,0 +1,18 @@
+{
+  "demo.glass.title": "Üveg",
+  "demo.glass.blurb": "Áttetsző panelek egy animált GIF és egy élő diagram fölött",
+  "demo.glass.lacks": "[hotkey::b]LAB[-] [text]A keretrendszer nem kever színeket.[-] A panel alatti cellák színe a panel színárnyalatához közelít.",
+  "demo.glass.opacity": "Fedettség",
+  "demo.glass.keys": "[hotkey]drag[-] húzás vagy [hotkey]←↑↓→[-] mozgatja a panelt",
+  "demo.glass.status": "F6: következő panel",
+  "demo.glass.tint.theme": "Téma",
+  "demo.glass.tint.neon": "Neon",
+  "demo.glass.tint.smoke": "Füst",
+  "demo.glass.tint.frost": "Dér",
+  "demo.glass.pane.a": "1. üveg",
+  "demo.glass.pane.b": "2. üveg",
+  "demo.glass.pane.c": "3. üveg",
+  "demo.glass.series.a": "kérések",
+  "demo.glass.series.b": "hibák",
+  "demo.glass.help": "Üveg\n\nA consoleUI egy cellában egy jelet és két színt tárol. A később rajzolt elemek felülírják a korábbiakat. A három üvegpanel a kép, a diagram és a napló kirajzolása után fut végig az alattuk lévő cellákon. A téma vagy a hexadecimális érték két színét RGB-re alakítja, a panel színárnyalatához közelíti, majd visszaírja. A karakter megmarad, így a szöveg, a braille-pontok és a kép félblokkjai átlátszanak.\n\nEgér\n  panel húzása         mozgatás\n  ◢ sarok húzása       átméretezés (a kijelölt panel mutatja a sarkot)\n  csúszka              színkeverés aránya: 0 % tiszta üveg, 100 % átlátszatlan lap\n  kapcsoló             színárnyalat: téma, neon, füst vagy dér\n\nBillentyűk a rajzfelületen\n  nyilak               a kijelölt panel mozgatása\n  Shift+nyilak         átméretezés\n  F6 / Shift+F6        következő / előző panel\n  Tab                  csúszka és kapcsoló\n\nÁtfedésben a panelek hatása összeadódik. A felső azt olvassa, amit az alsó már beírt."
+}

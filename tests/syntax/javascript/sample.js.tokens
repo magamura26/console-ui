@@ -1,0 +1,71 @@
+1: [0,19,meta]
+2: [0,64,comment]
+3: [0,12,string]
+4:
+5: [0,3,comment.doc]
+6: [0,20,comment.doc]
+7: [0,3,comment.doc] [3,9,meta] [9,10,comment.doc] [10,18,type] [18,34,comment.doc]
+8: [0,3,comment.doc] [3,9,meta] [9,10,comment.doc] [10,25,type] [25,41,comment.doc]
+9: [0,3,comment.doc] [3,11,meta] [11,12,comment.doc] [12,20,type] [20,28,comment.doc]
+10: [0,3,comment.doc]
+11: [0,8,keyword] [9,12,function] [18,19,operator] [20,24,number] [26,29,operator]
+12: [2,8,keyword.control] [11,12,operator] [15,16,operator] [22,28,property]
+13:
+14:
+15: [0,18,comment]
+16: [0,24,comment]
+17: [0,5,keyword] [6,8,constant] [9,10,operator] [11,18,number] [20,25,constant] [26,27,operator] [28,33,number] [35,38,constant] [39,40,operator] [41,51,number] [53,57,constant] [58,59,operator] [60,66,number] [67,68,operator] [69,73,number]
+18: [0,3,keyword] [9,10,operator] [11,19,string] [19,21,string.escape] [21,27,string] [27,29,string.escape] [29,32,string] [32,36,string.escape] [36,37,string] [37,39,string.escape] [39,40,string] [48,49,operator] [50,58,string] [58,60,string.escape] [60,67,string]
+19: [0,3,keyword] [19,20,operator] [21,30,constant] [40,41,operator] [42,46,constant] [53,54,operator] [55,59,constant] [60,62,operator] [63,68,constant]
+20:
+21: [0,5,keyword] [6,11,class] [12,19,keyword] [20,24,class]
+22: [2,8,keyword] [15,16,operator] [17,18,number]
+23: [10,11,operator] [12,13,number]
+24: [2,13,function]
+25: [4,9,keyword]
+26: [4,8,keyword] [9,13,property] [14,15,operator]
+27:
+28: [6,10,function] [15,21,keyword.control] [22,23,number]
+29: [2,10,function]
+30: [4,10,keyword.control] [11,18,string] [18,20,punctuation] [20,24,keyword] [25,29,property] [29,30,punctuation] [30,40,string] [40,42,punctuation] [42,46,keyword] [47,51,property] [52,59,function] [60,61,number] [62,63,punctuation] [63,64,string]
+31:
+32:
+33:
+34: [0,8,keyword] [10,17,function]
+35: [2,5,keyword.control] [7,10,keyword] [13,14,operator] [15,16,number] [20,21,operator] [30,32,operator] [34,39,keyword]
+36:
+37:
+38: [0,5,keyword] [15,16,operator] [17,25,string] [25,27,punctuation] [32,37,property] [37,38,punctuation] [38,39,string] [39,41,punctuation] [46,50,property] [50,51,punctuation] [51,52,string]
+39: [0,9,string] [9,11,punctuation] [17,23,function] [30,31,punctuation] [38,39,punctuation] [41,43,operator] [48,49,operator] [57,58,number] [59,60,punctuation]
+40: [0,10,string] [10,12,punctuation] [15,16,operator] [17,22,string] [22,24,punctuation] [30,31,operator] [32,33,number] [34,35,operator] [36,42,string] [43,44,operator] [45,50,string] [50,51,punctuation] [51,52,string] [53,54,operator] [55,59,string] [59,60,punctuation]
+41: [0,10,string] [10,12,punctuation] [12,16,builtin] [17,26,function] [27,28,punctuation] [30,31,operator] [32,33,number] [36,37,operator] [38,39,punctuation] [41,42,operator] [43,44,number] [45,46,punctuation] [47,48,punctuation] [49,50,punctuation] [50,56,string] [56,58,string.escape] [58,77,string] [77,79,string.escape] [79,83,string] [83,85,string.escape] [85,86,string]
+42:
+43: [0,5,keyword] [10,11,operator] [12,20,regex] [21,25,function]
+44: [0,5,keyword] [10,11,operator] [18,25,function] [26,43,regex] [45,48,string]
+45: [0,5,keyword] [10,11,operator] [12,13,operator] [13,24,regex]
+46: [0,3,keyword] [9,10,operator] [17,18,operator] [19,20,number] [21,22,operator]
+47: [0,2,keyword.control] [4,18,regex] [19,23,function] [29,31,operator] [32,33,operator] [33,40,regex] [41,45,function] [59,60,operator] [63,64,operator]
+48: [0,5,keyword] [12,13,operator] [19,24,function] [25,32,regex] [37,38,operator] [41,42,operator] [43,46,regex] [47,48,operator] [49,52,regex]
+49:
+50: [0,5,keyword] [6,14,keyword] [15,19,function]
+51: [2,5,keyword.control]
+52: [4,9,keyword] [14,15,operator] [16,21,keyword] [22,27,function] [28,53,string] [63,64,operator] [65,71,string]
+53: [4,9,keyword] [15,16,operator] [17,22,keyword] [27,31,function]
+54: [4,11,builtin] [12,15,function] [20,21,operator] [22,27,property] [27,28,operator] [30,31,number] [33,35,operator] [37,40,operator] [47,50,operator] [50,56,builtin] [57,61,function]
+55: [4,9,keyword.control]
+56: [4,9,keyword.control] [10,13,keyword] [14,23,builtin] [28,35,property]
+57: [4,11,keyword.control]
+58: [4,14,function] [18,20,operator] [21,28,builtin] [29,33,function] [34,35,number] [38,41,number]
+59:
+60:
+61:
+62: [0,5,keyword] [10,11,operator] [17,18,operator] [19,26,string] [28,30,function] [35,41,keyword.control] [42,48,keyword] [53,56,operator] [57,65,string] [80,81,operator] [82,83,number]
+63: [0,6,keyword.control] [12,15,property]
+64: [2,6,keyword.control] [7,14,string] [14,15,operator] [16,21,keyword.control]
+65: [2,9,keyword.control] [9,10,operator] [11,17,keyword] [22,25,property]
+66:
+67: [0,2,keyword.control] [9,11,operator] [15,20,keyword.control] [27,28,operator] [29,30,number]
+68: [0,6,keyword] [7,14,keyword.control]
+69: [0,6,keyword] [20,24,keyword] [25,29,string]
+70: [0,6,builtin] [7,14,property] [15,16,operator] [24,29,class] [31,33,constant]
+71:

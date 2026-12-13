@@ -1,0 +1,72 @@
+1: [0,58,comment]
+2: [0,8,meta] [9,19,string]
+3: [0,8,meta] [9,17,string]
+4: [0,8,meta] [9,21,string]
+5: [0,7,meta] [8,14,function] [23,24,operator]
+6: [0,7,meta] [8,15,function] [22,23,meta]
+7: [4,7,type] [21,22,operator] [23,24,number] [26,27,meta]
+8: [4,8,type] [15,21,function]
+9: [0,6,meta] [7,18,constant]
+10: [0,7,meta] [8,11,constant] [31,41,string]
+11: [0,6,meta]
+12:
+13: [0,3,comment.doc]
+14: [0,22,comment.doc]
+15: [0,3,comment.doc] [3,10,meta] [10,25,comment.doc]
+16: [0,3,comment.doc] [3,9,meta] [9,23,comment.doc]
+17: [0,3,comment.doc]
+18: [0,8,keyword] [9,10,operator] [10,18,keyword] [20,21,operator]
+19: [0,5,keyword] [6,9,class] [10,11,operator] [12,18,keyword]
+20: [0,6,keyword] [6,7,operator]
+21: [4,12,keyword] [13,16,function] [26,34,keyword] [35,36,operator] [37,43,function] [44,47,builtin] [47,49,operator] [49,53,function]
+22: [4,17,meta] [18,23,keyword] [26,27,operator] [27,30,function] [33,38,keyword] [41,47,keyword.control]
+23: [4,11,keyword] [12,13,operator] [13,16,function] [19,20,operator] [21,28,keyword.control]
+24: [0,7,keyword] [7,8,operator]
+25:
+26:
+27:
+28: [0,9,keyword] [10,14,class] [14,16,operator]
+29:
+30: [0,4,keyword] [5,10,keyword] [11,16,class] [17,18,operator] [19,27,type] [28,32,type] [39,40,operator] [41,42,number] [49,50,operator] [51,56,number]
+31: [0,6,keyword] [7,12,class] [15,21,type] [24,25,operator] [26,29,number] [33,34,operator] [35,42,number]
+32:
+33: [0,9,keyword] [10,14,keyword] [21,22,operator] [23,34,number]
+34: [0,9,keyword] [10,13,type] [19,20,operator] [21,30,number]
+35:
+36: [0,6,keyword] [7,12,keyword] [13,17,type] [18,19,operator] [23,24,operator] [25,33,string]
+37: [0,34,string]
+38: [0,23,string]
+39: [0,7,string]
+40: [0,6,keyword] [7,12,keyword] [13,17,type] [18,19,operator] [25,26,operator] [27,44,string]
+41: [0,5,keyword] [6,10,type] [11,12,operator] [16,17,operator] [18,22,string] [22,24,string.escape] [24,33,string] [33,35,string.escape] [35,45,string] [45,51,string.escape] [51,57,string] [57,61,string.escape] [61,63,string] [63,65,string.escape] [65,70,string] [70,75,string.escape] [75,76,string]
+42: [0,8,type] [12,13,operator] [15,18,string]
+43: [0,4,keyword] [10,11,operator] [13,26,string]
+44:
+45: [2,27,comment]
+46:
+47: [0,31,comment.doc]
+48: [0,8,keyword] [9,10,operator] [10,15,keyword] [16,18,class] [18,19,operator]
+49: [0,3,type] [4,21,function]
+50: [4,7,type] [10,11,operator] [12,13,number]
+51: [4,8,keyword] [16,17,operator] [21,24,type] [30,36,keyword.control] [39,40,operator] [41,42,number]
+52: [4,7,keyword.control] [9,13,keyword] [17,18,operator] [29,31,operator] [38,40,operator]
+53: [8,10,keyword.control] [12,18,function] [19,20,operator] [25,27,operator]
+54:
+55: [4,7,keyword.control]
+56: [8,13,keyword.control] [14,17,builtin] [17,19,operator] [19,32,function] [33,41,string]
+57: [6,11,keyword.control] [13,18,keyword] [19,22,builtin] [22,24,operator] [34,35,operator]
+58: [8,11,builtin] [11,13,operator] [18,20,operator] [23,27,function] [30,32,operator] [33,36,builtin] [36,38,operator]
+59:
+60: [4,10,keyword.control]
+61:
+62:
+63: [0,3,type] [4,8,function]
+64: [4,7,builtin] [7,9,operator] [9,15,type] [15,16,operator] [16,19,type] [19,20,operator] [23,24,number] [26,27,number] [29,30,number]
+65: [4,7,builtin] [7,9,operator] [9,19,type] [19,20,operator] [23,24,operator] [24,27,type] [27,29,operator] [32,33,operator] [34,37,builtin] [37,39,operator] [39,50,builtin] [50,51,operator] [54,55,operator] [55,58,type] [58,60,operator] [61,63,number]
+66: [4,8,type] [12,13,operator] [16,21,function] [24,25,operator] [26,31,constant] [32,33,operator] [34,38,constant] [40,52,comment]
+67: [7,8,operator] [8,14,type] [14,15,operator] [16,17,operator] [19,20,operator] [21,28,constant]
+68: [4,9,keyword] [10,19,keyword] [20,23,class]
+69: [9,11,operator] [12,29,function] [32,37,function] [43,46,function] [50,52,operator] [53,54,string] [54,56,string.escape] [56,57,string]
+70: [4,10,keyword.control] [11,17,function] [18,19,number] [21,22,operator] [23,24,number] [25,27,operator] [31,32,operator] [33,34,number] [35,36,operator] [37,38,number]
+71:
+72:

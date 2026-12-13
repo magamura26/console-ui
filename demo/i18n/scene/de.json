@@ -1,0 +1,15 @@
+{
+  "demo.scene.title": "Szenen",
+  "demo.scene.blurb": "Plasma, Feuer, Sternenfeld, fallende Zeichen und ein Mandelbrot-Explorer",
+  "demo.scene.lacks": "[hotkey::b]LAB[-] [text]Das Framework hat keine Pixel.[-] Eine ▀-Zelle zeichnet pro Bild zwei Pixel.",
+  "demo.scene.name.plasma": "Plasma",
+  "demo.scene.name.fire": "Feuer",
+  "demo.scene.name.stars": "Sterne",
+  "demo.scene.name.rain": "Regen",
+  "demo.scene.name.mandel": "Mandelbrot",
+  "demo.scene.keys": "[hotkey]1-5[-] oder [hotkey]←→[-] Szene wechseln",
+  "demo.scene.keys.mandel": "[hotkey]wheel[-] zoomen · [hotkey]drag[-] verschieben · [hotkey][[ ][-] Tiefe",
+  "demo.scene.status": "1-5: Szene",
+  "demo.scene.status.mandel": "+/-: Zoom",
+  "demo.scene.help": "Szenen\n\nconsoleUI zeichnet Zeichen. Beim Halbblock ▀ liegt die Vordergrundfarbe über der Hintergrundfarbe. Ein Widget, das beide Farben setzt, erhält quadratische Pixel mit zwei Pixelreihen pro Textzeile. Der Shader erzeugt das Bild als Funktion der Zeit.\n\n  Plasma       addierte Sinusfelder in den Farben des Designs\n  Feuer        zwei aufsteigende Rauschschichten, die nach oben abkühlen\n  Sterne       die Position jedes Sterns hängt allein von der Zeit ab\n  Regen        fallende Zeichen, eines pro Zelle\n  Mandelbrot   die Mandelbrot-Menge zum Erkunden\n\nTasten im Bild\n  1 .. 5       Szene auswählen\n  ← →          vorige / nächste Szene (im Fraktal verschieben)\n  Tab          zum Schalter\n\nMandelbrot\n  Mausrad      um den Mauszeiger zoomen\n  Ziehen       Bild verschieben\n  Pfeiltasten  um ein Zehntel verschieben\n  + -          in der Mitte zoomen\n  ] [          mehr / weniger Iterationen (32 bis 1024)\n  Home         zur gesamten Menge zurück\nEin Hintergrund-Thread berechnet die Ansicht zeilenweise, zunächst grob. Die Zeilen erscheinen, sobald sie fertig sind. Unten zählt der Fortschritt hoch. Beim Verschieben oder Zoomen wird die alte Berechnung verworfen. Jede Szene übernimmt die Farben des Designs. Im statischen Modus erscheint ein Standbild."
+}

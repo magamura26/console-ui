@@ -1,0 +1,22 @@
+{
+  "demo.fieldguide.title": "Illustrierter Leitfaden",
+  "demo.fieldguide.blurb": "Dokumentationsansicht mit eingebetteten Bildern",
+  "demo.fieldguide.back": " ◀ Zurück ",
+  "demo.fieldguide.forward": " Weiter ▶ ",
+  "demo.fieldguide.find": "Suchen",
+  "demo.fieldguide.find.hint": "ein Wort in diesem Kapitel",
+  "demo.fieldguide.count": "{n} von {total}",
+  "demo.fieldguide.nomatch": "keine Treffer",
+  "demo.fieldguide.chapters": "Kapitel",
+  "demo.fieldguide.outline": "Gliederung",
+  "demo.fieldguide.keys": "[hotkey]↑↓ PgUp PgDn[-] scrollen  [hotkey]] [[[-] Links  [hotkey]Enter[-] folgen  [hotkey]Backspace[-] zurück  [hotkey]Ctrl+F[-] suchen  [hotkey]n N[-] Treffer",
+  "demo.fieldguide.external": "Außerhalb des Leitfadens: {url}",
+  "demo.fieldguide.picture": "Ein Bild: {name}",
+  "demo.fieldguide.nochapter": "Kein Kapitel mit dem Namen {name}",
+  "demo.fieldguide.noanchor": "Keine Überschrift #{anchor} in diesem Kapitel",
+  "demo.fieldguide.missing": "Der illustrierte Leitfaden fehlt: keine Kapitel in {folder}",
+  "demo.fieldguide.help": "Illustrierter Leitfaden: Dokumentationsansicht mit Bildern\n\nDa das Markdown-Widget keine Bilder anzeigt, wird das Kapitel an den Bildzeilen geteilt. Der Text dazwischen kommt in Markdown-Ansichten, die Bilder in Image-Widgets. Zusammen lassen sich alle Teile als ein Dokument scrollen.\n\nIm Dokument:\n  ↑ ↓ PgUp PgDn  scrollen (auch mit dem Mausrad)\n  ] [            nächsten / vorherigen Link markieren\n  Enter          markiertem Link folgen (auch per Klick)\n  Backspace  b   zurück\n  f              weiter\n  n N            nächster / vorheriger Treffer\n\nAuf der ganzen Seite:\n  Ctrl+F         Suchfeld, dort springt Enter zum nächsten Treffer\n  F3             nächster Treffer\n  Alt+B Alt+N    zurück / weiter\n  Tab            Kapitel, Gliederung, Dokument, Werkzeugleiste\n\nDie Gliederung folgt der Ansicht. Wähle eine Überschrift, um dorthin zu springen. Enter oder Klick öffnet das Kapitel in der Kapitelliste. Für externe Links erscheint ein Hinweis.",
+  "demo.fieldguide.hint.doc": "] [ Links · Enter folgen · n N Treffer",
+  "demo.fieldguide.hint.chapters": "Enter oder Klick öffnet das Kapitel",
+  "demo.fieldguide.hint.outline": "↑↓ zur Überschrift springen"
+}

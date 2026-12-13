@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "console-ui"
+description = "Dependency-free text-mode UI framework for terminal apps (truecolor ANSI, keyboard and mouse, Linux first, Windows 10+)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.LESSER"]
+authors = [{ name = "dprezzz" }]
+keywords = ["tui", "terminal", "console", "ansi", "curses", "widgets"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: User Interfaces",
+    "Topic :: Terminals",
+]
+dynamic = ["version"]
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/magamura26/console-ui"
+Changelog = "https://github.com/magamura26/console-ui/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/magamura26/console-ui/blob/main/docs/guide/en/index.md"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+# The optional Rust accelerator (rust/conui-py), package console-ui-core.
+# To build it yourself: tools/build-core.sh
+fast = ["console-ui-core"]
+
+# Two packages: themes, i18n and syntax/langs have no __init__.py, so their
+# files are package data of the package above them (a find would skip them).
+[tool.setuptools]
+packages = ["console_ui", "console_ui.syntax"]
+
+[tool.setuptools.dynamic]
+version = { attr = "console_ui.__version__" }
+
+[tool.setuptools.package-data]
+console_ui = ["themes/*.json", "i18n/*.json", "i18n/README.md"]
+"console_ui.syntax" = ["*.json", "langs/*.json"]

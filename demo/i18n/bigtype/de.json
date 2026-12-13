@@ -1,0 +1,20 @@
+{
+  "demo.bigtype.title": "Großschrift",
+  "demo.bigtype.blurb": "Blockschrift, eine große Uhr, eigener Text und Laufschrift",
+  "demo.bigtype.lacks": "[hotkey::b]LAB[-] [text]Das Framework hat keine Großschrift.[-] Fünf Zeilen hohe Buchstaben aus █ ▀ ▄.",
+  "demo.bigtype.banner": "consoleUI",
+  "demo.bigtype.banner2": "GROSSSCHRIFT",
+  "demo.bigtype.clock": "Uhr · der Farbverlauf läuft die Zeilen hinunter",
+  "demo.bigtype.text.label": "Text",
+  "demo.bigtype.text.default": "TEXT",
+  "demo.bigtype.text.hint": "hier eingeben",
+  "demo.bigtype.marquee": "FRANZ JAGT IM KOMPLETT VERWAHRLOSTEN TAXI QUER DURCH BAYERN  0123456789  .:-!/",
+  "demo.bigtype.axis.x": "Waagerecht",
+  "demo.bigtype.axis.y": "Senkrecht",
+  "demo.bigtype.colors.0": "Akzent",
+  "demo.bigtype.colors.1": "Warm",
+  "demo.bigtype.colors.2": "Regenbogen",
+  "demo.bigtype.keys": "[hotkey]Tab[-] Feld · [hotkey]←→[-] Farbverlauf",
+  "demo.bigtype.status": "Tippen: Großschrift",
+  "demo.bigtype.help": "Großschrift\n\nDas Terminal verwendet eine Schriftgröße. BigText setzt fünf Zeilen hohe Buchstaben aus drei Zeichen zusammen: █ für eine volle Zelle, ▀ und ▄ für die Halbzellen an runden Ecken. Die Schrift umfasst A bis Z (Kleinbuchstaben erscheinen als Großbuchstaben), 0 bis 9, das Leerzeichen und . : - ! /. Andere Zeichen bleiben leer.\n\nAuf der Seite\n  Schriftzug   Buchstaben über einem Shader. In der freien Hälfte einer Zelle bleibt der Shader sichtbar.\n  Uhr          Ortszeit (10:08:42 im statischen Modus), mit Farbverlauf über fünf Zeilen.\n  Text         erscheint schon beim Tippen in Blockschrift. Bei Platzmangel wird das Ende angezeigt.\n  Laufschrift  der ganze Zeichensatz zieht vorbei. Der Farbverlauf bleibt stehen, die Buchstaben wechseln unterwegs ihre Farbe.\n  Ein hohes Terminal zeigt einen zweiten Schriftzug über einem Sternenfeld.\n\nTasten\n  Tab          vom Textfeld zu den beiden Schaltern\n  ← →          am Schalter die Richtung bzw. die Farben des Verlaufs wählen\nAlle Farben stammen aus dem aktuellen Design und folgen einem Designwechsel."
+}

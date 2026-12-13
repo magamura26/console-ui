@@ -1,0 +1,14 @@
+{
+  "demo.morph.title": "Témaátmenet",
+  "demo.morph.blurb": "Fokozatos átmenet a témák között",
+  "demo.morph.lacks": "[hotkey::b]LAB[-] [text]A keretrendszerben nincs témaátmenet.[-] A demó minden frissítéskor újrakeveri a palettát.",
+  "demo.morph.status": "↑↓: témaátmenet",
+  "demo.morph.auto": "Automatikus",
+  "demo.morph.speed": "Átmenet",
+  "demo.morph.speed.0": "¼ s",
+  "demo.morph.speed.1": "½ s",
+  "demo.morph.speed.2": "1 s",
+  "demo.morph.speed.3": "2 s",
+  "demo.morph.keys": "[hotkey]↑↓[-] vagy kattintás: téma választása",
+  "demo.morph.help": "Témaátmenet\n\nA consoleUI két képkocka között cserél témát. A téma színszerepek (accent, winBg, text …) és színek táblázata, a cellák pedig a szerepneveket tárolják. Ez az oldal lépésenként keveri a két palettát. Minden lépésben közelít a cél színeihez, és újrarajzolja a teljes képernyőt, a menüsortól az állapotsoron át minden vezérlőig.\n\nHasználat\n  lista        nyilakkal, kattintással vagy görgővel válassz témát. Új választáskor az átmenet az éppen látható színekből indul.\n  Automatikus  végigjárja a témákat egymás után\n  Átmenet      az átmenet időtartama\n\nJobbra plazma, az átmenet állása és minden színszerep aktuális mintája látszik.\n\nMinden lépés újrarajzolja a terminált. Nagy terminálon kevesebb lépés jut ugyanannyi időre. A kézzel kiválasztott téma megmarad. Ha az automatikus mód váltott, kilépéskor az előző téma áll vissza. A rendszermenü témaválasztója azonnal vált.\n\nBillentyűk\n  ↑ ↓          témaváltás a listában, az átmenet azonnal indul\n  Tab          az Automatikus és az Átmenet vezérlőre lép\n  Space        az automatikus váltás indítása és leállítása\n  ← →          az átmenet rövidítése vagy hosszabbítása\n\nPróbáld ki\n  Tartsd lenyomva a ↓ gombot, hogy az átmenetek egymásba érjenek.\n  Állítsd az átmenetet a leghosszabbra, és figyeld a színminták értékeit."
+}

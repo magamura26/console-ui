@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "language": "Magyar",
+    "code": "hu",
+    "locale": "hu-HU",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": " "
+  },
+  "demo.syntax.title": "Szintaxiskiemelés",
+  "demo.syntax.blurb": "Színes kód szerkesztőben és Markdownban",
+  "demo.syntax.help": "Szintaxiskiemelés\n\nVálassz nyelvet a listában; a szerkesztő egy rövid példát mutat, tokenenként színezve. Gépelj a szerkesztőbe a szöveg módosításához: a színek követik a módosításokat, és egy nyelv módosított szövege megmarad, amíg másokat nézel. A Markdown-nézet három nyelv kódblokkját mutatja, ugyanaz a motor színezi őket. A színek a témából jönnek: nyisd meg a menüből a Téma párbeszédablakot, és mindkét nézet követi.\n\nAz állapotsor megnevezi a nyelvet, a sorok számát és a tokenizálót: a Rust-magot, ha ez a fordítás tartalmazza, különben a Python-tokenizálót. Mindkettő ugyanazokat a színekat adja.\n\nBillentyűk\n  Tab          következő nézet\n  ↑ ↓        előző vagy következő nyelv a listában (a szerkesztő követi)\n  ← ↑ → ↓    kurzor mozgatása a szerkesztőben\n  Home End     sor eleje és vége\n  PgUp PgDn    a szerkesztő vagy a Markdown-nézet görgetése\n  Ctrl+Z       visszavonás, Ctrl+Y újra\n\nPróbáld ki\n  Válassz rust, majd sql, majd diff nyelvet, és hasonlítsd össze a színeket.\n  Írj be egy nyitó idézőjelet a Python-példában: a sor hátralévő része karakterlánc lesz.\n  Váltsd a témát világosra, majd vissza.",
+  "demo.syntax.lang": "Nyelv",
+  "demo.syntax.md.title": "Markdown",
+  "demo.syntax.status": "{lang} · {lines} · tokenizáló: {engine}",
+  "demo.syntax.lines.one": "{n} sor",
+  "demo.syntax.lines.other": "{n} sor",
+  "demo.syntax.lines": "{n} sor",
+  "demo.syntax.engine.rust": "Rust",
+  "demo.syntax.engine.python": "Python",
+  "demo.syntax.hint": "Válassz nyelvet balra, és szerkeszd a kódot. Változtasd a témát a menüben, a színek követik.",
+  "demo.syntax.tip.lang": "A console_ui.syntax nyelvei. A szerkesztő a kiválasztott nyelv példáját mutatja.",
+  "demo.syntax.tip.edit": "Szerkeszthető TextArea sorszámokkal és szintaxiskiemeléssel.",
+  "demo.syntax.md.head": "Kód a Markdownban",
+  "demo.syntax.md.intro": "Az a kódblokk, amelynek info-sztringje nyelvet nevez meg, ugyanazzal a motorral és témával van színezve.",
+  "demo.syntax.md.cap.python": "Python:",
+  "demo.syntax.md.cap.json": "JSON:",
+  "demo.syntax.md.cap.bash": "Shell:",
+  "demo.syntax.md.outro": "Ismeretlen nyelvű blokk egyszínű marad."
+}

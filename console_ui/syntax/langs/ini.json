@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "name": "ini",
+  "title": "INI / config",
+  "aliases": ["conf", "cfg", "properties", "dosini"],
+  "extensions": [".ini", ".cfg", ".conf", ".properties", ".inf", ".desktop", ".service", ".timer", ".socket", ".mount"],
+  "filenames": [".gitconfig", ".gitmodules", ".editorconfig", ".npmrc", ".pylintrc", ".flake8", "tox.ini", "setup.cfg", "my.cnf", "php.ini", ".hgrc", "pip.conf", ".wgetrc"],
+  "states": {
+    "root": [
+      {"match": "^\\s*[;#!].*$", "token": "comment"},
+      {"match": "^(\\s*)(\\[)([^\\]]*)(\\])", "groups": [null, "punctuation", "heading", "punctuation"]},
+      {"match": "^(\\s*)([^\\s=:;#!\\[](?:\\s*[^\\s=:])*)(\\s*)([=:])(\\s*)([-+]?[0-9]+(?:\\.[0-9]+)?)((?:\\s+(?:[;#]\\s.*|[;#]))?\\s*)$", "groups": [null, "property", null, "operator", null, "number", "comment"]},
+      {"match": "^(\\s*)([^\\s=:;#!\\[](?:\\s*[^\\s=:])*)(\\s*)([=:])(\\s*)((?i:true|false|yes|no|on|off|null|none))((?:\\s+(?:[;#]\\s.*|[;#]))?\\s*)$", "groups": [null, "property", null, "operator", null, "constant", "comment"]},
+      {"match": "^(\\s*)([^\\s=:;#!\\[](?:\\s*[^\\s=:])*)(\\s*)([=:])(\\s*)", "groups": [null, "property", null, "operator", null], "push": "value"},
+      {"match": "^(\\s*)([^\\s=:;#!\\[]\\S*)(\\s+)", "groups": [null, "property", null], "push": "value"},
+      {"match": "^(\\s*)([^\\s=:;#!\\[]\\S*)\\s*$", "groups": [null, "property"]}
+    ],
+    "value": {"eol_pop": true, "rules": [
+      {"match": "(\\s+)([;#]\\s.*|[;#]$)", "groups": [null, "comment"]},
+      {"match": "\\s+", "token": null},
+      {"match": "\\\"(?:[^\\\"\\\\]|\\\\.)*(?:\\\"|$)", "token": "string"},
+      {"match": "'[^']*(?:'|$)", "token": "string"},
+      {"match": "\\$\\{[^}]*\\}|\\$\\([^)]*\\)|%\\([^)]*\\)[sdif]|%\\{[^}]*\\}", "token": "variable"},
+      {"match": "\\\\(?:u[0-9a-fA-F]{4}|[tnrf\\\\\\\"'=: ]|$)", "token": "string.escape"}
+    ]}
+  }
+}

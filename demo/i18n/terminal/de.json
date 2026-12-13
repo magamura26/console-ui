@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "language": "Deutsch",
+    "code": "de",
+    "locale": "de-DE",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": "."
+  },
+  "demo.terminal.title": "Shell",
+  "demo.terminal.blurb": "Eine echte Shell im Widget: bash, vim, less",
+  "demo.terminal.static": "$ echo hello\nhello\n$ ls\nREADME.md  demo  console_ui\n$ \n\nDie laufende Demo startet hier $SHELL (Linux).\nDieser Lauf ist statisch, deshalb wurde kein Programm gestartet.",
+  "demo.terminal.head.live": "[hotkey]SHELL[-] {title}",
+  "demo.terminal.head.none": "[hotkey]SHELL[-] kein Programm aktiv",
+  "demo.terminal.keys": "[hotkey]F2[-] Start  [hotkey]F10[-] Menüs  [hotkey]Strg+Q[-] beenden  [hotkey]Umschalt+BildAuf[-] Verlauf  alle anderen Tasten gehen an die Shell",
+  "demo.terminal.exited": "Die Shell wurde mit Status {status} beendet. Seite verlassen und wieder öffnen startet eine neue.",
+  "demo.terminal.help": "Shell\n\nEin echtes Programm auf einem Pseudo-Terminal, innerhalb dieser App.\nLocalTerminal startet $SHELL mit ptyproc, hält den Bildschirm mit dem\nEmulator aus console_ui.vt, zeichnet ihn mit einem TerminalView und liest\nüber App.add_reader: kein Thread, kein Polling, solange die Shell ruht.\nTERM ist xterm-256color.\n\nTasten\n  Esc, Tab, Strg+C und alle übrigen gehen an das Programm (vim, less)\n  F1         diese Hilfe\n  F2         zurück zum Start\n  F10        die Menüs\n  Strg+Q     die Demo beenden\n  Umschalt+BildAuf  der Verlauf der Shell; BildAuf, BildAb, Pos1, Ende\n             bewegen darin, Leertaste beginnt eine Auswahl, Enter kopiert,\n             Esc verlässt ihn\n\nMaus\n  Ein Programm, das die Maus angefordert hat (vim), bekommt sie. Sonst\n  markiert ein Ziehen Text und das Rad blättert im Verlauf.\n\nDie Seite gibt es unter Linux und anderen POSIX-Systemen; Windows hat\nkein PTY. Ein statischer Lauf (Tests, Schnappschüsse) zeigt einen festen\nBildschirm und startet nichts."
+}

@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = ["conui-core", "conui-py"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "LGPL-3.0-or-later"
+publish = false
+
+# A panic unwinds: PyO3 catches it at the call into Rust and raises
+# PanicException, so a bug in a kernel ends one call and not the process
+# (with "abort" it ended every pane of the application).
+# overflow-checks is off, as it is by default in a release build: with it
+# the emulator lost up to 18 % (`python -m tests.bench.vt`, plain text in
+# 64 KiB chunks, 2026-12-13). So arithmetic wraps, and a size check has to
+# multiply with `checked_mul` (`scale_rgba` in conui-py/src/image.rs does).
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "unwind"

@@ -1,0 +1,19 @@
+{
+  "demo.inception.title": "Demó a demóban",
+  "demo.inception.blurb": "A demó önmagán belül fut, egy oldal pedig mind a 21 témában egyszerre látható",
+  "demo.inception.lacks": "[hotkey::b]LAB[-] [text]A keretrendszerben nincs beágyazott alkalmazás.[-] Egy nézet kirajzolja a második alkalmazás celláit.",
+  "demo.inception.tab.inside": "Belső demó",
+  "demo.inception.tab.wall": "Témafal",
+  "demo.inception.out": "[hotkey]Tab[-] vagy kattintás: belépés az alsó demóba · [hotkey]Ctrl+G[-] vissza",
+  "demo.inception.in": "[::b]BELÜL[-] minden billentyű az alsó demóhoz kerül · [::b]Ctrl+G[-] vissza · [::b]F2[-] külső kezdőlap",
+  "demo.inception.status.view": "Ctrl+G: vissza",
+  "demo.inception.status.wall": "Enter: téma alkalmazása",
+  "demo.inception.page": "Oldal",
+  "demo.inception.page.home": "Kezdőlap",
+  "demo.inception.keys": "[hotkey]←↑↓→[-] téma · [hotkey]Enter[-] alkalmazás",
+  "demo.inception.subject": "Látható: {page}",
+  "demo.inception.use": "Enter vagy dupla kattintás: téma alkalmazása",
+  "demo.inception.light": "világos",
+  "demo.inception.dark": "sötét",
+  "demo.inception.help": "Demó a demóban\n\nA consoleUI egy alkalmazást rajzol egy terminálra. Ezen az oldalon egy vezérlő egy második alkalmazást épít fel, majd a saját pufferébe rajzoltatja. A cellákat a belső alkalmazás témájának színeivel másolja ki.\n\nA belső demó\n  A teljes demó ebben a nézetben fut. Lépj be Tab-bal vagy kattintással: ezután a Tab, Esc és F10 is a belső demóhoz kerül. Az egér is működik benne.\n    Ctrl+G     kilépés (a nézet fölött látható, ki kapja a billentyűket)\n    F2         mindig a külső demó kezdőlapjára lép\n    Ctrl+Q     mindig kilép\n  A belső demó újra megnyithatja ezt az oldalt, legfeljebb három szintig.\n\nTémafal\n  A demó egy oldala az összes beépített témában. Egy belső alkalmazás témát vált, pillanatképet készít és lekicsinyíti a csempéhez. Minden csempe sorra frissül, a kijelölt minden frissítéskor.\n    nyilak, Home, End  kijelölés mozgatása\n    Enter, Space       téma használata a demóban (újabb kattintással is)\n    Oldal              a falon látható oldal kiválasztása\n  A pont az aktuális témát jelöli."
+}

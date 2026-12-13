@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "language": "Magyar",
+    "code": "hu",
+    "locale": "hu-HU",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": " "
+  },
+  "demo.rewind.title": "Visszatekerés",
+  "demo.rewind.blurb": "Az egész képernyő visszafelé fut egy csúszka alatt",
+  "demo.rewind.lacks": "[hotkey::b]LAB[-] [text]Nincs képernyőnapló a keretrendszerben.[-] Egy szalag őriz minden képet.",
+  "demo.rewind.recorded": "eddig felvéve, csak a memóriában",
+  "demo.rewind.numbers": "{steps} lépés · {kb} KB · a legrégebbi {ago} ezelőtti",
+  "demo.rewind.empty": "A szalag még üres: használd a demót, és gyere vissza",
+  "demo.rewind.off": "A szalag leállt: {error}",
+  "demo.rewind.unit": " mp",
+  "demo.rewind.how": "Milyen messzire",
+  "demo.rewind.rewind": "Vissza",
+  "demo.rewind.start": "Az elejétől",
+  "demo.rewind.save": "Mentés .cast",
+  "demo.rewind.about": "A demó az első képkockától felveszi önmagát: a képernyő minden változását cellákként, legfeljebb másodpercenként tízszer, csak a memóriában (legfeljebb 16\u00a0MB, a legrégebbi megy el először). A begépelt szöveget is őrzi. A Vissza az egész képernyőt visszatekeri; az alsó sávon lehet csúsztatni.",
+  "demo.rewind.keys": "[hotkey]Enter[-] vissza  [hotkey]← →[-] lépés  [hotkey]PgUp[-] [hotkey]PgDn[-] 10 mp  [hotkey]Space[-] lejátszás  [hotkey]Esc[-] ki",
+  "demo.rewind.save.title": "A szalag mentése",
+  "demo.rewind.save.over": "{name} már létezik. Felülírod?",
+  "demo.rewind.save.failed": "Nem sikerült menteni: {error}",
+  "demo.rewind.save.done": "{steps} képkocka mentve ide: {path}",
+  "demo.rewind.bar.title": "◀◀ VISSZA",
+  "demo.rewind.bar.back": "−{secs} mp",
+  "demo.rewind.bar.keys": " ← → lépés · PgUp PgDn 10 mp · Space lejátszás · Esc ki ",
+  "demo.rewind.help": "Visszatekerés\n\nAz első képkockától kezdve a demó szalagra veszi önmagát. Minden olyan képkocka után, amely változott, legfeljebb másodpercenként tízszer, egy szalag megőrzi a megváltozott sorokat: karaktereket, színeket és a témát, cellákként, nem bájtokként. A visszajátszás bármelyik képkockát visszateszi a képernyőre, így az egész demó visszafelé fut egy csúszka alatt, menükkel, ablakokkal és más oldalakkal együtt.\n\nA szalag csak a memóriában él, amíg a demó fut, és azt őrzi, amit a képernyő mutatott, a begépelt szöveget is. Legfeljebb 16\u00a0MB-ot tart meg; azon túl a legrégebbi része elmegy. Fájlba semmi nem kerül, hacsak meg nem nyomod a Mentés .cast gombot, és meg nem adsz egy útvonalat.\n\nBillentyűk az oldalon\n  Enter        a Vissza gombon: annyira vissza, amennyit a csúszka mutat\n  Tab          tovább a csúszkára, Az elejétől és a Mentés .cast gombra\n  ← →          a csúszkán: egy másodperccel messzebb vagy közelebb\n\nBillentyűk visszajátszás közben\n  ← →          egy lépés vissza vagy előre\n  PgUp PgDn    10 másodperc vissza vagy előre\n  Home End     a legrégebbi vagy a legújabb lépés\n  Space        lejátszás előre, a felvétel sebességével\n  Esc          vissza az élő demóhoz\n\nA sávra kattintva vagy húzva lehet csúsztatni; a görgő lépked."
+}

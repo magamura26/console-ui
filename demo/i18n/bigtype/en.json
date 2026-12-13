@@ -1,0 +1,20 @@
+{
+  "demo.bigtype.title": "Big type",
+  "demo.bigtype.blurb": "Block-letter banners, a large clock, your own text and a marquee",
+  "demo.bigtype.lacks": "[hotkey::b]LAB[-] [text]No large type in the framework.[-] Letters five rows high from █ ▀ ▄.",
+  "demo.bigtype.banner": "consoleUI",
+  "demo.bigtype.banner2": "BIG TYPE",
+  "demo.bigtype.clock": "Clock · the gradient runs down the rows",
+  "demo.bigtype.text.label": "Text",
+  "demo.bigtype.text.default": "TYPE",
+  "demo.bigtype.text.hint": "type here",
+  "demo.bigtype.marquee": "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG  0123456789  .:-!/",
+  "demo.bigtype.axis.x": "Across",
+  "demo.bigtype.axis.y": "Down",
+  "demo.bigtype.colors.0": "Accent",
+  "demo.bigtype.colors.1": "Warm",
+  "demo.bigtype.colors.2": "Rainbow",
+  "demo.bigtype.keys": "[hotkey]Tab[-] field · [hotkey]←→[-] gradient",
+  "demo.bigtype.status": "type: big text",
+  "demo.bigtype.help": "Big type\n\nA terminal has one font size. The kit's BigText builds letters five rows\nhigh from three glyphs: █ for a full cell, ▀ and ▄ for the halves that\nround the corners. The font has A to Z (lower case is drawn as upper\ncase), 0 to 9, the space and . : - ! /. Anything else is left blank.\n\nOn the page\n  Banner     letters only, over a shader: a half cell of a letter keeps\n             the shader's pixel in its other half\n  Clock      the local time (10:08:42 in a still app); the gradient runs\n             down the five rows\n  Text       what you type in the field, in block letters as you type.\n             A text too long for the room shows its end\n  Marquee    the whole font going by. The gradient stays where it is, so\n             a letter changes colour on its way\n  A tall terminal adds a second banner over a starfield.\n\nKeys\n  Tab        from the text field to the two switches\n  ← →        on a switch: the gradient across or down the text, and its\n             colours\nAll colours are theme roles: change the theme and the page follows."
+}

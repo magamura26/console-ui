@@ -1,0 +1,388 @@
+<title>conui</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: one wide column. Hero thesis, then real screenshots carry the page;
+   prose sits in a narrow measure beside code, lists are plain ruled rows. */
+:root {
+  --bg: #eef1ec;
+  --panel: #e3e8e1;
+  --ink: #141a17;
+  --muted: #55625b;
+  --line: #c9d2c8;
+  --accent: #2c6b00;
+  --accent-ink: #ffffff;
+  --accent-soft: #d9eabf;
+  --term: #000000;
+  --term-line: #2a2a30;
+  --f-body: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1210; --panel: #161c18; --ink: #e7ece4; --muted: #94a19a; --line: #27312b;
+    --accent: #87ce00; --accent-ink: #0e1210; --accent-soft: #1f2c10; --term-line: #2f3a33;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1210; --panel: #161c18; --ink: #e7ece4; --muted: #94a19a; --line: #27312b;
+  --accent: #87ce00; --accent-ink: #0e1210; --accent-soft: #1f2c10; --term-line: #2f3a33;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 17px; line-height: 1.6; padding-inline: 20px; }
+* { box-sizing: border-box; }
+.wrap { max-width: 1120px; margin-inline: auto; padding-block: 40px 72px; }
+a { color: var(--accent); }
+h1, h2, h3 { text-wrap: balance; line-height: 1.12; margin: 0; }
+p { margin: 0; }
+code, .mono { font-family: var(--f-mono); }
+
+/* ---------- hero ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block-end: 44px; }
+.hero figure, section figure, .win { min-width: 0; }
+.mark { font-family: var(--f-mono); font-weight: 700; font-size: clamp(56px, 12vw, 120px); line-height: 1; letter-spacing: -0.04em; display: flex; align-items: baseline; gap: .12em; }
+.mark .cursor { display: inline-block; width: .5em; height: .13em; background: var(--accent); transform: translateY(.02em); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mark .cursor { animation: none; } }
+.thesis { font-size: clamp(24px, 3.6vw, 40px); font-weight: 700; max-width: 22em; letter-spacing: -0.02em; }
+.lede { max-width: 40em; color: var(--muted); font-size: 19px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; padding: 14px 0; border-block: 1px solid var(--line); }
+.facts div { display: flex; align-items: baseline; gap: 8px; }
+.facts dt { font-family: var(--f-mono); font-weight: 700; font-size: 26px; color: var(--accent); order: 0; }
+.facts dd { margin: 0; color: var(--muted); font-size: 15px; order: 1; }
+
+/* ---------- terminal window ---------- */
+.win { border: 1px solid var(--term-line); background: var(--term); border-radius: 6px; overflow: hidden; box-shadow: 0 18px 40px -22px rgba(0,0,0,.55); }
+.win-bar { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; background: #15151a; color: #9a9aa6; font: 12px/1.2 var(--f-mono); border-bottom: 1px solid var(--term-line); }
+.win-body { overflow-x: auto; background: var(--term); }
+.win-body img { display: block; width: 100%; height: auto; min-width: 640px; }
+pre.term { margin: 0; font-family: var(--f-mono); line-height: 1.32; white-space: pre; padding: 0; width: max-content; min-width: 100%; }
+pre.term span { white-space: pre; }
+.caption { color: var(--muted); font-size: 15px; margin-top: 10px; }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; margin-top: 28px; }
+.shots figure { margin: 0; min-width: 0; }
+.shots .win-body img { min-width: 0; }
+.loc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.loc .prose { display: grid; gap: 16px; max-width: 34em; }
+.langs { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.langs li { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15.5px; }
+.langs li b { font: 700 14px var(--f-mono); color: var(--accent); padding-top: 2px; }
+.langs li span { color: var(--muted); }
+.covers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; margin-top: 30px; }
+.covers > div { padding: 12px 0; border-top: 1px solid var(--line); display: grid; gap: 3px; align-content: start; }
+.covers h3 { font-size: 17px; font-weight: 700; }
+.covers p { color: var(--muted); font-size: 15.5px; }
+
+/* ---------- sections ---------- */
+section { padding-block: 44px; border-top: 1px solid var(--line); }
+.sec-head { display: grid; gap: 10px; margin-bottom: 26px; max-width: 46em; }
+h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.02em; font-weight: 800; }
+.kicker { font-family: var(--f-mono); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.about .prose { display: grid; gap: 16px; max-width: 34em; }
+.codebox { background: #0b0f0d; color: #dfe7db; border-radius: 6px; border: 1px solid var(--term-line); overflow-x: auto; }
+.codebox .win-bar { background: #121815; }
+.codebox pre { margin: 0; padding: 16px 18px; font: 14px/1.6 var(--f-mono); }
+.tk-k { color: #87ce00; } .tk-s { color: #e6c07b; } .tk-c { color: #6c7a72; } .tk-f { color: #7fd0ff; }
+
+/* why: ruled rows, term left, sentence right */
+.why { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; }
+.why > div { padding: 16px 0; border-top: 1px solid var(--line); display: grid; gap: 4px; align-content: start; }
+.why h3 { font-size: 19px; font-weight: 700; }
+.why p { color: var(--muted); font-size: 16px; }
+
+/* gallery */
+.tabs { display: grid; gap: 10px; margin-bottom: 16px; }
+.tabrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tabrow .lbl { font: 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); width: 84px; flex: none; }
+.chip { font: 500 14px var(--f-body); padding: 6px 12px; border-radius: 4px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chip:focus-visible, .copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* controls catalogue */
+.fam { margin-top: 30px; }
+.fam:first-of-type { margin-top: 0; }
+.fam h3 { font-size: 21px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.fam h3 small { font: 400 13px var(--f-mono); color: var(--muted); }
+.fam ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
+.fam li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15.5px; }
+.fam li b { font: 700 14px var(--f-mono); color: var(--accent); overflow-wrap: anywhere; padding-top: 2px; }
+.fam li span { color: var(--muted); }
+
+/* keys */
+.keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
+.keys div { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15.5px; }
+kbd { font: 700 13px var(--f-mono); background: var(--panel); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.keys span { color: var(--muted); }
+
+footer { border-top: 1px solid var(--line); padding-block: 28px 0; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; color: var(--muted); font-size: 15px; }
+footer .mono { color: var(--ink); }
+
+@media (max-width: 820px) {
+  .about, .why, .fam ul, .keys, .loc, .shots, .covers { grid-template-columns: minmax(0, 1fr); }
+  .fam li { grid-template-columns: 8.5em minmax(0, 1fr); }
+  .keys div { grid-template-columns: 9em minmax(0, 1fr); }
+  .tabrow .lbl { width: 100%; }
+}
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="mark" aria-label="conui"><span>conui</span><span class="cursor" aria-hidden="true"></span></div>
+  <h1 class="thesis">Build terminal apps the way you build GUIs.</h1>
+  <p class="lede">A text-mode UI toolkit for Python. Add widgets, run the loop, and get focus, menus, dropdowns, modal dialogs, mouse and keyboard handling. It runs over ssh, on Linux, macOS and Windows, and it needs nothing but Python.</p>
+  <dl class="facts">
+    <div><dt>0</dt><dd>dependencies</dd></div>
+    <div><dt>42</dt><dd>widgets</dd></div>
+    <div><dt>10</dt><dd>themes</dd></div>
+    <div><dt>3</dt><dd>languages</dd></div>
+    <div><dt>927</dt><dd>tests</dd></div>
+  </dl>
+  <figure style="margin:0">
+    <div class="win"><div class="win-bar"><span data-title>Kitchen sink</span><span data-size class="mono"></span></div><div class="win-body"><img id="hero-img" src="screens/kitchen.svg" width="900" height="684" alt="Screenshot of the conui kitchen sink demo: panels, buttons, sliders, lists and a data grid"></div></div>
+    <figcaption class="caption">A real frame from the kitchen-sink fixture app, read out of the library's own screen buffer and drawn cell by cell as vector graphics. Nothing here is a mock-up.</figcaption>
+  </figure>
+</header>
+
+<section id="about">
+  <div class="about">
+    <div class="prose">
+      <h2>What it is</h2>
+      <p>conui keeps a grid of character cells. Widgets draw into it, and the library turns the changes into ANSI escape codes. Only cells that changed are sent, so it stays quick on a slow link.</p>
+      <p>You place widgets at cell coordinates, hand them callbacks, and call <code>run()</code>. Tab moves focus, accelerators like <kbd>Alt+S</kbd> press buttons, the mouse clicks and scrolls, and dialogs block the way a GUI's do.</p>
+      <p>It is one Python package with no third-party dependencies. Copy it into a project or vendor it, and it works.</p>
+    </div>
+    <div class="codebox">
+      <div class="win-bar"><span>login.py</span><span>Python 3.9+</span></div>
+<pre><span class="tk-k">from</span> console_ui <span class="tk-k">import</span> App
+<span class="tk-k">from</span> console_ui.widgets <span class="tk-k">import</span> Panel, Button, Checkbox, TextInput
+
+app = App(theme=<span class="tk-s">"syard"</span>)
+app.add(Panel(<span class="tk-f">2</span>, <span class="tk-f">2</span>, <span class="tk-f">40</span>, <span class="tk-f">7</span>, <span class="tk-s">"Login"</span>))
+app.add(TextInput(<span class="tk-f">4</span>, <span class="tk-f">4</span>, w=<span class="tk-f">30</span>, value=<span class="tk-s">"admin"</span>))
+app.add(Checkbox(<span class="tk-f">4</span>, <span class="tk-f">6</span>, <span class="tk-s">"&amp;Remember me"</span>, checked=<span class="tk-k">True</span>))
+app.add(Button(<span class="tk-f">4</span>, <span class="tk-f">8</span>, <span class="tk-s">"&amp;Sign in"</span>, <span class="tk-s">"primary"</span>,
+               on_activate=<span class="tk-k">lambda</span> a: a.message_box(
+                   <span class="tk-s">"success"</span>, <span class="tk-s">"OK"</span>, [<span class="tk-s">"Signed in."</span>])))
+app.add(Button(<span class="tk-f">15</span>, <span class="tk-f">8</span>, <span class="tk-s">"&amp;Quit"</span>, on_activate=<span class="tk-k">lambda</span> a: a.quit()))
+app.run()</pre>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="sec-head"><h2>Why it is good</h2><p class="lede" style="font-size:17px">The parts that usually cost a week are done, and they are the same on every platform.</p></div>
+  <div class="why">
+    <div><h3>Nothing to install</h3><p>Standard library only, Python 3.9 or newer. No curses, no wheels, no compiler. It works the same on a locked-down server as on your laptop.</p></div>
+    <div><h3>Keyboard and mouse</h3><p>Tab focus, Alt accelerators, click, wheel, and drag on sliders and split panes. Pointer hover is opt-in. Windows and POSIX each get their own input backend.</p></div>
+    <div><h3>Made for ssh</h3><p>Truecolor output, a diffing renderer, and batched input. Sessions stay responsive over slow links, and a full redraw costs nothing when nothing changed.</p></div>
+    <div><h3>Twenty-one themes, plain JSON</h3><p>Syard, Dracula, Monokai, Cobalt, Amber, Green, Elflord, Turbo Vision and more. Switch at runtime from the menu. A theme is a file of named colour roles.</p></div>
+    <div><h3>Dense on purpose</h3><p>Titles sit on the borders, form fields take one row, and a one-row chrome mode gives the last line back. Real admin forms fit in 24 rows.</p></div>
+    <div><h3>Screens as data</h3><p>Describe a page in JSON, load it into live widgets, save it back. The round trip is tested for every widget kind, which is the groundwork for a form designer.</p></div>
+    <div><h3>Speaks your language</h3><p>English, Hungarian and German ship in the box, and a new language is one JSON file. Switch live from the menu and the whole screen repaints. See the localization section below.</p></div>
+    <div><h3>Help is built in</h3><p>Tooltips on hover or <kbd>F1</kbd>, context help that falls back from widget to page to app, and a system menu with theme, language, about and quit.</p></div>
+    <div><h3>Tested without a terminal</h3><p>927 headless tests drive the real event loop with scripted keys. Every widget kind, dialog and menu path is covered.</p></div>
+    <div><h3>Small enough to read</h3><p>About ten thousand lines in a dozen modules. When something surprises you, you can find out why in an afternoon.</p></div>
+  </div>
+</section>
+
+<section id="gallery">
+  <div class="sec-head"><h2>See it run</h2><p class="lede" style="font-size:17px">Every screenshot is a frame captured from the shipped demos, in the same buffer a terminal would receive. Characters sit on an exact grid, so they look the same on any machine.</p></div>
+  <div class="tabs" role="tablist" aria-label="Screenshots" id="tabs"></div>
+  <figure style="margin:0">
+    <div class="win"><div class="win-bar"><span data-title>&nbsp;</span><span data-size class="mono"></span></div><div class="win-body"><img id="gal-img" src="screens/forms.svg" width="900" height="612" alt=""></div></div>
+    <figcaption class="caption" id="gal-cap"></figcaption>
+  </figure>
+</section>
+
+<section id="localization">
+  <div class="sec-head"><h2>Localization</h2><p class="lede" style="font-size:17px">Every word the library draws comes from a string table, one JSON file per language, the way macOS and iOS apps keep their <code>.strings</code> files. Your application adds its own table and uses the same calls.</p></div>
+  <div class="loc">
+    <div class="prose">
+      <ul class="langs">
+        <li><b>en</b><span>English. The source table; every other language is checked against its keys.</span></li>
+        <li><b>hu</b><span>Magyar (Hungarian). Full library coverage, including month and weekday names.</span></li>
+        <li><b>de</b><span>Deutsch (German). Full library coverage.</span></li>
+        <li><b>xx</b><span>Your language. Copy <code>en.json</code>, translate the values, done. No code change.</span></li>
+      </ul>
+      <p>Switch from code with <code>App(lang="hu")</code> or <code>app.set_lang("de")</code>, from the built-in <kbd>≡</kbd> menu under Language, or per run with the <code>CONUI_LANG</code> environment variable. <code>lang="auto"</code> follows the operating system locale when you want that. The default never surprises: an app that does not ask stays in English.</p>
+    </div>
+    <div class="codebox">
+      <div class="win-bar"><span>i18n</span><span>stdlib only</span></div>
+<pre><span class="tk-k">from</span> console_ui <span class="tk-k">import</span> App, i18n
+
+i18n.add_dir(<span class="tk-s">"myapp/i18n"</span>)   <span class="tk-c"># your tables merge over the library's</span>
+app = App(lang=<span class="tk-s">"auto"</span>)       <span class="tk-c"># or "hu", or CONUI_LANG=de</span>
+
+i18n.t(<span class="tk-s">"save.done"</span>, name=user)  <span class="tk-c"># {name} placeholders</span>
+i18n.plural(<span class="tk-s">"hosts"</span>, n)         <span class="tk-c"># hosts.one / hosts.other</span>
+i18n.fmt_bytes(<span class="tk-f">1536</span>)            <span class="tk-c"># 1,5 KB in Hungarian</span>
+
+app.set_lang(<span class="tk-s">"de"</span>)              <span class="tk-c"># repaints, pages rebuild</span></pre>
+    </div>
+  </div>
+
+  <div class="covers">
+    <div><h3>Everything the library draws</h3><p>Dialog buttons, the status-bar hint for all 35 widget kinds, the key legend, file dialog, command palette, help popup and the F-key bar.</p></div>
+    <div><h3>Menus with their own accelerators</h3><p>The system menu is translated per language, and hotkey markers live inside the translation, so each language picks its own letters.</p></div>
+    <div><h3>Calendar, dates, numbers, sizes</h3><p>Month and weekday names, date and time patterns, decimal and thousands separators and byte units are table entries. It never calls <code>setlocale</code>, so a host program is not affected.</p></div>
+    <div><h3>Plurals and placeholders</h3><p><code>key.one</code> and <code>key.other</code> pairs, <code>{name}</code> fields, and a formatter that cannot run code. A malformed or hostile translation shows as text and never crashes a frame.</p></div>
+    <div><h3>Pages in JSON</h3><p>Any text in a page spec can be an <code>"@key"</code>. Switching language rebuilds the mounted page so the new words appear at once.</p></div>
+    <div><h3>Checked, not hoped for</h3><p>Tests and <code>tools/i18n_check.py</code> fail on a missing or extra key, a changed placeholder, or a bad locale entry. A missing word falls back to English, then to the key itself.</p></div>
+  </div>
+
+  <div class="shots">
+    <figure><div class="win"><div class="win-bar"><span>Magyar &middot; system menu</span><span class="mono">hu</span></div><div class="win-body"><img src="screens/hu-menu.svg" width="900" height="684" alt="System menu in Hungarian" loading="lazy"></div></div><figcaption class="caption">Hungarian menu, hints and accelerators.</figcaption></figure>
+    <figure><div class="win"><div class="win-bar"><span>Deutsch &middot; system menu</span><span class="mono">de</span></div><div class="win-body"><img src="screens/de-menu.svg" width="900" height="684" alt="System menu in German" loading="lazy"></div></div><figcaption class="caption">The same screen in German.</figcaption></figure>
+    <figure><div class="win"><div class="win-bar"><span>Magyar &middot; calendar</span><span class="mono">hu</span></div><div class="win-body"><img src="screens/hu-calendar.svg" width="900" height="684" alt="Calendar with a Hungarian month name" loading="lazy"></div></div><figcaption class="caption">Month and weekday names from the table.</figcaption></figure>
+    <figure><div class="win"><div class="win-bar"><span>Deutsch &middot; file dialog</span><span class="mono">de</span></div><div class="win-body"><img src="screens/de-file.svg" width="900" height="684" alt="File dialog in German" loading="lazy"></div></div><figcaption class="caption">Labels, hints and filters translated.</figcaption></figure>
+  </div>
+  <p class="caption" style="margin-top:22px">Not covered yet: right-to-left scripts, and plural rules beyond one and other. Text in your own app is yours to translate; the tables and the tool make that a file edit.</p>
+</section>
+
+<section id="controls">
+  <div class="sec-head"><h2>Controls</h2><p class="lede" style="font-size:17px">Forty-two widget kinds, all of them in the page-spec registry. Every one draws from theme roles, so none needs restyling per theme.</p></div>
+
+  <div class="fam"><h3>Basics <small>15</small></h3><ul>
+    <li><b>Label</b><span>Static text, with bold, underline and reverse attributes.</span></li>
+    <li><b>Button</b><span>Default, primary and danger styles, with an Alt accelerator.</span></li>
+    <li><b>Checkbox</b><span>On or off, mouse and Space.</span></li>
+    <li><b>RadioGroup</b><span>One choice from a list.</span></li>
+    <li><b>Toggle</b><span>A switch that flips with Space.</span></li>
+    <li><b>Badge</b><span>A short coloured status tag.</span></li>
+    <li><b>TextInput</b><span>One-line field with caret, placeholder and masking.</span></li>
+    <li><b>Select</b><span>Dropdown list.</span></li>
+    <li><b>Slider</b><span>Drag or use the arrow keys.</span></li>
+    <li><b>ProgressBar</b><span>Horizontal bar with a percentage.</span></li>
+    <li><b>ListBox</b><span>Scrolling list with a selection callback.</span></li>
+    <li><b>Table</b><span>Sortable, zebra-striped rows.</span></li>
+    <li><b>DataTable</b><span>Paging and horizontal column scroll for big result sets.</span></li>
+    <li><b>DatePicker</b><span>Bordered field that opens a calendar popup.</span></li>
+    <li><b>Panel</b><span>Titled frame with an accent edge.</span></li>
+  </ul></div>
+
+  <div class="fam"><h3>Input <small>7</small></h3><ul>
+    <li><b>TextArea</b><span>Multi-line editor.</span></li>
+    <li><b>MaskedInput</b><span>Fixed formats such as IP, MAC, serial or date.</span></li>
+    <li><b>PasswordInput</b><span>Masked entry with a Ctrl+R reveal.</span></li>
+    <li><b>SpinBox</b><span>Numeric entry with step arrows and PgUp/PgDn.</span></li>
+    <li><b>CheckList</b><span>Multi-select rows with select all and none.</span></li>
+    <li><b>TimePicker</b><span>hh:mm or hh:mm:ss, edited one segment at a time.</span></li>
+    <li><b>ComboBox</b><span>Editable field with an autocomplete dropdown.</span></li>
+  </ul></div>
+
+  <div class="fam"><h3>Data and charts <small>8</small></h3><ul>
+    <li><b>Tree</b><span>Collapsible hierarchy, expand all with *.</span></li>
+    <li><b>PropGrid</b><span>Two-column property editor.</span></li>
+    <li><b>KeyValue</b><span>Aligned read-only label and value block.</span></li>
+    <li><b>BarChart</b><span>Vertical bars with eighth-block precision.</span></li>
+    <li><b>Sparkline</b><span>One-row trend line, ▁▂▃▄▅▆▇█.</span></li>
+    <li><b>Gauge</b><span>One-row line gauge with an inline label.</span></li>
+    <li><b>Canvas</b><span>Braille drawing surface, 2×4 dots per cell.</span></li>
+    <li><b>HexView</b><span>Read-only hex dump with an ASCII column.</span></li>
+  </ul></div>
+
+  <div class="fam"><h3>Layout <small>5</small></h3><ul>
+    <li><b>Tabs</b><span>Boxed container with one page of widgets per tab.</span></li>
+    <li><b>SplitPane</b><span>Two children around a draggable divider.</span></li>
+    <li><b>Collapsible</b><span>A foldable section with a one-row header.</span></li>
+    <li><b>Rule</b><span>Standalone divider.</span></li>
+    <li><b>Segmented</b><span>One-row exclusive choice, a compact radio group.</span></li>
+  </ul></div>
+
+  <div class="fam"><h3>Forms and feedback <small>7</small></h3><ul>
+    <li><b>FieldRow</b><span>Label plus a typed control, with inline validation.</span></li>
+    <li><b>HelpPane</b><span>Shows help for whichever field has focus.</span></li>
+    <li><b>StatusLog</b><span>Scrolling, colour-coded activity log.</span></li>
+    <li><b>Spinner</b><span>Busy indicator, silent when idle.</span></li>
+    <li><b>TextView</b><span>Scrollable pager with word wrap and highlighting.</span></li>
+    <li><b>SearchInput</b><span>Field that filters as you type, Enter to submit.</span></li>
+    <li><b>HighlightListBox</b><span>List with match highlighting and custom rows.</span></li>
+  </ul></div>
+
+  <div class="fam"><h3>Dialogs and app chrome</h3><ul>
+    <li><b>message_box</b><span>Info, success, warning and danger, with your buttons.</span></li>
+    <li><b>confirm</b><span>Yes or no, defaulting to the safe answer.</span></li>
+    <li><b>input_box</b><span>Modal one-line prompt, optionally masked.</span></li>
+    <li><b>choose</b><span>Modal single-select list.</span></li>
+    <li><b>file_dialog</b><span>Open, save or directory picker with filters.</span></li>
+    <li><b>command_palette</b><span>Fuzzy-filtered command list with key hints.</span></li>
+    <li><b>popup_calendar</b><span>Month grid with keyboard and mouse.</span></li>
+    <li><b>help_popup</b><span>Scrollable help text, any key to close.</span></li>
+    <li><b>toast</b><span>Non-blocking notices that stack and expire.</span></li>
+    <li><b>Menu bar</b><span>Dropdown menus with accelerators, plus the built-in ≡ system menu.</span></li>
+    <li><b>Hotkey bar</b><span>F-key legend on the last row.</span></li>
+    <li><b>Tooltips</b><span>Hover with a global delay, or F1 without a mouse.</span></li>
+  </ul></div>
+</section>
+
+<section id="keys">
+  <div class="sec-head"><h2>Keys and mouse</h2><p class="lede" style="font-size:17px">The defaults every conui app starts with.</p></div>
+  <div class="keys">
+    <div><span style="color:var(--ink)"><kbd>Tab</kbd> <kbd>Shift+Tab</kbd></span><span>Move focus forward and back.</span></div>
+    <div><span style="color:var(--ink)"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span><span>Adjust the focused control, or move within a list.</span></div>
+    <div><span style="color:var(--ink)"><kbd>Enter</kbd> <kbd>Space</kbd></span><span>Activate the focused control.</span></div>
+    <div><span style="color:var(--ink)"><kbd>Alt+letter</kbd></span><span>Press the button or open the menu marked with &amp;.</span></div>
+    <div><span style="color:var(--ink)"><kbd>F10</kbd></span><span>Open the menu bar.</span></div>
+    <div><span style="color:var(--ink)"><kbd>F1</kbd> <kbd>?</kbd></span><span>Context help. The <kbd>?</kbd> key types normally inside text fields.</span></div>
+    <div><span style="color:var(--ink)"><kbd>Ctrl+Q</kbd></span><span>Quit.</span></div>
+    <div><span style="color:var(--ink)"><kbd>Esc</kbd></span><span>Close a dialog, menu or popup.</span></div>
+    <div><span style="color:var(--ink)">Click</span><span>Focus and activate, open menus, pick list rows and day cells.</span></div>
+    <div><span style="color:var(--ink)">Wheel and drag</span><span>Scroll lists and text, drag sliders and split panes.</span></div>
+  </div>
+</section>
+
+<footer>
+  <span><span class="mono">console_ui v2.2.0</span></span>
+  <span>Windows 10+ and POSIX terminals &middot; truecolor &middot; Python 3.9+</span>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var shots = __MANIFEST__;
+  var byFile = {}; shots.forEach(function (f) { byFile[f.file] = f; });
+  var img = document.getElementById('gal-img');
+  var cap = document.getElementById('gal-cap');
+  var tabs = document.getElementById('tabs');
+  var win = img.closest('.win');
+  var chips = [];
+
+  function select(chip) {
+    chips.forEach(function (c) { c.setAttribute('aria-selected', c === chip ? 'true' : 'false'); c.tabIndex = c === chip ? 0 : -1; });
+    var f = byFile[chip.dataset.file];
+    img.src = f.file;
+    img.width = f.cols * 9; img.height = f.rows * 18;
+    img.alt = f.label + ' screenshot';
+    cap.textContent = f.caption;
+    win.querySelector('[data-title]').textContent = f.label;
+    win.querySelector('[data-size]').textContent = f.cols + '\u00d7' + f.rows;
+  }
+
+  ['Screens', 'Themes', 'Overlays', 'Languages'].forEach(function (g) {
+    var row = document.createElement('div'); row.className = 'tabrow';
+    var l = document.createElement('span'); l.className = 'lbl'; l.textContent = g; row.appendChild(l);
+    shots.filter(function (f) { return f.group === g; }).forEach(function (f) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.setAttribute('role', 'tab');
+      b.dataset.file = f.file; b.textContent = f.label;
+      b.addEventListener('click', function () { select(b); });
+      b.addEventListener('keydown', function (e) {
+        var i = chips.indexOf(b), n = null;
+        if (e.key === 'ArrowRight') n = chips[(i + 1) % chips.length];
+        else if (e.key === 'ArrowLeft') n = chips[(i - 1 + chips.length) % chips.length];
+        if (n) { e.preventDefault(); n.focus(); select(n); }
+      });
+      chips.push(b); row.appendChild(b);
+    });
+    tabs.appendChild(row);
+  });
+  select(chips[1] || chips[0]);
+})();
+</script>

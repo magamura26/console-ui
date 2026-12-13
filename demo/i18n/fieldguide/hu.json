@@ -1,0 +1,22 @@
+{
+  "demo.fieldguide.title": "Képes útmutató",
+  "demo.fieldguide.blurb": "Dokumentációolvasó a szövegbe ágyazott képekkel",
+  "demo.fieldguide.back": " ◀ Vissza ",
+  "demo.fieldguide.forward": " Előre ▶ ",
+  "demo.fieldguide.find": "Keresés",
+  "demo.fieldguide.find.hint": "egy szó ebben a fejezetben",
+  "demo.fieldguide.count": "{n} / {total}",
+  "demo.fieldguide.nomatch": "nincs találat",
+  "demo.fieldguide.chapters": "Fejezetek",
+  "demo.fieldguide.outline": "Tartalom",
+  "demo.fieldguide.keys": "[hotkey]↑↓ PgUp PgDn[-] görgetés  [hotkey]] [[[-] hivatkozások  [hotkey]Enter[-] követés  [hotkey]Backspace[-] vissza  [hotkey]Ctrl+F[-] keresés  [hotkey]n N[-] találatok",
+  "demo.fieldguide.external": "Az útmutatón kívül: {url}",
+  "demo.fieldguide.picture": "Egy kép: {name}",
+  "demo.fieldguide.nochapter": "Nincs {name} nevű fejezet",
+  "demo.fieldguide.noanchor": "Ebben a fejezetben nincs #{anchor} címsor",
+  "demo.fieldguide.missing": "Hiányzik a képes útmutató: nincs fejezet itt: {folder}",
+  "demo.fieldguide.help": "Képes útmutató: dokumentációolvasó képekkel\n\nA Markdown vezérlő miatt a fejezetet a képek sorainál bontjuk fel. A köztes szöveg Markdown-nézetekbe, a képek Image vezérlőkbe kerülnek. A részek együtt, egyetlen dokumentumként görgethetők.\n\nA dokumentumban:\n  ↑ ↓ PgUp PgDn  görgetés (görgővel is)\n  ] [            következő / előző hivatkozás jelölése\n  Enter          kijelölt hivatkozás követése (kattintással is)\n  Backspace  b   vissza\n  f              előre\n  n N            következő / előző találat\n\nAz egész oldalon:\n  Ctrl+F         keresőmező, ott az Enter a következő találatra lép\n  F3             következő találat\n  Alt+B Alt+N    vissza / előre\n  Tab            fejezetek, tartalom, dokumentum, eszköztár\n\nA tartalom követi a görgetést. Válassz címsort az odaugráshoz. A fejezetlistából Enterrel vagy kattintással nyithatsz fejezetet. A külső hivatkozásokról értesítés jelenik meg.",
+  "demo.fieldguide.hint.doc": "] [ hivatkozások · Enter követés · n N találatok",
+  "demo.fieldguide.hint.chapters": "Enter vagy kattintás: megnyitás",
+  "demo.fieldguide.hint.outline": "↑↓ ugrás a címsorhoz"
+}

@@ -1,0 +1,14 @@
+{
+  "demo.morph.title": "Designüberblendung",
+  "demo.morph.blurb": "Fließende Übergänge zwischen Designs",
+  "demo.morph.lacks": "[hotkey::b]LAB[-] [text]Das Framework hat keine Designübergänge.[-] Die Demo mischt bei jedem Schritt die Palette neu.",
+  "demo.morph.status": "↑↓: Design überblenden",
+  "demo.morph.auto": "Automatik",
+  "demo.morph.speed": "Übergang",
+  "demo.morph.speed.0": "¼ s",
+  "demo.morph.speed.1": "½ s",
+  "demo.morph.speed.2": "1 s",
+  "demo.morph.speed.3": "2 s",
+  "demo.morph.keys": "[hotkey]↑↓[-] oder Klick: Design auswählen",
+  "demo.morph.help": "Designüberblendung\n\nconsoleUI wechselt das Design zwischen zwei Bildern. Ein Design ordnet Rollennamen (accent, winBg, text …) Farben zu. Die Zellen speichern die Rollennamen. Diese Seite mischt die beiden Paletten schrittweise. Bei jedem Schritt nähert sie die Farben der Zielpalette an und zeichnet den gesamten Bildschirm neu, einschließlich Menüleiste, Statuszeile und Widgets.\n\nBedienung\n  Liste       Design per Pfeiltasten, Klick oder Mausrad wählen. Eine neue Auswahl blendet von den gerade sichtbaren Farben über.\n  Automatik   blendet nacheinander durch alle Designs\n  Übergang    Dauer der Überblendung\n\nRechts erscheinen ein Plasma, der Fortschritt und ein Farbfeld pro Rolle.\n\nJeder Schritt zeichnet das ganze Terminal neu. In einem großen Terminal gibt es weniger Schritte bei gleicher Dauer. Manuell gewählte Designs bleiben aktiv. Bei einer automatischen Auswahl wird das vorherige Design wiederhergestellt. Die Designauswahl im Systemmenü wechselt weiterhin sofort.\n\nTasten\n  ↑ ↓          anderes Design in der Liste, die Überblendung startet sofort\n  Tab          zu Automatik und Übergang\n  Space        Automatik starten oder stoppen\n  ← →          Übergang verkürzen oder verlängern\n\nAusprobieren\n  Halte ↓ gedrückt und beobachte, wie ein Übergang in den nächsten übergeht.\n  Stelle die längste Dauer ein und lies die Werte in den Farbfeldern ab, während sie sich ändern."
+}

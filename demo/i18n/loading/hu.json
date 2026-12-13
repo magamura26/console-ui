@@ -1,0 +1,12 @@
+{
+  "demo.loading.title": "Betöltésjelző",
+  "demo.loading.blurb": "Elsötétített réteg pörgettyűvel és haladással",
+  "demo.loading.help": "LoadingOverlay és app.loading()\n\n  Tab / Enter      gombra lépés, megnyomás\n  Lista letakarása   pörgettyű és haladássáv a lista fölött; a lista nem kap billentyűt\n  Oldal letakarása   az egész oldal; Esc megszakítja, különben 4 s után véget ér\n\napp.loading(widget, text, progress, on_cancel) egy kezelőt ad:\nupdate(text=, progress=) és close(), munkaszálból is hívható.\nA pörgettyű időzítőn fut, sosem a tétlen ütemen.",
+  "demo.loading.idle": "Üresjárat",
+  "demo.loading.list": "Lista betöltése",
+  "demo.loading.page": "Az oldal dolgozik",
+  "demo.loading.done": "Kész",
+  "demo.loading.cancelled": "Esc-cel megszakítva",
+  "demo.loading.btn.list": "Lista letakarása",
+  "demo.loading.btn.page": "Oldal letakarása"
+}

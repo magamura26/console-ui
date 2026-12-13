@@ -1,0 +1,28 @@
+```Failed logins per host over the last day```
+search index=main sourcetype=access_combined host=web-* earliest=-24h@h latest=now status>=400 NOT "health check"
+| eval is_err=if(status>=500, 1, 0), user=lower(coalesce(user, 'src user', "n/a"))
+| eval bucket=case(status<300, "ok", status<400, "redirect", true(), "error")
+| rex field=_raw "user=(?<u>\w+)\s+ip=(?<ip>\d+\.\d+\.\d+\.\d+)"
+| where like(uri, "/api/%") AND NOT match(uri, "^/api/health") OR len(user) > 3 ```inline comment```
+| `normalize_user(user)`
+| stats count AS total, dc(user) as users, values(uri) AS uris, avg(bytes) by host, bucket
+| lookup geo_ips ip OUTPUT city, country
+| join type=left host
+    [ search index=inventory earliest=-7d@d latest=@d
+      | stats latest(owner) AS owner by host ]
+| append [| inputlookup blocked_hosts.csv | fields host, reason ]
+| timechart span=1h limit=10 count by status
+| sort - total
+| head 20
+| rename host AS "Web Host", total AS "Total Events"
+| table _time "Web Host" "Total Events" uris
+| outputlookup report.csv
+```multi-line
+comment spanning lines
+with | pipes and "quotes"
+```
+| tstats count where index=_internal earliest=-15m by sourcetype, host
+| makeresults count=3
+| eval t=strftime(_time, "%Y-%m-%d %H:%M:%S"), n=tonumber("42") + 3.5, s="a \"quoted\" word
+| where host=$host_tok$ AND count>=10 AND x!=2
+| `macro_without_args`

@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "name": "rust",
+  "title": "Rust",
+  "aliases": ["rs"],
+  "extensions": [".rs"],
+  "vars": {
+    "ident": "[A-Za-z_][A-Za-z0-9_]*",
+    "sfx": "(?:[iu](?:8|16|32|64|128|size))",
+    "num": "0x[0-9a-fA-F_]+{{sfx}}?|0o[0-7_]+{{sfx}}?|0b[01_]+{{sfx}}?|[0-9][0-9_]*(?:\\.[0-9][0-9_]*)?(?:[eE][-+]?[0-9_]+)?(?:{{sfx}}|f32|f64)?",
+    "esc": "\\\\(?:[nrt\\\\0'\\\"]|x[0-7][0-9a-fA-F]|u\\{[0-9a-fA-F_]{1,6}\\})"
+  },
+  "keywords": {
+    "keyword": ["as", "async", "await", "const", "crate", "dyn", "enum", "extern", "fn", "impl", "let", "mod",
+      "move", "mut", "pub", "ref", "static", "struct", "trait", "type", "unsafe", "use", "where",
+      "union", "macro_rules", "abstract", "become", "box", "do", "final", "macro", "override",
+      "priv", "typeof", "unsized", "virtual", "yield", "try", "gen", "self", "Self", "super"],
+    "keyword.control": ["if", "else", "for", "while", "loop", "match", "return", "break", "continue", "in"],
+    "constant": ["true", "false"],
+    "type": ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32",
+      "f64", "bool", "char", "str"],
+    "builtin": ["Some", "None", "Ok", "Err"]
+  },
+  "states": {
+    "root": [
+      {"match": "/\\*\\*/", "token": "comment"},
+      {"match": "///.*$", "token": "comment.doc"},
+      {"match": "//!.*$", "token": "comment.doc"},
+      {"match": "//.*$", "token": "comment"},
+      {"match": "/\\*[*!]", "token": "comment.doc", "push": "doccomment"},
+      {"match": "/\\*", "token": "comment", "push": "comment"},
+      {"match": "#!?\\[", "token": "meta", "push": "attr"},
+      {"match": "(?:b|c)?r(#*)\"", "token": "string", "push": "rawstr", "param": {"group": 1}},
+      {"match": "(?:b|c)?\"", "token": "string", "push": "string"},
+      {"match": "b?'[^'\\\\\\n]'", "token": "string"},
+      {"match": "(b?')({{esc}})(')", "groups": ["string", "string.escape", "string"]},
+      {"match": "'{{ident}}", "token": "label"},
+      {"match": "{{num}}", "token": "number"},
+      {"match": "(macro_rules!)(\\s+)({{ident}})", "groups": ["keyword", null, "function"]},
+      {"match": "({{ident}}!)([(\\[{])", "groups": ["function", null]},
+      {"match": "(fn)(\\s+)({{ident}})", "groups": ["keyword", null, "function"]},
+      {"match": "(struct|enum|union|trait|type)(\\s+)({{ident}})", "groups": ["keyword", null, "class"]},
+      {"match": "(if|while|match|return|for|in)(?:\\s*\\()", "groups": ["keyword.control"]},
+      {"match": "(let|fn|mut|ref|as|pub|move|dyn|impl|unsafe|async|const)(?:\\s*\\()", "groups": ["keyword"]},
+      {"match": "[A-Z][A-Z0-9_]+\\b", "keywords": true, "token": "constant"},
+      {"match": "[A-Z][A-Za-z0-9_]*", "keywords": true, "token": "type"},
+      {"match": "({{ident}})(?:\\s*\\()", "groups": ["function"]},
+      {"match": "\\.\\.\\.?=?", "token": "operator"},
+      {"match": "(\\.)({{ident}})(?:\\s*\\()", "groups": [null, "function"]},
+      {"match": "(\\.)({{ident}})", "groups": [null, "property"]},
+      {"match": "{{ident}}", "keywords": true},
+      {"match": "[-+*/%=<>!&|^~?@:]+", "token": "operator"}
+    ],
+    "comment": {"default": "comment", "rules": [
+      {"match": "/\\*", "token": "comment", "push": "comment"},
+      {"match": "\\*/", "token": "comment", "pop": true}
+    ]},
+    "doccomment": {"default": "comment.doc", "rules": [
+      {"match": "/\\*", "token": "comment.doc", "push": "doccomment"},
+      {"match": "\\*/", "token": "comment.doc", "pop": true}
+    ]},
+    "attr": {"default": "meta", "rules": [
+      {"match": "\"", "token": "string", "push": "string"},
+      {"match": "\\[", "token": "meta", "push": "attr"},
+      {"match": "\\]", "token": "meta", "pop": true}
+    ]},
+    "string": {"default": "string", "rules": [
+      {"match": "\"", "token": "string", "pop": true},
+      {"match": "{{esc}}", "token": "string.escape"},
+      {"match": "\\\\$", "token": "string.escape"},
+      {"match": "\\\\.", "token": "error"},
+      {"match": "\\{\\{|\\}\\}", "token": "string.escape"},
+      {"match": "\\{[A-Za-z_0-9.]*(?::[^{}\\\"]*)?\\}", "token": "string.escape"}
+    ]},
+    "rawstr": {"default": "string", "rules": [
+      {"match": "\"{{param}}", "token": "string", "pop": true}
+    ]}
+  }
+}

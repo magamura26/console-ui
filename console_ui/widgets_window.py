@@ -1,0 +1,826 @@
+"""
+widgets_window.py: overlapping windows (``Window`` and ``Desk``).
+
+The layout widgets put things side by side; nothing in them overlaps, moves
+or has a z-order. ``Desk`` is one container widget that adds all of it with
+what the library does have:
+
+* a list of ``Window`` records (rectangle, title, child widget); the order
+  of the list is the z-order, last on top;
+* ``draw`` goes through the list from the bottom: ``Screen.shadow`` (the
+  alpha shadow darkens whatever lies under it), ``Screen.box``, a title bar,
+  then the child, painted inside ``Screen.clip`` of the window's interior,
+  so a child can never write outside its window and a window drawn later
+  covers the ones below;
+* the mouse hooks hit-test from the top: the title bar moves (a double
+  click on it maximises or restores), the corner resizes, the maximise glyph
+  maximises, the close glyph hides (or asks ``on_close``), anything else goes
+  to the child with the coordinates translated;
+* ``children()`` lists the children of the open windows, so the app's
+  animation walk reaches them. The children are not focus stops: the desk is
+  the one stop, and it hands its keys to the child of the top window.
+
+Windows always lie wholly inside the desk: a rectangle is kept as the person
+left it and clamped to the work area on every layout, so a smaller terminal
+moves and shrinks what it must and a larger one gives it back.
+
+Keys (``window.*`` actions of the desk, all rebindable): ``F6`` /
+``Shift+F6`` bring the next window up / send the top one down, ``F8`` hides
+the top window, ``F9`` maximises or restores it, ``Ctrl+arrows`` move it,
+``Shift+arrows`` resize it. The digits ``1``..``9`` press the taskbar entry
+of that number (not an action: the key is the argument). Any other key goes
+to the child of the top window; an arrow the child has no use for moves the
+window.
+
+A ``raw`` window is for a terminal: while it is the top one, every key goes
+to its child (none of the keys above), a paste reaches the child whole, and
+the wheel over it goes to the child's ``sink`` though the child never has
+the focus. ``Desk.capture`` as ``App.key_capture`` hands it the keys the app
+would take first (Tab, Ctrl+C, F10). ``add`` / ``remove`` change the
+windows at run time, ``tile`` / ``cascade`` arrange them.
+
+``Desk.wallpaper`` paints the plain desktop; a subclass overrides it to
+decorate.
+"""
+from .actions import widget_action
+from .screen import BOLD
+from .widgets import Widget, paint, place, register
+
+__all__ = ["Window", "Desk"]
+
+
+def _share(value, room):
+    return int(value) if value > 1 else int(round(room * value))
+
+
+class Window:
+    """One floating window: a title, a child widget and where it is.
+
+    ``x, y, w, h`` are cells relative to the desk's work area, as the person
+    left them (``Desk.rect`` clamps them to what there is room for). Until
+    the first layout they are None and ``spot`` decides: ``(ax, ay, fw, fh)``,
+    the size as a share of the work area (a whole number is that many cells)
+    and the position as a share of the room left over. ``closable`` False
+    takes the close glyph and ``F8`` away; ``resizable`` False takes the
+    corner, the maximise glyph and the resize keys away.
+
+    ``raw`` True is for a child that wants the keyboard to itself, such as
+    a ``TerminalView``: while the window is the active one every key goes
+    to the child (no taskbar digits, no ``window.*`` keys, no arrow moves),
+    and the wheel over it goes to the child's ``sink`` (see ``Desk``)."""
+
+    def __init__(self, key, title, child, spot=(0.5, 0.5, 0.4, 0.5), min_size=(14, 5),
+                 closable=True, resizable=True, raw=False):
+        self.key, self.title, self.child = key, title, child
+        self.spot = tuple(spot)
+        self.min_w, self.min_h = min_size
+        self.closable, self.resizable = bool(closable), bool(resizable)
+        self.raw = bool(raw)
+        self.x = self.y = self.w = self.h = None
+        self.open = True
+        self.maxed = False
+
+    def __repr__(self):
+        return "<Window %s>" % self.key
+
+
+def _active(desk, app):
+    return desk.active() is not None
+
+
+@register
+class Desk(Widget):
+    """The container that draws and drives the windows; see the module text.
+
+    ``wins``     the windows, bottom first (the last one is the active one)
+    ``memory``   a dict the geometry is kept in (the page's state), so the
+                 windows are where they were after a remount
+    ``taskbar``  a bottom row listing the windows (a press raises, reopens
+                 or hides one); needs a desk at least 4 rows high
+    ``on_close`` ``on_close(window, app)`` when the person closes a window
+                 (the close glyph, ``window.close``, ``request_close``);
+                 the window is then removed, unless it returns False.
+                 None (the default): closing only hides the window
+    ``on_menu``  ``on_menu(window, app)`` gives the right-click menu of a
+                 title bar, a frame or a taskbar entry (``window`` None for
+                 the bare desktop): items as ``Widget.context_menu`` returns
+                 them, or None. A right click over a child goes to the child
+
+    A window can be added with ``add`` and taken away with ``remove``;
+    ``tile`` and ``cascade`` arrange the open ones. A double click on a
+    title bar maximises or restores the window (no Enter reaches a child).
+    ``capture`` is an ``App.key_capture`` for a desk with ``raw`` windows.
+    """
+
+    kind = "desk"
+    stretch = "both"
+    min_wh = (1, 1)
+    #: Cells a Ctrl+arrow moves and a Shift+arrow resizes.
+    STEP = (2, 1)
+    #: Cells each window of a cascade lies right of and below the one under it.
+    CASCADE_STEP = (4, 1)
+    #: Columns per row of a well-shaped tile: ``tile`` picks the grid whose
+    #: smallest cell is largest in these terms (a terminal is wider than high).
+    TILE_ASPECT = 3.0
+    #: Keys ``capture`` leaves to the app even while a raw window is active.
+    pass_keys = ()
+
+    PROPS = Widget.PROPS + (
+        ("wins", "widgets", (), "The windows, bottom first: key, title, child widget, spot, "
+                                "min_size, closable, resizable, raw."),
+        ("memory", "dict", None, "Where the window geometry is kept (a page's state)."),
+        ("taskbar", "bool", True, "Show the taskbar row."),
+        ("on_close", "callable", None, "on_close(window, app) when the person closes a "
+                                       "window; it is removed unless this returns False."),
+        ("on_menu", "callable", None, "on_menu(window, app): the right-click menu of a "
+                                      "title bar, taskbar entry or (None) the desktop."),
+    )
+
+    def __init__(self, wins=(), memory=None, taskbar=True, on_close=None, on_menu=None):
+        super().__init__(0, 0, 40, 12)
+        self.wins = list(wins)
+        self.order = list(self.wins)        # the taskbar keeps this order
+        self.memory = memory if memory is not None else {}
+        self.taskbar = bool(taskbar)
+        self.on_close = on_close
+        self.on_menu = on_menu
+        self.hint_text = ""                 # shown at the right of the taskbar
+        self.status_text = ""               # shown in the app's status row
+        self._grab = None                   # (what, window, dx, dy) while a button is held
+        self._tasks = []                    # [(x0, x1, window)] of the taskbar
+        self._pressed = None                # (part, window, previous) until release / key
+        self._last_press = None             # (part, window) of the last press
+        for win in self.wins:
+            win.child.focusable = False     # the desk is the one focus stop
+        self._recall()
+
+    # ---- spec ---------------------------------------------------------------
+    def _spec_value(self, pname, ptype, value):
+        if pname == "wins":
+            return True, [{"key": w.key, "title": w.title, "child": w.child.to_spec(),
+                           "spot": list(w.spot), "min_size": [w.min_w, w.min_h],
+                           "closable": w.closable, "resizable": w.resizable, "raw": w.raw}
+                          for w in value]
+        if pname == "memory":
+            return False, None
+        return super()._spec_value(pname, ptype, value)
+
+    @classmethod
+    def _from_spec_value(cls, pname, ptype, value, actions):
+        if pname == "wins":
+            return [Window(d["key"], d.get("title", ""), Widget.from_spec(d["child"], actions),
+                           tuple(d.get("spot", (0.5, 0.5, 0.4, 0.5))),
+                           tuple(d.get("min_size", (14, 5))), d.get("closable", True),
+                           d.get("resizable", True), d.get("raw", False))
+                    for d in (value or ()) if d.get("child")]
+        return super()._from_spec_value(pname, ptype, value, actions)
+
+    # ---- memory -------------------------------------------------------------
+    def _recall(self):
+        mem = self.memory
+        for win in self.wins:
+            got = mem.get(win.key)
+            if got:
+                win.x, win.y, win.w, win.h, win.open, win.maxed = got
+        rank = {key: n for n, key in enumerate(mem.get("z", ()))}
+        self.wins.sort(key=lambda w: rank.get(w.key, len(rank)))
+
+    def remember(self):
+        mem = self.memory
+        for win in self.wins:
+            mem[win.key] = (win.x, win.y, win.w, win.h, win.open, win.maxed)
+        mem["z"] = [win.key for win in self.wins]
+
+    # ---- geometry -----------------------------------------------------------
+    def bar_rows(self):
+        return 1 if self.taskbar and self.h >= 4 else 0
+
+    def work(self):
+        """``(x, y, w, h)`` the windows live in: the desk less the taskbar."""
+        return self.x, self.y, self.w, max(0, self.h - self.bar_rows())
+
+    def rect(self, win):
+        """Where ``win`` is drawn, absolute: its own rectangle, moved and
+        shrunk as far as the work area demands."""
+        wx, wy, ww, wh = self.work()
+        if win.maxed or win.x is None:
+            return wx, wy, ww, wh
+        w = min(max(win.w, win.min_w), ww)
+        h = min(max(win.h, win.min_h), wh)
+        x = min(max(win.x, 0), ww - w)
+        y = min(max(win.y, 0), wh - h)
+        return wx + x, wy + y, w, h
+
+    def _settle(self, win):
+        """Make the rectangle the window is shown at the one it keeps."""
+        if win.maxed or win.x is None:
+            return
+        wx, wy, _ww, _wh = self.work()
+        x, y, w, h = self.rect(win)
+        win.x, win.y, win.w, win.h = x - wx, y - wy, w, h
+
+    def layout(self):
+        """First positions for windows that have none, then every open
+        window's child into its interior."""
+        _wx, _wy, ww, wh = self.work()
+        if ww < 1 or wh < 1:
+            for win in self.wins:
+                place(win.child, self.x, self.y, 0, 0)
+            return
+        for win in self.wins:
+            if win.x is None:
+                ax, ay, fw, fh = win.spot
+                w = min(ww, max(win.min_w, _share(fw, ww)))
+                h = min(wh, max(win.min_h, _share(fh, wh)))
+                win.x, win.y = int(round((ww - w) * ax)), int(round((wh - h) * ay))
+                win.w, win.h = w, h
+            x, y, w, h = self.rect(win)
+            place(win.child, x + 1, y + 1, max(0, w - 2), max(0, h - 2))
+
+    def placed(self, dx, dy):
+        self.layout()
+
+    def children(self):
+        return tuple(win.child for win in self.wins if win.open)
+
+    @property
+    def status_hint(self):
+        return self.status_text
+
+    # ---- the window list ----------------------------------------------------
+    def active(self):
+        """The top open window, or None."""
+        for win in reversed(self.wins):
+            if win.open:
+                return win
+        return None
+
+    def find(self, key):
+        for win in self.wins:
+            if win.key == key:
+                return win
+        return None
+
+    def window_at(self, ax, ay):
+        """The top open window covering the absolute cell, or None."""
+        for win in reversed(self.wins):
+            if not win.open:
+                continue
+            x, y, w, h = self.rect(win)
+            if x <= ax < x + w and y <= ay < y + h:
+                return win
+        return None
+
+    def lift(self, win):
+        """Open ``win`` and put it on top."""
+        win.open = True
+        if self.wins[-1] is not win:
+            self.wins.remove(win)
+            self.wins.append(win)
+        self.layout()
+        self.remember()
+
+    def close(self, win):
+        """Hide ``win`` (its taskbar entry stays and reopens it)."""
+        win.open = False
+        self._grab = None
+        self.layout()
+        self.remember()
+
+    def add(self, win):
+        """Put ``win`` on the desk: on top, open, last in the taskbar, its
+        child out of the focus ring. Geometry kept in ``memory`` under its
+        key is recalled (where it was, whether it was maximised); otherwise
+        ``spot`` places it at the next layout. A key already on the desk
+        raises ``ValueError``. Returns ``win``."""
+        if self.find(win.key) is not None:
+            raise ValueError("a window with the key %r is already on the desk" % (win.key,))
+        win.child.focusable = False
+        got = self.memory.get(win.key)
+        if got:
+            win.x, win.y, win.w, win.h, _shown, win.maxed = got
+        win.open = True
+        self.wins.append(win)
+        self.order.append(win)
+        self.layout()
+        self.remember()
+        return win
+
+    def remove(self, win):
+        """Take ``win`` off the desk (z-order, taskbar, children). A drag
+        or press that involves it ends. Its geometry stays in ``memory``, so
+        adding a window with the same key puts it back where it was. A
+        window that is not on the desk is ignored."""
+        if win not in self.wins:
+            return
+        self.wins.remove(win)
+        if win in self.order:
+            self.order.remove(win)
+        if self._grab is not None and self._grab[1] is win:
+            self._grab = None
+        self._pressed = None
+        if self._last_press is not None and self._last_press[1] is win:
+            self._last_press = None
+        object.__setattr__(self, "_tasks", [t for t in self._tasks if t[2] is not win])
+        self.layout()
+        self.remember()
+
+    def request_close(self, win, app=None):
+        """What the close glyph and ``window.close`` do: with no
+        ``on_close``, hide ``win``; with one, call ``on_close(win, app)``
+        and remove the window unless it returned False. Returns True when
+        the window was hidden or removed."""
+        if self.on_close is None:
+            self.close(win)
+            return True
+        if self.on_close(win, app) is False:
+            return False
+        self.remove(win)
+        return True
+
+    def toggle_max(self, win):
+        if not win.resizable:
+            return
+        win.maxed = not win.maxed
+        self.layout()
+        self.remember()
+
+    def cycle(self, d=1):
+        """The next window comes to the top (``d`` 1), or the top one goes
+        to the bottom (-1). False with fewer than two open."""
+        shown = [w for w in self.wins if w.open]
+        if len(shown) < 2:
+            return False
+        if d > 0:
+            self.lift(shown[0])
+        else:
+            top = shown[-1]
+            self.wins.remove(top)
+            self.wins.insert(0, top)
+            self.layout()
+            self.remember()
+        return True
+
+    def task(self, win):
+        """A press on the taskbar entry of ``win``: reopen it, raise it, or
+        (the active one) hide it."""
+        if not win.open or win is not self.active():
+            self.lift(win)
+        elif win.closable:
+            self.close(win)
+
+    def move(self, win, dx, dy):
+        if win.maxed:
+            return
+        self._settle(win)
+        _wx, _wy, ww, wh = self.work()
+        win.x = min(max(win.x + dx, 0), max(0, ww - win.w))
+        win.y = min(max(win.y + dy, 0), max(0, wh - win.h))
+        self.layout()
+        self.remember()
+
+    def resize(self, win, dw, dh):
+        if win.maxed or not win.resizable:
+            return
+        self._settle(win)
+        _wx, _wy, ww, wh = self.work()
+        win.w = min(max(win.w + dw, min(win.min_w, ww)), max(1, ww - win.x))
+        win.h = min(max(win.h + dh, min(win.min_h, wh)), max(1, wh - win.y))
+        self.layout()
+        self.remember()
+
+    # ---- arranging ----------------------------------------------------------
+    def tile(self):
+        """Lay the open windows side by side over the whole work area, in
+        taskbar order, rows top to bottom (a row with one window fewer
+        gives each a little more width). The grid is the one whose smallest
+        cell is largest (``TILE_ASPECT``) among those where every window
+        gets at least its ``min_size``. Maximised windows are restored; the
+        z-order and hidden windows are left alone.
+
+        Returns True when tiled (also with no window open). When the
+        windows cannot all fit at their minimum sizes, it calls ``cascade``
+        instead and returns False."""
+        shown = [w for w in self.order if w.open]
+        n = len(shown)
+        if not n:
+            return True
+        _wx, _wy, ww, wh = self.work()
+        need_w = max(w.min_w for w in shown)
+        need_h = max(w.min_h for w in shown)
+        best = None
+        for rows in range(1, n + 1):
+            per = -(-n // rows)                 # windows in the fullest row
+            cw, ch = ww // per, wh // rows      # its smallest cell
+            if cw < need_w or ch < need_h:
+                continue
+            score = min(cw / self.TILE_ASPECT, ch)
+            if best is None or score > best[0]:
+                best = (score, rows)
+        if best is None:
+            self.cascade()
+            return False
+        rows = best[1]
+        k = 0
+        for r in range(rows):
+            count = n // rows + (1 if r < n % rows else 0)
+            y0, y1 = r * wh // rows, (r + 1) * wh // rows
+            for c in range(count):
+                x0, x1 = c * ww // count, (c + 1) * ww // count
+                win = shown[k]
+                k += 1
+                win.maxed = False
+                win.x, win.y, win.w, win.h = x0, y0, x1 - x0, y1 - y0
+        self.layout()
+        self.remember()
+        return True
+
+    def cascade(self):
+        """Stack the open windows from the top-left corner, each
+        ``CASCADE_STEP`` right of and below the one under it, in z-order (the
+        active one ends furthest in), all the same size: the work area less
+        the steps, at most three quarters of it, never below ``min_size``.
+        Maximised windows are restored.
+
+        Returns True when every title bar shows. When the steps run past
+        the work area the positions wrap to the top-left again, so some
+        title bars are covered, and it returns False."""
+        shown = [w for w in self.wins if w.open]
+        n = len(shown)
+        if not n:
+            return True
+        _wx, _wy, ww, wh = self.work()
+        dx, dy = self.CASCADE_STEP
+        fw = min(ww - dx * (n - 1), ww * 3 // 4)
+        fh = min(wh - dy * (n - 1), wh * 3 // 4)
+        clear = True
+        for k, win in enumerate(shown):
+            w = max(1, min(ww, max(win.min_w, fw)))
+            h = max(1, min(wh, max(win.min_h, fh)))
+            x, y = k * dx, k * dy
+            if x + w > ww or y + h > wh:
+                clear = False
+                x, y = x % max(1, ww - w + 1), y % max(1, wh - h + 1)
+            win.maxed = False
+            win.x, win.y, win.w, win.h = x, y, w, h
+        self.layout()
+        self.remember()
+        return clear
+
+    # ---- mouse --------------------------------------------------------------
+    @staticmethod
+    def _buttons(x, w, win=None):
+        """``(close x, maximise x)`` of a title bar; None for a button the
+        window or the bar's width has no room for."""
+        shut = x + w - 3 if w >= 8 and (win is None or win.closable) else None
+        slot = x + w - (6 if shut is not None else 3)
+        grow = slot if w >= (14 if shut is not None else 8) and (
+            win is None or win.resizable) else None
+        return shut, grow
+
+    def _task_at(self, ax):
+        for x0, x1, win in self._tasks:
+            if x0 <= ax < x1 and win in self.wins:
+                return win
+        return None
+
+    def _in_child(self, win, ax, ay):
+        child = win.child
+        return child.x <= ax < child.x + child.w and child.y <= ay < child.y + child.h
+
+    def on_click(self, app, lx, ly, btn=0):
+        ax, ay = self.x + lx, self.y + ly
+        self._grab = None
+        part, win = self._click(app, ax, ay, btn)
+        # what the press hit, for the Enter the app adds to a double click
+        prev, self._last_press = self._last_press, (part, win)
+        self._pressed = (part, win, prev)
+
+    def _click(self, app, ax, ay, btn):
+        """Act on a press; returns ``(part, window)``, the part one of
+        "bar", "desk", "title", "button", "corner", "frame", "child"."""
+        if self.bar_rows() and ay == self.y + self.h - 1:
+            win = self._task_at(ax)
+            if win is not None:
+                self.task(win)
+            return "bar", win
+        win = self.window_at(ax, ay)
+        if win is None:
+            return "desk", None
+        self.lift(win)
+        x, y, w, h = self.rect(win)
+        if ay == y:                                     # the title bar
+            shut, grow = self._buttons(x, w, win)
+            if shut is not None and abs(ax - shut) <= 1:
+                self.request_close(win, app)
+                return "button", win
+            if grow is not None and abs(ax - grow) <= 1:
+                self.toggle_max(win)
+                return "button", win
+            if not win.maxed:
+                self._settle(win)
+                self._grab = ("move", win, ax - x, ay - y)
+            return "title", win
+        if ay == y + h - 1 and ax >= x + w - 2 and not win.maxed and win.resizable:
+            self._settle(win)
+            self._grab = ("size", win, x, y)            # the corner
+            return "corner", win
+        child = win.child
+        if self._in_child(win, ax, ay) and not child.disabled:
+            self._grab = ("child", win, 0, 0)
+            if btn:
+                child.on_click(app, ax - child.x, ay - child.y, btn)
+            else:
+                child.on_click(app, ax - child.x, ay - child.y)
+            return "child", win
+        return "frame", win
+
+    def _double_click(self, pressed):
+        """The Enter the app adds to a second press: True when it is spent
+        here (anything but a child), a title bar pressed twice maximises
+        or restores its window."""
+        part, win, prev = pressed
+        if part == "child":
+            return False                    # the child's own double click
+        if (part == "title" and prev is not None and prev[0] == "title"
+                and prev[1] is win and win in self.wins and win.resizable):
+            self._grab = None
+            self._last_press = None
+            self.toggle_max(win)
+        return True
+
+    def context_menu(self, app, lx, ly):
+        """None over a window's child (a right click goes on to it);
+        elsewhere ``on_menu(window, app)`` (``window`` None for the bare
+        desktop or an empty part of the taskbar), when there is one."""
+        ax, ay = self.x + lx, self.y + ly
+        if self.bar_rows() and ay == self.y + self.h - 1:
+            win = self._task_at(ax)
+        else:
+            win = self.window_at(ax, ay)
+            if win is not None and self._in_child(win, ax, ay):
+                return None
+        if self.on_menu is None:
+            return None
+        return self.on_menu(win, app)
+
+    def on_drag(self, app, lx, ly):
+        self._pressed = None
+        self._last_press = None             # a press after a drag is no double click
+        grab = self._grab
+        if grab is None:
+            return
+        what, win, gx, gy = grab
+        ax, ay = self.x + lx, self.y + ly
+        wx, wy, ww, wh = self.work()
+        if what == "move":
+            win.x = min(max(ax - gx - wx, 0), max(0, ww - win.w))
+            win.y = min(max(ay - gy - wy, 0), max(0, wh - win.h))
+            self.layout()
+        elif what == "size":
+            win.w = min(max(ax - gx + 1, min(win.min_w, ww)), max(1, ww - win.x))
+            win.h = min(max(ay - gy + 1, min(win.min_h, wh)), max(1, wh - win.y))
+            self.layout()
+        else:
+            child = win.child
+            child.on_drag(app, ax - child.x, ay - child.y)
+
+    def on_release(self, app, lx, ly):
+        super().on_release(app, lx, ly)
+        self._pressed = None
+        grab, self._grab = self._grab, None
+        if grab is None:
+            return
+        if grab[0] == "child":
+            child = grab[1].child
+            child.on_release(app, self.x + lx - child.x, self.y + ly - child.y)
+        else:
+            self.remember()
+
+    def on_wheel(self, d, app):
+        """Over a raw window the wheel goes to that window (raised or not);
+        anywhere else to the child of the active window."""
+        at = getattr(app, "mouse_at", None)
+        if at is not None:
+            win = self.window_at(at[0], at[1])
+            if win is not None and win.raw:
+                return self._raw_wheel(win, d, app, at)
+        win = self.active()
+        return bool(win is not None and win.child.on_wheel(d, app))
+
+    @staticmethod
+    def _raw_wheel(win, d, app, at):
+        """The wheel event straight to the child's ``sink`` (a
+        ``TerminalView`` sends it there only while it has the focus, and
+        the desk keeps the focus); when the sink does not take it (no mouse
+        mode) or the view is in copy mode, the child's own ``on_wheel``
+        scrolls its history."""
+        child = win.child
+        sink = getattr(child, "sink", None)
+        if sink is not None and not getattr(child, "copy_mode", False):
+            lx = min(max(at[0] - child.x, 0), max(0, child.w - 1))
+            ly = min(max(at[1] - child.y, 0), max(0, child.h - 1))
+            if sink(("MOUSE_WHEEL_UP" if d < 0 else "MOUSE_WHEEL_DOWN", lx, ly, None)):
+                return True
+        return bool(child.on_wheel(d, app))
+
+    def on_paste(self, text, app):
+        """A paste goes whole to the child of the active window; a child
+        without ``on_paste`` gets the characters through ``on_key``."""
+        win = self.active()
+        if win is None:
+            return False
+        handler = getattr(win.child, "on_paste", None)
+        return bool(callable(handler) and handler(text, app))
+
+    # ---- keys: the window.* actions ----------------------------------------
+    @widget_action("window.cycle", keys=("F6",), label="@act.window.cycle")
+    def act_cycle(self, app):
+        self.cycle(1)
+
+    @widget_action("window.cycle_back", keys=("SHIFT_F6",), label="@act.window.cycle_back")
+    def act_cycle_back(self, app):
+        self.cycle(-1)
+
+    @widget_action("window.close", keys=("F8",), label="@act.window.close", enabled=_active)
+    def act_close(self, app):
+        win = self.active()
+        if not win.closable:
+            return False
+        self.request_close(win, app)
+
+    @widget_action("window.maximise", keys=("F9",), label="@act.window.maximise",
+                   enabled=_active)
+    def act_maximise(self, app):
+        win = self.active()
+        if not win.resizable:
+            return False
+        self.toggle_max(win)
+
+    def _move_by(self, sx, sy):
+        win = self.active()
+        self.move(win, sx * self.STEP[0], sy * self.STEP[1])
+
+    def _resize_by(self, sx, sy):
+        win = self.active()
+        if not win.resizable:
+            return False
+        self.resize(win, sx * self.STEP[0], sy * self.STEP[1])
+
+    @widget_action("window.move_left", keys=("CTRL_LEFT",), label="@act.window.move_left",
+                   enabled=_active)
+    def act_move_left(self, app):
+        self._move_by(-1, 0)
+
+    @widget_action("window.move_right", keys=("CTRL_RIGHT",), label="@act.window.move_right",
+                   enabled=_active)
+    def act_move_right(self, app):
+        self._move_by(1, 0)
+
+    @widget_action("window.move_up", keys=("CTRL_UP",), label="@act.window.move_up",
+                   enabled=_active)
+    def act_move_up(self, app):
+        self._move_by(0, -1)
+
+    @widget_action("window.move_down", keys=("CTRL_DOWN",), label="@act.window.move_down",
+                   enabled=_active)
+    def act_move_down(self, app):
+        self._move_by(0, 1)
+
+    @widget_action("window.resize_left", keys=("SHIFT_LEFT",),
+                   label="@act.window.resize_left", enabled=_active)
+    def act_resize_left(self, app):
+        return self._resize_by(-1, 0)
+
+    @widget_action("window.resize_right", keys=("SHIFT_RIGHT",),
+                   label="@act.window.resize_right", enabled=_active)
+    def act_resize_right(self, app):
+        return self._resize_by(1, 0)
+
+    @widget_action("window.resize_up", keys=("SHIFT_UP",), label="@act.window.resize_up",
+                   enabled=_active)
+    def act_resize_up(self, app):
+        return self._resize_by(0, -1)
+
+    @widget_action("window.resize_down", keys=("SHIFT_DOWN",),
+                   label="@act.window.resize_down", enabled=_active)
+    def act_resize_down(self, app):
+        return self._resize_by(0, 1)
+
+    _MOVES = {"LEFT": (-1, 0), "RIGHT": (1, 0), "UP": (0, -1), "DOWN": (0, 1)}
+
+    def on_key(self, key, app):
+        pressed, self._pressed = self._pressed, None
+        if key == "ENTER" and pressed is not None and self._double_click(pressed):
+            return True
+        win = self.active()
+        if win is not None and win.raw:
+            return bool(win.child.on_key(key, app))
+        if self.run_key_action(key, app):
+            return True
+        if (self.taskbar and len(key) == 1 and key.isdigit()
+                and 1 <= int(key) <= len(self.order)):
+            self.task(self.order[int(key) - 1])
+            return True
+        win = self.active()
+        if win is None:
+            return False
+        if win.child.on_key(key, app):
+            return True
+        step = self._MOVES.get(key)
+        if step is not None:                # an arrow the child has no use for
+            self.move(win, step[0] * self.STEP[0], step[1] * self.STEP[1])
+            return True
+        return False
+
+    def capture(self, app, key):
+        """An ``App.key_capture`` (``app.key_capture = desk.capture``): while
+        the desk has the focus and its active window is raw, every key goes
+        to that window before the app's own keys (Tab, F10, Ctrl+C, Alt
+        letters and the rest). Keys in ``pass_keys``, keys the child does
+        not take and every key while the active window is not raw go on to
+        the app, and so does every key while a modal dialog or menu is up
+        (``App.capture_modals`` offers those keys here too)."""
+        win = self.active()
+        if (win is None or not win.raw or self.hidden or app.focused() is not self
+                or key in self.pass_keys or getattr(app, "overlay", None) is not None):
+            return key
+        return None if self.on_key(key, app) else key
+
+    # ---- drawing ------------------------------------------------------------
+    def wallpaper(self, scr, t):
+        """Paint the desk behind the windows (the whole desk rectangle).
+        Override to decorate."""
+        scr.fill(self.x, self.y, self.w, self.h, " ", "desktopFg", "desktopBg", 0)
+
+    def _draw_window(self, scr, t, app, win, on, focused):
+        x, y, w, h = self.rect(win)
+        if w < 1 or h < 1:
+            return
+        if not win.maxed:
+            scr.shadow(x, y, w, h)
+        if w < 2 or h < 2:
+            scr.fill(x, y, w, h, " ", "text", "winBg", 0)
+            return
+        scr.box(x, y, w, h, "borderFocus" if on else "border", "winBg")
+        fg, bg = ("accentFg", "accent") if on else ("textDim", "winBg2")
+        scr.fill(x, y, w, 1, " ", fg, bg, 0)
+        shut, grow = self._buttons(x, w, win)
+        room = w - 4 - (3 if shut is not None else 0) - (3 if grow is not None else 0)
+        if room > 2:
+            scr.put(x + 1, y, "■" if on else "□", fg, bg)
+            scr.text(x + 3, y, win.title, fg, bg, BOLD if on else 0, clip=room - 1,
+                     ellipsis=True)
+        if grow is not None:
+            scr.put(grow, y, "▣" if win.maxed else "□", fg, bg)
+        if shut is not None:
+            scr.put(shut, y, "×", fg, bg, BOLD)
+        if not win.maxed and win.resizable:
+            scr.put(x + w - 1, y + h - 1, "◢", "borderFocus" if on else "border", "winBg")
+        child = win.child
+        if child.w > 0 and child.h > 0:
+            with scr.clip(x + 1, y + 1, w - 2, h - 2):
+                paint(child, scr, t, app, on and focused)
+
+    def _taskbar(self, scr, t, active, focused):
+        if not self.bar_rows():
+            return
+        x, y, w = self.x, self.y + self.h - 1, self.w
+        scr.fill(x, y, w, 1, " ", "textDim", "winBg2", 0)
+        scr.text(x + 1, y, "≡", "accent", "winBg2", BOLD)
+        tasks = []
+        cx = x + 3
+        for n, win in enumerate(self.order):
+            # a hidden window's entry shows the mark in place of its whole
+            # number (entry 10 and on too: no "·0")
+            label = " %s %s " % (n + 1 if win.open else "·", win.title)
+            if cx + len(label) > x + w:
+                break
+            if win is active:
+                fg, bg, at = ("selFg", "selBg", BOLD) if focused else ("accent", "winBg", BOLD)
+            elif win.open:
+                fg, bg, at = "text", "winBg2", 0
+            else:
+                fg, bg, at = "textMuted", "winBg2", 0
+            scr.text(cx, y, label, fg, bg, at)
+            tasks.append((cx, cx + len(label), win))
+            cx += len(label) + 1
+        object.__setattr__(self, "_tasks", tasks)
+        hint = self.hint_text
+        if hint and x + w - len(hint) - 1 > cx + 1:
+            scr.text(x + w - len(hint) - 1, y, hint, "textMuted", "winBg2", 0)
+
+    def draw(self, scr, t, app, focused):
+        x, y, w, h = self.x, self.y, self.w, self.h
+        if w < 1 or h < 1:
+            return
+        self.layout()
+        active = self.active()
+        with scr.clip(x, y, w, h):
+            self.wallpaper(scr, t)
+            wx, wy, ww, wh = self.work()
+            with scr.clip(wx, wy, ww, wh):
+                for win in self.wins:
+                    if win.open:
+                        self._draw_window(scr, t, app, win, win is active, focused)
+            self._taskbar(scr, t, active, focused)

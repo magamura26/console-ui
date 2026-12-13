@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "name": "sql",
+  "title": "SQL",
+  "aliases": ["mysql", "pgsql", "postgres", "postgresql", "tsql", "plsql"],
+  "extensions": [".sql", ".ddl", ".dml", ".psql", ".pgsql"],
+  "case_insensitive": true,
+  "vars": {
+    "ident": "[A-Za-z_][A-Za-z0-9_$]*",
+    "num": "0[xX][0-9a-fA-F]+|(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][-+]?[0-9]+)?"
+  },
+  "keywords": {
+    "keyword": ["select", "from", "where", "group", "by", "order", "having", "limit", "offset", "fetch",
+      "insert", "into", "values", "update", "set", "delete", "create", "alter", "drop", "truncate",
+      "table", "index", "view", "database", "schema", "join", "inner", "left", "right", "full",
+      "outer", "cross", "natural", "on", "using", "as", "distinct", "union", "all", "intersect",
+      "except", "top", "with", "recursive", "returning", "default", "primary", "key", "foreign",
+      "references", "unique", "check", "constraint", "add", "column", "rename", "to", "cascade",
+      "restrict", "begin", "commit", "rollback", "savepoint", "transaction", "grant", "revoke",
+      "explain", "analyze", "vacuum", "use", "show", "describe", "merge", "call", "exec", "execute",
+      "declare", "function", "procedure", "trigger", "returns", "return", "language", "temp",
+      "temporary", "asc", "desc", "over", "partition", "window", "rows", "range", "unbounded",
+      "preceding", "following", "current", "row", "lateral", "nulls", "for"],
+    "keyword.control": ["case", "when", "then", "else", "end", "and", "or", "not", "in", "is", "like", "ilike",
+      "between", "exists", "if", "elsif", "while", "loop"],
+    "constant": ["null", "true", "false", "unknown", "current_date", "current_time", "current_timestamp",
+      "localtime", "localtimestamp", "current_user", "session_user"],
+    "type": ["int", "integer", "smallint", "bigint", "tinyint", "mediumint", "decimal", "numeric", "float",
+      "double", "real", "char", "character", "varchar", "nchar", "nvarchar", "varchar2", "number",
+      "text", "tinytext", "mediumtext", "longtext", "clob", "blob", "bytea", "binary", "varbinary",
+      "boolean", "bool", "bit", "date", "time", "timestamp", "timestamptz", "datetime", "interval",
+      "serial", "bigserial", "smallserial", "uuid", "json", "jsonb", "xml", "money", "enum",
+      "array"],
+    "builtin": ["count", "sum", "avg", "min", "max", "coalesce", "nullif", "ifnull", "isnull", "cast",
+      "convert", "concat", "concat_ws", "substring", "substr", "length", "char_length", "len",
+      "upper", "lower", "trim", "ltrim", "rtrim", "replace", "lpad", "rpad", "round", "floor",
+      "ceil", "ceiling", "abs", "mod", "power", "sqrt", "now", "getdate", "date_trunc", "date_part",
+      "extract", "datediff", "dateadd", "to_char", "to_date", "to_number", "row_number", "rank",
+      "dense_rank", "lag", "lead", "first_value", "last_value", "ntile", "string_agg",
+      "group_concat", "array_agg", "json_agg", "greatest", "least", "random", "rand"]
+  },
+  "states": {
+    "root": [
+      {"match": "--.*$", "token": "comment"},
+      {"match": "/\\*", "token": "comment", "push": "comment"},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "\\$(\\w*)\\$", "token": "string", "push": "dollar", "param": {"group": 1}},
+      {"match": "\\\"(?:[^\\\"]|\\\"\\\")*\\\"", "token": "property"},
+      {"match": "`(?:[^`]|``)*`", "token": "property"},
+      {"match": "{{num}}", "token": "number"},
+      {"match": "::", "token": "operator"},
+      {"match": ":{{ident}}|@@?{{ident}}|\\$[0-9]+|\\?", "token": "variable"},
+      {"match": "{{ident}}", "keywords": true},
+      {"match": "[-+*/%=<>!|&^~]+", "token": "operator"}
+    ],
+    "comment": {"default": "comment", "rules": [
+      {"match": "/\\*", "token": "comment", "push": "comment"},
+      {"match": "\\*/", "token": "comment", "pop": true}
+    ]},
+    "sq": {"default": "string", "rules": [
+      {"match": "''", "token": "string.escape"},
+      {"match": "\\\\.", "token": "string.escape"},
+      {"match": "'", "token": "string", "pop": true}
+    ]},
+    "dollar": {"default": "string", "rules": [
+      {"match": "\\${{param}}\\$", "token": "string", "pop": true}
+    ]}
+  }
+}

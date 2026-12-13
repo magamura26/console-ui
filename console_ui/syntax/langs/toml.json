@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "name": "toml",
+  "title": "TOML",
+  "aliases": [],
+  "extensions": [".toml"],
+  "filenames": ["Cargo.lock", "Pipfile", "poetry.lock", "uv.lock"],
+  "vars": {
+    "key": "(?:[A-Za-z0-9_-]+|\\\"(?:[^\\\"\\\\]|\\\\.)*\\\"|'[^']*')(?:\\s*\\.\\s*(?:[A-Za-z0-9_-]+|\\\"(?:[^\\\"\\\\]|\\\\.)*\\\"|'[^']*'))*",
+    "esc": "\\\\(?:[btnfr\\\"\\\\]|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})",
+    "datetime": "[0-9]{4}-[0-9]{2}-[0-9]{2}(?:[Tt ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:[Zz]|[-+][0-9]{2}:[0-9]{2})?)?|[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?",
+    "num": "[-+]?(?:0x[0-9a-fA-F_]+|0o[0-7_]+|0b[01_]+|[0-9][0-9_]*(?:\\.[0-9][0-9_]*)?(?:[eE][-+]?[0-9][0-9_]*)?)\\b",
+    "num_plus": "[-+]?[0-9][0-9_]*(?:\\.[0-9][0-9_]*)?[eE]\\+[0-9][0-9_]*\\b",
+    "num_neg": "-?(?:0x[0-9a-fA-F_]+|0o[0-7_]+|0b[01_]+|[0-9][0-9_]*(?:\\.[0-9][0-9_]*)?(?:[eE][-+]?[0-9][0-9_]*)?)\\b"
+  },
+  "keywords": {
+    "constant": ["true", "false", "inf", "nan"]
+  },
+  "states": {
+    "root": [
+      {"match": "#.*$", "token": "comment"},
+      {"match": "^(\\s*)(\\[\\[)([^\\]]*)(\\]\\])", "groups": [null, "punctuation", "heading", "punctuation"]},
+      {"match": "^(\\s*)(\\[)([^\\]]*)(\\])", "groups": [null, "punctuation", "heading", "punctuation"]},
+      {"match": "^(\\s*)({{key}})(\\s*)(=)", "groups": [null, "property", null, "operator"]},
+      {"include": "values"}
+    ],
+    "values": [
+      {"match": "\\\"\\\"\\\"", "token": "string", "push": "mlbasic"},
+      {"match": "'''", "token": "string", "push": "mlliteral"},
+      {"match": "\\\"", "token": "string", "push": "basic"},
+      {"match": "'[^']*(?:'|$)", "token": "string"},
+      {"match": "\\[", "token": "punctuation", "push": "array"},
+      {"match": "\\{", "token": "punctuation", "push": "inline"},
+      {"match": "{{datetime}}\\b", "token": "constant"},
+      {"match": "{{num}}", "token": "number"},
+      {"match": "[A-Za-z_][A-Za-z0-9_-]*", "keywords": true}
+    ],
+    "basic": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "\\\"", "token": "string", "pop": true},
+      {"match": "{{esc}}", "token": "string.escape"},
+      {"match": "\\\\.?", "token": "error"}
+    ]},
+    "mlbasic": {"default": "string", "rules": [
+      {"match": "\\\"\\\"\\\"\\\"{0,2}", "token": "string", "pop": true},
+      {"match": "{{esc}}", "token": "string.escape"},
+      {"match": "\\\\$", "token": "string.escape"},
+      {"match": "\\\\.", "token": "error"}
+    ]},
+    "mlliteral": {"default": "string", "rules": [
+      {"match": "'''+", "token": "string", "pop": true}
+    ]},
+    "array": [
+      {"match": "\\]", "token": "punctuation", "pop": true},
+      {"match": "#.*$", "token": "comment"},
+      {"match": ",", "token": "punctuation"},
+      {"include": "values"}
+    ],
+    "inline": [
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"match": "#.*$", "token": "comment"},
+      {"match": "({{key}})(\\s*)(=)", "groups": ["property", null, "operator"]},
+      {"match": ",", "token": "punctuation"},
+      {"match": "\\\"\\\"\\\"", "token": "string", "push": "mlbasic"},
+      {"match": "'''", "token": "string", "push": "mlliteral"},
+      {"match": "\\\"", "token": "string", "push": ["key_after", "basic"]},
+      {"match": "'[^']*(?:'|$)", "token": "string", "push": "key_after"},
+      {"match": "{{datetime}}\\b", "token": "constant"},
+      {"match": "{{num_plus}}", "token": "number"},
+      {"match": "{{num_neg}}", "token": "number", "push": "key_bare"},
+      {"match": "[A-Za-z_][A-Za-z0-9_-]*", "keywords": true, "push": "key_bare"},
+      {"include": "values"},
+      {"match": "[A-Za-z0-9_-]", "token": null, "push": "key_bare"}
+    ],
+    "key_bare": {"eol_pop": true, "rules": [
+      {"match": "\\s*\\.\\s*(?=[A-Za-z0-9_-])", "token": null},
+      {"match": "\\s*\\.\\s*(?=\\\"\\\"\\\"|''')", "token": null, "pop": true},
+      {"match": "(\\s*\\.\\s*)(\\\")", "groups": [null, "string"], "next": "key_dq"},
+      {"match": "(\\s*\\.\\s*)('[^']*(?:'|$))", "groups": [null, "string"], "next": "key_after"},
+      {"match": "(?![A-Za-z0-9_-])", "token": null, "pop": true},
+      {"match": "{{datetime}}\\b", "token": "constant", "pop": true},
+      {"match": "{{num_plus}}", "token": "number", "pop": true},
+      {"match": "{{num}}", "token": "number"},
+      {"match": "[A-Za-z_][A-Za-z0-9_-]*", "keywords": true},
+      {"match": "[A-Za-z0-9_-]", "token": null}
+    ]},
+    "key_after": {"eol_pop": true, "rules": [
+      {"match": "\\s*\\.\\s*(?=[A-Za-z0-9_-])", "token": null, "next": "key_bare"},
+      {"match": "\\s*\\.\\s*(?=\\\"\\\"\\\"|''')", "token": null, "pop": true},
+      {"match": "(\\s*\\.\\s*)(\\\")", "groups": [null, "string"], "next": "key_dq"},
+      {"match": "(\\s*\\.\\s*)('[^']*(?:'|$))", "groups": [null, "string"], "next": "key_after"},
+      {"match": "(?:)", "token": null, "pop": true}
+    ]},
+    "key_dq": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "\\\"", "token": "string", "next": "key_after"},
+      {"match": "{{esc}}", "token": "string.escape"},
+      {"match": "\\\\.?", "token": "error"}
+    ]}
+  }
+}

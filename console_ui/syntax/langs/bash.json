@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "name": "bash",
+  "title": "Shell script",
+  "aliases": ["sh", "shell", "zsh", "ksh", "shellscript"],
+  "extensions": [".sh", ".bash", ".zsh", ".ksh"],
+  "filenames": [".bashrc", ".bash_profile", ".bash_login", ".bash_logout", ".bash_aliases", ".profile", ".zshrc", ".zshenv", ".zprofile", ".zlogin", ".zlogout", ".envrc", "PKGBUILD", "APKBUILD"],
+  "first_line": ["^#!.*\\b(?:ba|z|k|da|a)?sh\\b"],
+  "vars": {
+    "id": "[A-Za-z_][A-Za-z0-9_]*",
+    "ident": "[A-Za-z_][A-Za-z0-9_-]*",
+    "wordch": "[A-Za-z0-9_./~:@%+,=-]"
+  },
+  "keywords": {
+    "keyword.control": [
+      "if", "then", "else", "elif", "fi", "case", "esac", "for", "select", "while", "until", "do",
+      "done", "in", "return", "exit", "break", "continue"
+    ],
+    "keyword": ["function", "time", "coproc", "local", "declare", "typeset", "readonly", "export", "unset"],
+    "builtin": [
+      "echo", "printf", "read", "cd", "pwd", "test", "eval", "exec", "shift", "set", "trap",
+      "wait", "kill", "jobs", "bg", "fg", "getopts", "hash", "type", "ulimit", "umask", "command",
+      "builtin", "let", "mapfile", "readarray", "pushd", "popd", "dirs", "history", "source",
+      "alias", "unalias", "shopt", "enable", "complete", "compgen", "true", "false", "help",
+      "bind", "caller", "fc", "times", "disown", "suspend", "logout", "print", "whence",
+      "autoload", "setopt", "unsetopt", "zmodload", "emulate", "bindkey", "compdef", "zstyle",
+      "noglob", "nocorrect"
+    ]
+  },
+  "states": {
+    "root": [
+      {"match": "^#!.*$", "token": "meta"},
+      {"include": "code"},
+      {"match": "\\)", "token": "punctuation"}
+    ],
+    "code": [
+      {"match": "#.*$", "token": "comment"},
+      {"match": "<<<", "token": "operator"},
+      {"match": "(<<-?)(\\s*)(\\\\)({{id}})(.*)$", "groups": ["operator", null, "string.escape", "label", null], "push": "heredoc_raw", "param": {"group": 4}},
+      {"match": "(<<-?)(\\s*)(')([^']+)(')(.*)$", "groups": ["operator", null, "string", "label", "string", null], "push": "heredoc_raw", "param": {"group": 4}},
+      {"match": "(<<-?)(\\s*)(\\\")([^\\\"]+)(\\\")(.*)$", "groups": ["operator", null, "string", "label", "string", null], "push": "heredoc_raw", "param": {"group": 4}},
+      {"match": "(<<-?)(\\s*)({{id}})(.*)$", "groups": ["operator", null, "label", null], "push": "heredoc", "param": {"group": 3}},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "\\\"", "token": "string", "push": "dq"},
+      {"match": "\\$'", "token": "string", "push": "ansic"},
+      {"include": "subst"},
+      {"match": "[<>]\\(", "token": "punctuation", "push": "cmdsub"},
+      {"match": "\\(\\(", "token": "punctuation", "push": "arith"},
+      {"match": "\\(", "token": "punctuation", "push": "paren"},
+      {"match": "^(\\s*)([.:])(\\s|$)", "groups": [null, "builtin", null]},
+      {"match": "(function)(\\s+)([A-Za-z_][A-Za-z0-9_.:-]*)", "groups": ["keyword", null, "function"]},
+      {"match": "([A-Za-z_][A-Za-z0-9_.:-]*)(\\s*)(\\(\\s*\\))", "groups": ["function", null, "punctuation"]},
+      {"match": "({{id}})(\\+?=)", "groups": ["variable", "operator"]},
+      {"match": "[A-Za-z0-9_./~:@%+,=-]+#[^\\s\\\"'`$|&;<>()]*", "token": null},
+      {"match": "(?:\\.{0,2}/|~)[^\\s\\\"'`$|&;<>(){}\\\\#]*", "token": null},
+      {"match": "\\.[A-Za-z0-9_-][A-Za-z0-9_.-]*", "token": null},
+      {"match": "--?[A-Za-z0-9][A-Za-z0-9_-]*", "token": "attribute"},
+      {"match": "[0-9]*(?:&>>?|>>|>&|<&|<>|>|<)(?:[0-9]+|-)?", "token": "operator"},
+      {"match": "0[xX][0-9a-fA-F]+\\b|[0-9]+(?:\\.[0-9]+)*\\b", "token": "number"},
+      {"match": "{{ident}}(?=[.:])", "keywords": true, "push": "word_nf"},
+      {"match": "{{ident}}(?=[/~@%+,=])", "keywords": true, "push": "word_n"},
+      {"match": "{{ident}}", "keywords": true},
+      {"match": "&&|\\|\\||\\|&?|;;&?|;&|&|!|\\[\\[?|\\]\\]?", "token": "operator"},
+      {"match": ";|[{}]", "token": "punctuation"},
+      {"match": "\\\\.", "token": "string.escape"},
+      {"match": "{{wordch}}", "token": null, "push": "word_n"}
+    ],
+    "word_n": {"eol_pop": true, "rules": [
+      {"match": "(?!{{wordch}})", "token": null, "pop": true},
+      {"match": "(function)(\\s+)([A-Za-z_][A-Za-z0-9_.:-]*)", "groups": ["keyword", null, "function"], "pop": true},
+      {"match": "([A-Za-z_][A-Za-z0-9_.:-]*)(\\s*)(\\(\\s*\\))", "groups": ["function", null, "punctuation"], "pop": true},
+      {"match": "({{id}})(\\+?=)", "groups": ["variable", "operator"]},
+      {"match": "(?:\\.{0,2}/|~)[^\\s\\\"'`$|&;<>(){}\\\\#]*", "token": null, "pop": true},
+      {"match": "\\.[A-Za-z0-9_-][A-Za-z0-9_.-]*", "token": null},
+      {"match": "--?[A-Za-z0-9][A-Za-z0-9_-]*", "token": "attribute"},
+      {"match": "[0-9]*(?:&>>?|>>|>&|<&|<>|>|<)(?:[0-9]+|-)?", "token": "operator", "pop": true},
+      {"match": "0[xX][0-9a-fA-F]+\\b|[0-9]+(?:\\.[0-9]+)*\\b", "token": "number"},
+      {"match": "{{ident}}", "keywords": true, "next": "word_nf"},
+      {"match": "{{wordch}}", "token": null}
+    ]},
+    "word_nf": {"eol_pop": true, "rules": [
+      {"match": "(?!{{wordch}})", "token": null, "pop": true},
+      {"match": "(?=[/~@%+,=])", "token": null, "next": "word_n"},
+      {"match": "(function)(\\s+)([A-Za-z_][A-Za-z0-9_.:-]*)", "groups": ["keyword", null, "function"], "pop": true},
+      {"match": "({{id}})(\\+?=)", "groups": ["variable", "operator"], "next": "word_n"},
+      {"match": "(?:\\.{0,2}/|~)[^\\s\\\"'`$|&;<>(){}\\\\#]*", "token": null, "pop": true},
+      {"match": "\\.[A-Za-z0-9_-][A-Za-z0-9_.-]*", "token": null},
+      {"match": "--?[A-Za-z0-9][A-Za-z0-9_-]*", "token": "attribute"},
+      {"match": "[0-9]*(?:&>>?|>>|>&|<&|<>|>|<)(?:[0-9]+|-)?", "token": "operator", "pop": true},
+      {"match": "0[xX][0-9a-fA-F]+\\b|[0-9]+(?:\\.[0-9]+)*\\b", "token": "number"},
+      {"match": "{{ident}}", "keywords": true},
+      {"match": "{{wordch}}", "token": null}
+    ]},
+    "subst": [
+      {"match": "\\$\\(\\(", "token": "punctuation", "push": "arith"},
+      {"match": "\\$\\(", "token": "punctuation", "push": "cmdsub"},
+      {"match": "\\$\\{", "token": "punctuation", "push": "brace"},
+      {"match": "\\$(?:[A-Za-z_][A-Za-z0-9_]*|[0-9@*#?$!-])", "token": "variable"},
+      {"match": "`", "token": "punctuation", "push": "btick"}
+    ],
+    "sq": {"default": "string", "rules": [
+      {"match": "'", "token": "string", "pop": true}
+    ]},
+    "dq": {"default": "string", "rules": [
+      {"match": "\\\"", "token": "string", "pop": true},
+      {"match": "\\\\.", "token": "string.escape"},
+      {"include": "subst"}
+    ]},
+    "ansic": {"default": "string", "rules": [
+      {"match": "'", "token": "string", "pop": true},
+      {"match": "\\\\(?:x[0-9a-fA-F]{1,2}|[0-7]{1,3}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8}|c.|.)", "token": "string.escape"}
+    ]},
+    "heredoc": {"default": "string", "rules": [
+      {"match": "^([ \\t]*)({{param}})([ \\t]*)$", "groups": [null, "label", null], "pop": true},
+      {"match": "\\\\[$`\\\\]", "token": "string.escape"},
+      {"include": "subst"}
+    ]},
+    "heredoc_raw": {"default": "string", "rules": [
+      {"match": "^([ \\t]*)({{param}})([ \\t]*)$", "groups": [null, "label", null], "pop": true}
+    ]},
+    "brace": [
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"match": "[#!]", "token": "operator"},
+      {"match": "{{id}}|[0-9]+|[@*?$-]", "token": "variable", "next": "brace_idx"}
+    ],
+    "brace_idx": [
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"match": "(\\[)([^\\]]*)(\\])", "groups": ["punctuation", "variable", "punctuation"]},
+      {"match": "\\[", "token": null, "next": "brace_idx_nb"},
+      {"match": ":[-=?+]|[#%]{1,2}|//?|\\^\\^?|,,?|:|@", "token": "operator", "next": "brace_word"}
+    ],
+    "brace_idx_nb": [
+      {"match": "$", "token": null, "next": "brace_idx"},
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"match": ":[-=?+]|[#%]{1,2}|//?|\\^\\^?|,,?|:|@", "token": "operator", "next": "brace_word"}
+    ],
+    "brace_word": [
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"match": "'[^']*'", "token": "string"},
+      {"match": "\\\"", "token": "string", "push": "dq"},
+      {"match": "\\\\.", "token": "string.escape"},
+      {"include": "subst"}
+    ],
+    "cmdsub": [
+      {"match": "\\)", "token": "punctuation", "pop": true},
+      {"include": "code"}
+    ],
+    "paren": [
+      {"match": "\\)", "token": "punctuation", "pop": true},
+      {"include": "code"}
+    ],
+    "btick": [
+      {"match": "`", "token": "punctuation", "pop": true},
+      {"include": "code"}
+    ],
+    "arith": [
+      {"match": "\\)\\)", "token": "punctuation", "pop": true},
+      {"match": "\\(", "token": "punctuation", "push": "arith_p"},
+      {"include": "arith_atoms"}
+    ],
+    "arith_p": [
+      {"match": "\\)", "token": "punctuation", "pop": true},
+      {"match": "\\(", "token": "punctuation", "push": "arith_p"},
+      {"include": "arith_atoms"}
+    ],
+    "arith_atoms": [
+      {"include": "subst"},
+      {"match": "0[xX][0-9a-fA-F]+|[0-9]+(?:#[0-9A-Za-z]+)?", "token": "number"},
+      {"match": "{{id}}", "token": "variable"},
+      {"match": "<<|>>|[-+*/%<>=!&|^~?:,]+", "token": "operator"}
+    ]
+  }
+}

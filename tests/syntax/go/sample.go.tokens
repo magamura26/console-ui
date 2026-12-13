@@ -1,0 +1,87 @@
+1: [0,59,comment]
+2: [0,26,meta]
+3: [0,7,keyword]
+4:
+5: [0,6,keyword]
+6: [1,6,string]
+7: [1,5,string]
+8: [5,14,string]
+9:
+10:
+11: [0,34,meta]
+12: [0,18,comment]
+13: [0,20,comment]
+14: [0,5,keyword]
+15: [7,8,operator] [9,13,constant]
+16: [7,26,comment]
+17:
+18: [7,8,operator] [9,16,number] [17,18,operator] [19,25,number] [26,27,operator] [28,32,number] [33,34,operator] [35,38,number]
+19:
+20:
+21: [0,4,keyword] [5,11,class] [12,18,keyword]
+22: [9,15,type] [16,39,string]
+23: [9,12,type] [16,29,string]
+24: [9,13,keyword] [26,27,operator] [36,41,type]
+25:
+26:
+27: [0,4,keyword] [5,12,class] [13,22,keyword]
+28: [1,6,function] [7,13,type] [15,20,type]
+29:
+30:
+31: [0,3,keyword]
+32: [8,9,operator] [10,17,number]
+33: [8,9,operator] [10,15,number]
+34: [8,9,operator] [10,19,number]
+35: [8,9,operator] [10,16,number]
+36: [8,9,operator] [10,12,number]
+37: [8,9,operator] [10,14,builtin] [15,19,keyword] [20,23,type] [25,26,number]
+38:
+39:
+40: [0,4,keyword] [17,23,function] [29,32,type] [39,44,type]
+41: [1,6,keyword] [7,11,keyword]
+42: [2,4,keyword.control] [7,9,operator] [10,17,builtin] [23,25,operator] [26,29,constant]
+43: [7,8,operator] [13,19,function] [20,28,string] [28,30,string.escape] [30,31,string]
+44:
+45:
+46: [5,7,operator] [8,14,string] [14,16,string.escape] [16,18,string] [18,25,string.escape] [25,32,string] [32,34,string.escape] [34,35,string] [35,39,string.escape] [39,40,string] [40,44,string.escape] [44,45,string]
+47: [5,7,operator] [8,12,string] [12,14,string.escape] [14,20,string] [20,22,string.escape] [22,35,string] [35,39,string.escape] [39,45,string] [45,49,string.escape] [49,53,string] [53,55,error] [55,56,string]
+48: [12,14,operator] [15,18,string] [20,21,string] [21,23,string.escape] [23,24,string] [26,27,string] [27,29,string.escape] [29,30,string]
+49: [8,10,operator] [11,12,string] [12,16,string.escape] [16,17,string] [19,22,string]
+50: [5,7,operator] [8,40,string]
+51: [0,12,string] [12,14,string.escape] [14,20,string]
+52: [0,11,string]
+53: [5,11,function] [23,27,number] [33,40,function] [41,45,string]
+54: [6,7,operator]
+55: [1,7,keyword.control] [8,11,constant]
+56:
+57:
+58: [0,4,keyword] [5,9,function]
+59: [3,5,operator] [6,7,operator] [18,19,operator] [20,31,string] [37,38,operator] [39,43,number]
+60: [6,8,operator] [11,14,type] [15,16,number] [18,19,number] [21,22,number]
+61: [7,9,operator] [10,11,number]
+62: [1,4,keyword.control] [10,12,operator] [13,18,keyword]
+63: [2,8,keyword.control]
+64: [2,6,keyword.control] [8,9,operator] [9,10,number] [11,13,operator] [14,15,number] [15,16,operator]
+65: [9,11,operator]
+66: [2,9,keyword.control] [9,10,operator]
+67: [9,11,operator]
+68:
+69:
+70: [1,3,keyword] [4,8,keyword] [11,14,type] [21,23,operator]
+71: [1,7,keyword.control]
+72: [1,5,keyword.control] [8,10,operator] [11,13,operator] [15,16,operator]
+73: [6,13,function] [14,17,builtin] [25,28,builtin] [36,43,type] [48,54,type] [55,59,type]
+74: [1,8,keyword.control] [8,9,operator]
+75:
+76: [1,3,keyword.control] [8,10,operator] [13,19,function] [20,22,number] [29,31,operator] [32,35,constant]
+77: [5,9,function] [10,11,number]
+78:
+79: [1,4,keyword] [7,11,keyword] [12,15,operator] [15,18,type] [20,24,type]
+80: [3,4,operator]
+81: [3,5,operator] [6,9,keyword] [10,16,type] [19,23,type] [24,27,string] [27,28,operator] [29,32,constant]
+82: [1,7,builtin] [11,14,string]
+83: [1,5,keyword.control]
+84: [3,4,operator]
+85: [1,8,builtin] [9,13,constant] [15,20,constant] [22,25,constant]
+86:
+87:

@@ -1,0 +1,14 @@
+--- old.txt   +++ new.txt                        ▲
+  ⋯ 2 unchanged lines                            █
+@@ -3,28 +3,28 @@                                █
+  3   3  line 2                                  █
+  4   4  line 3                                  █
+  5   5  line 4                                  █
+  6     -line 5                                  ░
+      6 +line five changed                       ░
+  7   7  line 6                                  ░
+  8   8  line 7                                  ░
+  9   9  line 8                                  ░
+ 10  10  line 9                                  ░
+ 11  11  line 10                                 ░
+ 12  12  line 11                                 ▼

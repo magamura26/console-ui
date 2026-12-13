@@ -1,0 +1,15 @@
+[package]
+name = "conui-py"
+description = "PyO3 bindings: the console_ui_core extension module."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "console_ui_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+conui-core = { path = "../conui-core" }
+pyo3 = { version = "0.30", features = ["extension-module"] }

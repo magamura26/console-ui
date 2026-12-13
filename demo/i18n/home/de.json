@@ -1,0 +1,16 @@
+{
+  "demo.home.title": "Startseite",
+  "demo.home.hero": "conUI",
+  "demo.home.subtitle": "Textoberfläche für Python · Version {version}",
+  "demo.home.detail": "{pages} Seiten · {themes} Designs · keine Abhängigkeiten",
+  "demo.home.search": "Suche",
+  "demo.home.search.hint": "Titel, Wort oder Schlagwort eingeben",
+  "demo.home.count.all": "{n} Seiten",
+  "demo.home.count.some": "{n} von {total} Seiten gefunden",
+  "demo.home.empty": "folgt in Kürze",
+  "demo.home.nomatch": "keine Treffer",
+  "demo.home.preview.none": "Eine Seite für die Live-Vorschau markieren",
+  "demo.home.hint": "Enter: öffnen",
+  "demo.home.keys": "[hotkey]↑↓←→[-] bewegen  [hotkey]Enter[-] öffnen  [hotkey]A-Z[-] suchen  [hotkey]Alt+←→[-] blättern  [hotkey]Ctrl+P[-] alle Seiten  [hotkey]F1[-] Hilfe",
+  "demo.home.help": "conUI-Demo: Hauptmenü\n\nDie drei Listen enthalten alle Seiten der Demo.\n\n  ↑ ↓            Markierung verschieben\n  ← →            Liste wechseln\n  Enter          markierte Seite öffnen (auch per Doppelklick)\n  Tippen         Titel, Beschreibungen und Schlagwörter durchsuchen\n  Esc            Suche zurücksetzen\n\nOben rechts läuft die markierte Seite als Live-Vorschau.\n\nAuf jeder Seite:\n\n  Esc            zurück\n  F2             dieses Menü\n  Ctrl+P         eine beliebige Seite nach Namen öffnen\n  Alt+← Alt+→    vorherige / nächste Seite\n  Alt+1 .. 9     Seite im aktuellen Abschnitt öffnen (außer in der Windows-Konsole)\n  F10            Menüleiste\n  Ctrl+Q         beenden\n\nIn der Menüleiste (F10) stehen alle Seiten, die Tour, Designs und der Infodialog. F1 zeigt zunächst die Hilfe zum fokussierten Element. Erneutes F1 öffnet die Seitenhilfe, ebenso wie Hilfe im letzten Menü.\n\nDas Menü Tour oder --tour auf der Befehlszeile führt automatisch durch alle Seiten:\n\n  Space          pausieren und fortsetzen\n  + -            schneller, langsamer\n  andere Taste   Tour an dieser Stelle stoppen\n\nTour, Aufnehmen schreibt die Tour in eine Datei für einen Terminal-Player.\n\nDer Bildschirmschoner startet nach einer Minute ohne Tastatur- oder Mausereignis. Eine beliebige Taste oder ein Klick stellt die Demo wieder her. Die Eingabe löst dabei keine weitere Aktion aus. Während der Tour oder bei geöffnetem Dialog bleibt der Schoner aus. --no-saver deaktiviert ihn vollständig."
+}

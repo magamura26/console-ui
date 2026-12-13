@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "language": "English",
+    "code": "en",
+    "locale": "en-US",
+    "direction": "ltr",
+    "decimal": ".",
+    "group": ","
+  },
+  "demo.syntax.title": "Syntax highlighting",
+  "demo.syntax.blurb": "Coloured code in an editor and in Markdown",
+  "demo.syntax.help": "Syntax highlighting\n\nPick a language in the list; the editor shows a short sample of it, coloured token by token. Type in the editor to change the text: the colours follow every edit, and your edit of a language is kept while you look at the others. The Markdown view shows fenced code blocks of three languages, coloured by the same engine. Colours come from the theme: open the Theme dialog from the menu and both views follow it.\n\nThe status line names the language, the number of lines and the tokenizer: the Rust kernel when this build has it, else the Python one. Both give the same colours.\n\nKeys\n  Tab          next view\n  ↑ ↓        pick the previous or next language in the list (the editor follows)\n  ← ↑ → ↓    move the cursor in the editor\n  Home End     start and end of the line\n  PgUp PgDn    scroll the editor or the Markdown view\n  Ctrl+Z       undo, Ctrl+Y redo\n\nTry\n  Choose rust, then sql, then diff and compare the colours.\n  Type an opening quote in the Python sample: the rest of the line becomes a string.\n  Switch the theme to a light one and back.",
+  "demo.syntax.lang": "Language",
+  "demo.syntax.md.title": "Markdown",
+  "demo.syntax.status": "{lang} · {lines} · tokenizer: {engine}",
+  "demo.syntax.lines.one": "{n} line",
+  "demo.syntax.lines.other": "{n} lines",
+  "demo.syntax.lines": "{n} lines",
+  "demo.syntax.engine.rust": "Rust",
+  "demo.syntax.engine.python": "Python",
+  "demo.syntax.hint": "Pick a language on the left and edit the code. Change the theme from the menu to see the colours follow.",
+  "demo.syntax.tip.lang": "Languages of console_ui.syntax. The editor shows a sample of the one you pick.",
+  "demo.syntax.tip.edit": "An editable TextArea with line numbers and a syntax highlighter.",
+  "demo.syntax.md.head": "Code in Markdown",
+  "demo.syntax.md.intro": "A fenced block whose info string names a language is coloured with the same engine and the same theme.",
+  "demo.syntax.md.cap.python": "Python:",
+  "demo.syntax.md.cap.json": "JSON:",
+  "demo.syntax.md.cap.bash": "Shell:",
+  "demo.syntax.md.outro": "A fence with an unknown language stays plain."
+}

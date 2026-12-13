@@ -1,0 +1,6 @@
+SELECT id, Name AS n FROM users WHERE n = 'O''Brien' AND x = X'0F' -- comment
+.mode 'csv' trailing
+/* comment over
+   two lines */ select CAST(a AS Int), null, Text
+[[ let v = 1 ]] 'string
+continued' or 7

@@ -1,0 +1,16 @@
+{
+  "demo.home.title": "Kezdőlap",
+  "demo.home.hero": "conUI",
+  "demo.home.subtitle": "Szöveges felület Pythonhoz · {version} verzió",
+  "demo.home.detail": "{pages} oldal · {themes} téma · függőségek nélkül",
+  "demo.home.search": "Keresés",
+  "demo.home.search.hint": "írj be egy címet, szót vagy címkét",
+  "demo.home.count.all": "{n} oldal",
+  "demo.home.count.some": "{n} találat / {total} oldal",
+  "demo.home.empty": "hamarosan",
+  "demo.home.nomatch": "nincs találat",
+  "demo.home.preview.none": "Jelölj ki egy oldalt az élő előnézethez",
+  "demo.home.hint": "Enter: megnyitás",
+  "demo.home.keys": "[hotkey]↑↓←→[-] mozgatás  [hotkey]Enter[-] megnyitás  [hotkey]A-Z[-] keresés  [hotkey]Alt+←→[-] lapozás  [hotkey]Ctrl+P[-] összes oldal  [hotkey]F1[-] súgó",
+  "demo.home.help": "conUI demó: főmenü\n\nA demó összes oldala a három listában található.\n\n  ↑ ↓            kijelölés mozgatása\n  ← →            váltás a listák között\n  Enter          a kijelölt oldal megnyitása (dupla kattintással is)\n  gépelés        keresés a címekben, a leírásokban és a címkékben\n  Esc            keresés törlése\n\nJobbra fent a kijelölt oldal élő előnézete látható.\n\nBármelyik oldalról:\n\n  Esc            vissza\n  F2             ez a menü\n  Ctrl+P         ugrás egy oldalra név alapján\n  Alt+← Alt+→    előző / következő oldal\n  Alt+1 .. 9     ugrás az aktuális szakasz egy oldalára (a Windows-konzol kivételével)\n  F10            menüsor\n  Ctrl+Q         kilépés\n\nA menüsorban (F10) minden oldal, a körút, a témák és a névjegy elérhető. Az F1 először a fókuszban lévő vezérlőről, másodszor az oldalról ad súgót. Az oldalsúgó az utolsó menüből is megnyitható.\n\nA Körút menü vagy a --tour kapcsoló minden oldalt automatikusan bemutat:\n\n  Space          szünet és folytatás\n  + -            gyorsabb, lassabb\n  más billentyű  a körút leállítása\n\nA Körút menü Felvétel művelete terminállejátszóval visszajátszható fájlt készít.\n\nA képernyőkímélő egy perc tétlenség után indul. Bármely billentyű vagy kattintás visszahozza a demót további művelet nélkül. Körút közben vagy nyitott párbeszédablaknál nem indul el. A --no-saver kapcsoló teljesen kikapcsolja."
+}

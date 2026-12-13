@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- sample.html: exercises every state of the HTML definition
+     (a comment over several lines) -->
+<html lang="en" class='no-js'>
+<head>
+  <meta charset=utf-8>
+  <title>Fish &amp; Chips &#169; &#x1F41F; &copy;</title>
+  <link rel="stylesheet" href="style.css">
+  <style type="text/css">
+    /* inline stylesheet */
+    body { margin: 0; color: #333; font: 14px/1.4 "Helvetica Neue", sans-serif; }
+    .card > h2:hover { background: rgba(0, 0, 0, .5) !important; }
+    @media (max-width: 600px) {
+      .card { display: none; }
+    }
+  </style>
+  <script src="app.js" defer></script>
+  <script>
+    // inline script
+    const items = [1, 2, 3].map(n => `<li>${n * 2}</li>`);
+    document.title = "a </b> string";
+    function greet(name) { return /^[a-z]+$/i.test(name) ? "hi " + name : null; }
+  </script>
+</head>
+<body data-id="42" onload='init("x")' hidden>
+  <h1 id=main class="title big">Hello, <em>world</em>!</h1>
+  <p>
+    A paragraph with a <a href="/docs?a=1&amp;b=2" target=_blank title="multi
+    line value">link</a>, an image <img src="x.png" alt="" /> and a break<br/>
+    1 &lt; 2 &gt; 0 and a lone < sign.
+  </p>
+  <input type="text" name="q" disabled value='it&apos;s'>
+  <script type="module">import { run } from "./run.js"; run();</script>
+  <style>p { margin: 0 }</style>
+  <SCRIPT>var upper = 1;
+  </SCRIPT >
+  <custom-element some-attr></custom-element>
+</body>
+</html>

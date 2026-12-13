@@ -1,0 +1,15 @@
+{
+  "demo.scene.title": "Jelenetek",
+  "demo.scene.blurb": "Plazma, tűz, csillagmező, hulló karakterek és a Mandelbrot-halmaz böngészése",
+  "demo.scene.lacks": "[hotkey::b]LAB[-] [text]A keretrendszerben nincsenek képpontok.[-] A ▀ cella képkockánként két képpontot rajzol.",
+  "demo.scene.name.plasma": "Plazma",
+  "demo.scene.name.fire": "Tűz",
+  "demo.scene.name.stars": "Csillagok",
+  "demo.scene.name.rain": "Eső",
+  "demo.scene.name.mandel": "Mandelbrot",
+  "demo.scene.keys": "[hotkey]1-5[-] vagy [hotkey]←→[-] jelenetváltás",
+  "demo.scene.keys.mandel": "[hotkey]wheel[-] nagyítás · [hotkey]drag[-] pásztázás · [hotkey][[ ][-] mélység",
+  "demo.scene.status": "1-5: jelenet",
+  "demo.scene.status.mandel": "+/-: nagyítás",
+  "demo.scene.help": "Jelenetek\n\nA consoleUI karaktereket rajzol. A ▀ félblokk felül az előtérszínt, alul a háttérszínt mutatja. Mindkét szín állításával négyzetes képpontok jeleníthetők meg, szövegsoronként két sorban. A Shader az idő függvényében állítja elő a képet.\n\n  Plazma       szinuszmezők összeadva, a téma színeiben\n  Tűz          két felfelé mozgó zajréteg, a teteje felé hűlve\n  Csillagok    a csillagok helyét az idő határozza meg\n  Eső          hulló karakterek, cellánként egy\n  Mandelbrot   bejárható Mandelbrot-halmaz\n\nBillentyűk a képen\n  1 .. 5       jelenetválasztás\n  ← →          előző / következő jelenet (a fraktálnál pásztázás)\n  Tab          továbblépés a kapcsolóra\n\nMandelbrot\n  görgő        nagyítás és kicsinyítés a mutató körül\n  húzás        a kép mozgatása\n  nyilak       mozgatás egytizednyit\n  + -          nagyítás a kép közepén\n  ] [          több / kevesebb iteráció (32–1024)\n  Home         vissza a teljes halmazhoz\nA háttérszál soronként számol, előbb durván közelít. A sorok érkezéskor megjelennek, alul fut a számláló. Az elmozdítás és a nagyítás megszakítja a régi nézet számítását. Minden jelenet a téma színeit használja. Statikus alkalmazásban egyetlen képkocka látható."
+}

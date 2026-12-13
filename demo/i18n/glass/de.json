@@ -1,0 +1,18 @@
+{
+  "demo.glass.title": "Glas",
+  "demo.glass.blurb": "Halbtransparente Panels über einem animierten GIF und einem Live-Diagramm",
+  "demo.glass.lacks": "[hotkey::b]LAB[-] [text]Das Framework mischt keine Farben.[-] Unter der Glasfläche erhalten die Zellen deren Tönung.",
+  "demo.glass.opacity": "Deckkraft",
+  "demo.glass.keys": "[hotkey]drag[-] Ziehen oder [hotkey]←↑↓→[-] verschiebt eine Glasfläche",
+  "demo.glass.status": "F6: nächste Glasfläche",
+  "demo.glass.tint.theme": "Design",
+  "demo.glass.tint.neon": "Neon",
+  "demo.glass.tint.smoke": "Rauch",
+  "demo.glass.tint.frost": "Frost",
+  "demo.glass.pane.a": "Glas eins",
+  "demo.glass.pane.b": "Glas zwei",
+  "demo.glass.pane.c": "Glas drei",
+  "demo.glass.series.a": "Anfragen",
+  "demo.glass.series.b": "Fehler",
+  "demo.glass.help": "Glas\n\nIn consoleUI enthält jede Zelle ein Zeichen und zwei Farben. Später gezeichnete Elemente überschreiben frühere Inhalte. Sobald Bild, Diagramm und Protokoll gezeichnet sind, liest jede der drei Glasflächen die Zellen unter ihr. Sie wandelt die beiden Design- oder Hexfarben in RGB um, mischt sie mit ihrer eigenen Tönung und schreibt sie zurück. Das Zeichen bleibt erhalten, sodass Text, Braille-Punkte und Halbblöcke durchscheinen.\n\nMaus\n  Fläche ziehen        verschieben\n  Ecke ◢ ziehen       Größe ändern (die ausgewählte Fläche zeigt die Ecke)\n  Schieberegler        Stärke der Tönung: 0 % klares Glas, 100 % deckende Fläche\n  Schalter             Tönung: Design, Neon, Rauch oder Frost\n\nTasten bei fokussierter Bühne\n  Pfeiltasten          ausgewählte Fläche verschieben\n  Shift+Pfeiltasten    Größe ändern\n  F6 / Shift+F6        nächste / vorherige Fläche auswählen\n  Tab                  zum Schieberegler und zum Schalter\n\nÜberlappende Flächen addieren ihre Wirkung. Die obere liest, was die untere geschrieben hat."
+}

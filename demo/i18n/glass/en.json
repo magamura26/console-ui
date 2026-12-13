@@ -1,0 +1,18 @@
+{
+  "demo.glass.title": "Glass",
+  "demo.glass.blurb": "Translucent panels over a playing GIF and a live chart",
+  "demo.glass.lacks": "[hotkey::b]LAB[-] [text]No blending in the framework.[-] Cells under a pane are mixed toward its tint.",
+  "demo.glass.opacity": "Opacity",
+  "demo.glass.keys": "[hotkey]drag[-] or [hotkey]←↑↓→[-] moves a pane",
+  "demo.glass.status": "F6: next pane",
+  "demo.glass.tint.theme": "Theme",
+  "demo.glass.tint.neon": "Neon",
+  "demo.glass.tint.smoke": "Smoke",
+  "demo.glass.tint.frost": "Frost",
+  "demo.glass.pane.a": "glass one",
+  "demo.glass.pane.b": "glass two",
+  "demo.glass.pane.c": "glass three",
+  "demo.glass.series.a": "requests",
+  "demo.glass.series.b": "errors",
+  "demo.glass.help": "Glass\n\nconsoleUI cannot blend: a cell has one glyph and two colours, and a widget\ndrawn later simply replaces what was there. The three panes on this page\nare not widgets that cover the others. After the picture, the chart and the\nlog have been painted, the page goes over every cell under a pane, turns its\ntwo colours (theme roles or hex) into RGB, moves them toward the pane's tint\nand writes them back. The glyph stays, so the text, the braille dots of the\nchart and the half blocks of the picture show through.\n\nMouse\n  drag a pane          move it\n  drag its ◢ corner    resize it (the selected pane shows the corner)\n  the slider           how far the colours move to the tint: 0 % is clear\n                       glass, 100 % a solid sheet\n  the switch           the tints: theme colours, neon, smoke, frost\n\nKeys (with the stage focused)\n  arrows               move the selected pane\n  Shift+arrows         resize it\n  F6 / Shift+F6        select the next / previous pane\n  Tab                  on to the slider and the switch\n\nPanes over each other add up: the upper one reads what the lower one wrote."
+}

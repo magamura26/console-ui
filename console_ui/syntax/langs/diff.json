@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "name": "diff",
+  "title": "Diff / patch",
+  "aliases": ["patch", "udiff"],
+  "extensions": [".diff", ".patch", ".rej"],
+  "first_line": ["^diff --git ", "^Index: ", "^From [0-9a-f]{40} ", "^@@ -[0-9]"],
+  "states": {
+    "root": [
+      {"match": "^[ \\t].*$", "token": null},
+      {"match": "^\\+\\+\\+(?:[ \\t]+(?:[ab]/\\S.*|/dev/null.*|\\S+(?:\\t.*)?))$", "token": "meta"},
+      {"match": "^---(?:[ \\t]+(?:[ab]/\\S.*|/dev/null.*|\\S+(?:\\t.*)?))$", "token": "meta"},
+      {"match": "^\\*{15}.*$|^\\*\\*\\* [0-9].*$|^--- [0-9].*$|^\\*\\*\\* \\S.*$", "token": "meta"},
+      {"match": "^---[ \\t]*$|^-- $|^From [0-9a-f]{40}.*$", "token": "meta"},
+      {"match": "^\\+.*$", "token": "inserted"},
+      {"match": "^-.*$", "token": "deleted"},
+      {"match": "^>.*$", "token": "inserted"},
+      {"match": "^<.*$", "token": "deleted"},
+      {"match": "^!.*$", "token": "changed"},
+      {"match": "^(@@+[^@]*@@+)(.*)$", "groups": ["meta", "function"]},
+      {"match": "^[0-9]+(?:,[0-9]+)?[acd][0-9]+(?:,[0-9]+)?$", "token": "meta"},
+      {"match": "^diff[ \\t].*$|^index [0-9a-fA-F]+\\.\\.[0-9a-fA-F]+.*$|^Index: .*$|^=+$", "token": "meta"},
+      {"match": "^(?:new file mode|deleted file mode|old mode|new mode|similarity index|dissimilarity index|rename from|rename to|copy from|copy to|Binary files|GIT binary patch).*$", "token": "meta"},
+      {"match": "^(commit)([ \\t]+)([0-9a-fA-F]{7,40})(.*)$", "groups": ["keyword", null, "number", "comment"]},
+      {"match": "^(Author|Date|From|To|Subject|Merge|Signed-off-by|Co-authored-by|Reviewed-by)(:)(.*)$", "groups": ["label", "punctuation", null]},
+      {"match": "^\\\\.*$", "token": "comment"},
+      {"match": "^.*$", "token": null}
+    ]
+  }
+}

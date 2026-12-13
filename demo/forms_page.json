@@ -1,0 +1,46 @@
+{
+  "title": "console_ui forms demo (from JSON)",
+  "size": [100, 34],
+  "chrome": {"theme": "syard"},
+  "menubar": [{"title": "&Theme", "builtin": "theme_menu"}],
+  "widgets": [
+    {"kind": "panel", "x": 2, "y": 2, "w": 60, "h": 13,
+     "title": "Cluster master", "accent": "accent"},
+
+    {"kind": "field", "name": "cluster.host", "x": 4, "y": 4,
+     "field_id": "cluster.host", "label": "Cluster master host",
+     "spec": {"kind": "text", "placeholder": "cm01.internal"},
+     "value": "cm01.internal"},
+
+    {"kind": "field", "name": "cluster.port", "x": 4, "y": 6,
+     "field_id": "cluster.port", "label": "REST API port",
+     "spec": {"kind": "int"}, "value": "8089"},
+
+    {"kind": "field", "name": "cluster.pass", "x": 4, "y": 8,
+     "field_id": "cluster.pass", "label": "API password",
+     "spec": {"kind": "secret"}, "value": ""},
+
+    {"kind": "field", "name": "cluster.tls", "x": 4, "y": 10,
+     "field_id": "cluster.tls", "label": "Validate TLS certificate",
+     "spec": {"kind": "bool"}, "value": "true"},
+
+    {"kind": "field", "name": "cluster.mode", "x": 4, "y": 12,
+     "field_id": "cluster.mode", "label": "Cluster mode",
+     "spec": {"kind": "enum", "choices": ["none", "api", "marker", "manual"]},
+     "value": "none"},
+
+    {"kind": "help", "x": 64, "y": 2, "w": 34, "h": 13,
+     "title": "Help", "provider": "action:help.provider"},
+
+    {"kind": "label", "x": 4, "y": 16, "text": "Buttons:"},
+
+    {"kind": "button", "x": 4, "y": 17, "label": "&Test", "variant": "primary",
+     "on_activate": "action:form.test"},
+
+    {"kind": "button", "x": 14, "y": 17, "label": "&Quit", "variant": "danger",
+     "on_activate": "action:app.quit"},
+
+    {"kind": "statuslog", "name": "log", "x": 2, "y": 24, "w": 96, "h": 8,
+     "title": "Activity"}
+  ]
+}

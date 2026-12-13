@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "name": "typescript",
+  "title": "TypeScript",
+  "aliases": ["ts", "tsx"],
+  "extensions": [".ts", ".tsx", ".mts", ".cts"],
+  "first_line": ["^#!.*\\b(?:ts-node|deno|bun|tsx)\\b"],
+  "vars": {
+    "ident": "[A-Za-z_$][A-Za-z0-9_$]*",
+    "esc": "\\\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|u\\{[0-9a-fA-F]+\\}|.)",
+    "regex": "/(?:[^/*\\\\\\[\\n]|\\\\.|\\[(?:[^\\]\\\\\\n]|\\\\.)*\\])(?:[^/\\\\\\[\\n]|\\\\.|\\[(?:[^\\]\\\\\\n]|\\\\.)*\\])*/[dgimsuvy]*",
+    "regex_nb": "/(?:[^/*\\\\\\[\\n]|\\\\.)(?:[^/\\\\\\[\\n]|\\\\.)*/[dgimsuvy]*",
+    "num": "0[xX][0-9a-fA-F_]+n?|0[bB][01_]+n?|0[oO][0-7_]+n?|(?:[0-9][0-9_]*(?:\\.[0-9_]*)?|\\.[0-9][0-9_]*)(?:[eE][-+]?[0-9_]+)?n?"
+  },
+  "keywords": {
+    "keyword": ["var", "let", "const", "function", "class", "extends", "new", "delete", "typeof",
+      "instanceof", "in", "of", "this", "super", "import", "export", "from", "as", "async", "await",
+      "yield", "static", "with", "debugger", "enum", "declare", "abstract", "implements",
+      "readonly", "private", "protected", "public", "override", "keyof", "infer", "satisfies",
+      "unique", "asserts"],
+    "keyword.control": ["if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue",
+      "return", "throw", "try", "catch", "finally"],
+    "constant": ["true", "false", "null", "undefined", "NaN", "Infinity"],
+    "type": ["string", "number", "boolean", "any", "unknown", "never", "object", "symbol", "bigint",
+      "void"],
+    "builtin": ["console", "window", "document", "Math", "JSON", "Object", "Array", "String", "Number",
+      "Boolean", "Date", "Promise", "Map", "Set", "WeakMap", "WeakSet", "WeakRef", "Symbol",
+      "Error", "TypeError", "RangeError", "SyntaxError", "RegExp", "Reflect", "Proxy", "BigInt",
+      "Intl", "process", "require", "module", "exports", "globalThis", "Buffer", "arguments",
+      "parseInt", "parseFloat", "isNaN", "isFinite", "setTimeout", "setInterval", "clearTimeout",
+      "clearInterval", "queueMicrotask", "fetch", "alert", "structuredClone"]
+  },
+  "states": {
+    "root": [
+      {"match": "^#!.*$", "token": "meta"},
+      {"include": "code"},
+      {"match": "\\[(?=[^\\]]*$)", "token": null, "push": "nobr_root"}
+    ],
+    "code": [
+      {"match": "/\\*\\*/", "token": "comment"},
+      {"match": "/\\*\\*", "token": "comment.doc", "push": "jsdoc"},
+      {"match": "/\\*", "token": "comment", "push": "comment"},
+      {"match": "//.*$", "token": "comment"},
+      {"match": "(^|[(,=:\\[!&|?{};])(\\s*)({{regex}})", "groups": ["operator", null, "regex"]},
+      {"match": "(return|typeof|case|throw|yield|await)(\\s+)({{regex}})", "groups": ["keyword.control", null, "regex"]},
+      {"match": "\"", "token": "string", "push": "dq"},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "`", "token": "string", "push": "template"},
+      {"match": "{{num}}", "token": "number"},
+      {"match": "@{{ident}}(?:\\.{{ident}})*", "token": "meta"},
+      {"match": "(class)(\\s+)({{ident}})", "groups": ["keyword", null, "class"]},
+      {"match": "(function)(\\s*\\*\\s*|\\s+)({{ident}})", "groups": ["keyword", null, "function"]},
+      {"match": "(interface|enum|namespace|module|type)(\\s+)({{ident}})", "groups": ["keyword", null, "type"]},
+      {"match": "\\.\\.\\.", "token": "operator"},
+      {"match": "(\\.)({{ident}})(?:\\s*\\()(\\s*)({{regex}})?", "groups": [null, "function", null, "regex"]},
+      {"match": "(if|for|while|switch|catch|return|case|throw|with)(?:\\s*\\()(\\s*)({{regex}})?", "groups": ["keyword.control", null, "regex"]},
+      {"match": "(function|class|new|await|yield|typeof|void|delete|in|of|instanceof|import|super|async|extends|export|default|as)(?:\\s*\\()(\\s*)({{regex}})?", "groups": ["keyword", null, "regex"]},
+      {"match": "(\\.)({{ident}})", "groups": [null, "property"]},
+      {"match": "[A-Z][A-Z0-9_$]+\\b", "keywords": true, "token": "constant"},
+      {"match": "[A-Z][A-Za-z0-9_$]*", "keywords": true, "token": "type"},
+      {"match": "({{ident}})(?:\\s*\\()(\\s*)({{regex}})?", "groups": ["function", null, "regex"]},
+      {"match": "{{ident}}", "keywords": true},
+      {"match": "[-+*/%=<>!&|^~?:]+", "token": "operator"}
+    ],
+    "code_nb": [
+      {"match": "/\\*\\*/", "token": "comment"},
+      {"match": "/\\*\\*", "token": "comment.doc", "push": "jsdoc"},
+      {"match": "/\\*", "token": "comment", "push": "comment"},
+      {"match": "//.*$", "token": "comment"},
+      {"match": "(^|[(,=:\\[!&|?{};])(\\s*)({{regex_nb}})", "groups": ["operator", null, "regex"]},
+      {"match": "(return|typeof|case|throw|yield|await)(\\s+)({{regex_nb}})", "groups": ["keyword.control", null, "regex"]},
+      {"match": "\"", "token": "string", "push": "dq"},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "`", "token": "string", "push": "template"},
+      {"match": "{{num}}", "token": "number"},
+      {"match": "@{{ident}}(?:\\.{{ident}})*", "token": "meta"},
+      {"match": "(class)(\\s+)({{ident}})", "groups": ["keyword", null, "class"]},
+      {"match": "(function)(\\s*\\*\\s*|\\s+)({{ident}})", "groups": ["keyword", null, "function"]},
+      {"match": "(interface|enum|namespace|module|type)(\\s+)({{ident}})", "groups": ["keyword", null, "type"]},
+      {"match": "\\.\\.\\.", "token": "operator"},
+      {"match": "(\\.)({{ident}})(?:\\s*\\()(\\s*)({{regex_nb}})?", "groups": [null, "function", null, "regex"]},
+      {"match": "(if|for|while|switch|catch|return|case|throw|with)(?:\\s*\\()(\\s*)({{regex_nb}})?", "groups": ["keyword.control", null, "regex"]},
+      {"match": "(function|class|new|await|yield|typeof|void|delete|in|of|instanceof|import|super|async|extends|export|default|as)(?:\\s*\\()(\\s*)({{regex_nb}})?", "groups": ["keyword", null, "regex"]},
+      {"match": "(\\.)({{ident}})", "groups": [null, "property"]},
+      {"match": "[A-Z][A-Z0-9_$]+\\b", "keywords": true, "token": "constant"},
+      {"match": "[A-Z][A-Za-z0-9_$]*", "keywords": true, "token": "type"},
+      {"match": "({{ident}})(?:\\s*\\()(\\s*)({{regex_nb}})?", "groups": ["function", null, "regex"]},
+      {"match": "{{ident}}", "keywords": true},
+      {"match": "[-+*/%=<>!&|^~?:]+", "token": "operator"}
+    ],
+    "nobr_root": {"eol_pop": true, "rules": [
+      {"match": "(?=/\\*|`)", "token": null, "pop": true},
+      {"include": "code_nb"}
+    ]},
+    "nobr_tplexpr": {"eol_pop": true, "rules": [
+      {"match": "\\}", "token": "punctuation", "pop": 2},
+      {"match": "\\{", "token": "punctuation", "next": "tplbrace"},
+      {"match": "(?=/\\*|`)", "token": null, "pop": true},
+      {"include": "code_nb"}
+    ]},
+    "nobr_tplbrace": {"eol_pop": true, "rules": [
+      {"match": "\\}", "token": "punctuation", "pop": 2},
+      {"match": "\\{", "token": "punctuation", "next": "tplbrace"},
+      {"match": "(?=/\\*|`)", "token": null, "pop": true},
+      {"include": "code_nb"}
+    ]},
+    "comment": {"default": "comment", "rules": [
+      {"match": "\\*/", "token": "comment", "pop": true}
+    ]},
+    "jsdoc": {"default": "comment.doc", "rules": [
+      {"match": "\\*/", "token": "comment.doc", "pop": true},
+      {"match": "@[A-Za-z]+", "token": "meta"},
+      {"match": "\\{[^{}]*\\}", "token": "type"}
+    ]},
+    "dq": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "\"", "token": "string", "pop": true},
+      {"match": "{{esc}}", "token": "string.escape"}
+    ]},
+    "sq": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "'", "token": "string", "pop": true},
+      {"match": "{{esc}}", "token": "string.escape"}
+    ]},
+    "template": {"default": "string", "rules": [
+      {"match": "`", "token": "string", "pop": true},
+      {"match": "{{esc}}", "token": "string.escape"},
+      {"match": "\\$\\{", "token": "punctuation", "push": "tplexpr"}
+    ]},
+    "tplexpr": [
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"match": "\\{", "token": "punctuation", "push": "tplbrace"},
+      {"include": "code"},
+      {"match": "\\[(?=[^\\]]*$)", "token": null, "push": "nobr_tplexpr"}
+    ],
+    "tplbrace": [
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"match": "\\{", "token": "punctuation", "push": "tplbrace"},
+      {"include": "code"},
+      {"match": "\\[(?=[^\\]]*$)", "token": null, "push": "nobr_tplbrace"}
+    ]
+  }
+}

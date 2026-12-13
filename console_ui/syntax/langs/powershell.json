@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "name": "powershell",
+  "title": "PowerShell",
+  "aliases": ["ps1", "pwsh", "psm1"],
+  "extensions": [".ps1", ".psm1", ".psd1"],
+  "first_line": ["^#!.*\\b(?:pwsh|powershell)\\b", "^(?i:#requires)\\s"],
+  "case_insensitive": true,
+  "vars": {
+    "ident": "[A-Za-z_][A-Za-z0-9_]*",
+    "scope": "(?:(?i:env|global|script|local|private|using|variable|function|alias|drive):)?",
+    "var": "\\$(?:\\{[^}]*\\}|{{scope}}[A-Za-z_][A-Za-z0-9_]*|[?$^_])",
+    "verbs": "Get|Set|New|Remove|Add|Clear|Copy|Move|Test|Invoke|Write|Read|Out|Select|Where|ForEach|Sort|Group|Measure|Format|Import|Export|ConvertTo|ConvertFrom|Convert|Start|Stop|Restart|Enable|Disable|Install|Uninstall|Update|Find|Join|Split|Compare|Wait|Show|Hide|Enter|Exit|Push|Pop|Rename|Resolve|Send|Receive|Register|Unregister|Save|Search|Grant|Revoke|Publish|Build|Use|Debug|Trace|Confirm|Approve|Assert|Backup|Restore|Connect|Disconnect|Expand|Compress|Merge|Mount|Dismount|Optimize|Ping|Repair|Request|Reset|Resume|Suspend|Submit|Switch|Sync|Block|Unblock|Undo|Redo|Lock|Unlock|Watch|Step|Skip|Limit|Initialize|Complete|Protect|Unprotect|Tee|Edit|Open|Close|Lock|Mount|Select|Unpublish|Deny|Ping|Disable"
+  },
+  "keywords": {
+    "keyword.control": ["if", "elseif", "else", "switch", "foreach", "for", "while", "do", "until", "try", "catch", "finally", "throw", "trap", "return", "break", "continue", "exit", "default"],
+    "keyword": ["function", "filter", "workflow", "param", "begin", "process", "end", "dynamicparam", "in", "class", "enum", "using", "namespace", "data", "parallel", "sequence", "inlinescript", "hidden", "static", "from", "define", "var", "configuration", "node"]
+  },
+  "states": {
+    "root": [
+      {"include": "code"}
+    ],
+    "code": [
+      {"match": "<#", "token": "comment", "push": "blockcomment"},
+      {"match": "#(?i:requires)\\b.*$", "token": "meta"},
+      {"match": "#.*$", "token": "comment"},
+      {"match": "@\"\\s*$", "token": "string", "push": "hdq"},
+      {"match": "@'\\s*$", "token": "string", "push": "hsq"},
+      {"match": "\"", "token": "string", "push": "dq"},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "\\$\\(", "token": "operator", "push": "subexpr"},
+      {"match": "\\$(?i:true|false|null)\\b", "token": "constant"},
+      {"match": "({{var}})((?:\\.[A-Za-z_][A-Za-z0-9_]*)*)", "groups": ["variable", "property"]},
+      {"match": "@{{ident}}", "token": "variable"},
+      {"match": "@[({]", "token": "punctuation"},
+      {"match": "(\\[)((?i:CmdletBinding|Parameter|Alias|Validate[A-Za-z]*|OutputType|Diagnostics\\.CodeAnalysis\\.[A-Za-z]+|SuppressMessage|AllowNull|AllowEmptyString|AllowEmptyCollection|Obsolete|DscResource|NoRunspaceAffinity))\\b", "groups": ["punctuation", "attribute"]},
+      {"match": "\\[[A-Za-z_][A-Za-z0-9_.]*(?:\\[\\])?(?:,\\s*[A-Za-z_][A-Za-z0-9_.]*(?:\\[\\])?)*\\]", "token": "type"},
+      {"match": "(::)({{ident}})", "groups": ["operator", "property"]},
+      {"match": "-(?i:[ci]?(?:eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains|notcontains|in|notin|replace|split)|join|is|isnot|as|and|or|not|xor|band|bor|bxor|bnot|shl|shr|f)\\b", "token": "operator"},
+      {"match": "-[A-Za-z][A-Za-z0-9_]*:?", "token": "property"},
+      {"match": "\\b((?i:function|filter|workflow|configuration))(\\s+)([A-Za-z_][A-Za-z0-9_:.-]*)", "groups": ["keyword", null, "function"]},
+      {"match": "\\b(?i:{{verbs}})-[A-Za-z][A-Za-z0-9_]*", "token": "function"},
+      {"match": "\\b(?:0[xX][0-9a-fA-F]+|[0-9]+(?:\\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)(?:[kKmMgGtTpP][bB])?\\b", "token": "number"},
+      {"match": "{{ident}}", "keywords": true},
+      {"match": "`.?", "token": "string.escape"},
+      {"match": "&&|\\|\\||\\.\\.|\\+\\+|--|[-+*/%=!<>|&?.:]", "token": "operator"},
+      {"match": "[{}()\\[\\],;]", "token": "punctuation"}
+    ],
+    "subexpr": [
+      {"match": "\\(", "token": "punctuation", "push": "subexpr"},
+      {"match": "\\)", "token": "operator", "pop": true},
+      {"include": "code"}
+    ],
+    "blockcomment": {"default": "comment", "rules": [
+      {"match": "#>", "token": "comment", "pop": true},
+      {"match": "\\.(?:SYNOPSIS|DESCRIPTION|PARAMETER|EXAMPLE|INPUTS|OUTPUTS|NOTES|LINK|COMPONENT|ROLE|FUNCTIONALITY|FORWARDHELPTARGETNAME|FORWARDHELPCATEGORY|REMOTEHELPRUNSPACE|EXTERNALHELP)\\b", "token": "comment.doc"}
+    ]},
+    "dq": {"default": "string", "rules": [
+      {"match": "`.?", "token": "string.escape"},
+      {"match": "\"\"", "token": "string.escape"},
+      {"match": "\\$\\(", "token": "operator", "push": "subexpr"},
+      {"match": "{{var}}", "token": "variable"},
+      {"match": "\"", "token": "string", "pop": true}
+    ]},
+    "sq": {"default": "string", "rules": [
+      {"match": "''", "token": "string.escape"},
+      {"match": "'", "token": "string", "pop": true}
+    ]},
+    "hdq": {"default": "string", "rules": [
+      {"match": "^\"@", "token": "string", "pop": true},
+      {"match": "`.?", "token": "string.escape"},
+      {"match": "\\$\\(", "token": "operator", "push": "subexpr"},
+      {"match": "{{var}}", "token": "variable"}
+    ]},
+    "hsq": {"default": "string", "rules": [
+      {"match": "^'@", "token": "string", "pop": true}
+    ]}
+  }
+}

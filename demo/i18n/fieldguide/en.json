@@ -1,0 +1,22 @@
+{
+  "demo.fieldguide.title": "Field guide",
+  "demo.fieldguide.blurb": "A documentation reader with pictures inline in the text",
+  "demo.fieldguide.back": " ◀ Back ",
+  "demo.fieldguide.forward": " Forward ▶ ",
+  "demo.fieldguide.find": "Find",
+  "demo.fieldguide.find.hint": "a word in this chapter",
+  "demo.fieldguide.count": "{n} of {total}",
+  "demo.fieldguide.nomatch": "no match",
+  "demo.fieldguide.chapters": "Chapters",
+  "demo.fieldguide.outline": "Outline",
+  "demo.fieldguide.keys": "[hotkey]↑↓ PgUp PgDn[-] scroll  [hotkey]] [[[-] links  [hotkey]Enter[-] follow  [hotkey]Backspace[-] back  [hotkey]Ctrl+F[-] find  [hotkey]n N[-] hits",
+  "demo.fieldguide.external": "Outside the guide: {url}",
+  "demo.fieldguide.picture": "A picture: {name}",
+  "demo.fieldguide.nochapter": "No chapter called {name}",
+  "demo.fieldguide.noanchor": "No heading #{anchor} in this chapter",
+  "demo.fieldguide.missing": "The field guide is missing: no chapters in {folder}",
+  "demo.fieldguide.help": "Field guide: a documentation reader with pictures\n\nThe Markdown widget cannot show pictures, so each chapter is cut at its picture lines: the text between them goes into Markdown views, the pictures into Image widgets, and the pieces are stacked in one scroll view that scrolls as a single document.\n\nIn the document:\n\n  ↑ ↓ PgUp PgDn   scroll (the wheel too)\n  ] [            mark the next / previous link\n  Enter          follow the marked link (a click does too)\n  Backspace  b   back\n  f              forward\n  n N            next / previous find hit\n\nAnywhere on the page:\n\n  Ctrl+F         the find box; Enter there goes to the next hit\n  F3             next find hit\n  Alt+B Alt+N    back / forward\n  Tab            chapters, outline, document, toolbar\n\nThe outline follows the scroll; choose a heading there to jump to it. Chapter list: Enter or a click opens a chapter. Links to addresses outside the guide show in a notice.",
+  "demo.fieldguide.hint.doc": "] [ links · Enter follow · n N hits",
+  "demo.fieldguide.hint.chapters": "Enter or a click opens it",
+  "demo.fieldguide.hint.outline": "↑↓ go to a heading"
+}

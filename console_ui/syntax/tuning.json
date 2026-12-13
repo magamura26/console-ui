@@ -1,0 +1,68 @@
+{
+  "_about": "Per-theme overrides of the derived syntax colours (console_ui/syntax/theme.py). Keyed by the bundled theme's file name; a token maps to a palette role name or '#rrggbb', or to {\"fg\": ..., \"attrs\": [\"bold\", \"italic\", \"underline\", \"dim\", \"reverse\", \"strike\"]}; fg null is the widget's text colour; a missing fg or attrs keeps the derived one. A dotted token with no entry of its own here still gets its own derived entry before its parent's, so list keyword.control next to keyword. Every colour must reach 3.0 (comments 2.2) against winBg2 and inputBg: tests/test_syntax_theme.py.",
+
+  "mono": {
+    "_why": "Greys only: tell tokens apart by brightness steps and attributes.",
+    "keyword": {"fg": "inputFg", "attrs": ["bold"]},
+    "keyword.control": {"fg": "inputFg", "attrs": ["bold"]},
+    "tag": {"fg": "inputFg", "attrs": ["bold"]},
+    "string": "textDim",
+    "number": "info",
+    "constant": "info",
+    "function": "label",
+    "class": {"fg": "label", "attrs": ["bold"]}
+  },
+
+  "amber": {
+    "_why": "One hue: keyword, string and number would sit within a few shades of each other.",
+    "keyword": {"fg": "link", "attrs": ["bold"]},
+    "keyword.control": {"fg": "link", "attrs": ["bold"]},
+    "tag": {"fg": "link", "attrs": ["bold"]},
+    "string": "warning",
+    "number": "success",
+    "constant": "success",
+    "string.escape": "danger",
+    "regex": "danger"
+  },
+
+  "green": {
+    "_why": "One hue: keyword and string both came out as the pale link green.",
+    "keyword": {"fg": "link", "attrs": ["bold"]},
+    "keyword.control": {"fg": "link", "attrs": ["bold"]},
+    "tag": {"fg": "link", "attrs": ["bold"]},
+    "string": "textDim"
+  },
+
+  "turbovision": {
+    "_why": "Sixteen VGA colours on grey: keyword, function, property and label were all the same blue; green and magenta fall below 3.0 and were blended.",
+    "function": "#005f5f",
+    "class": {"fg": "#005f5f", "attrs": ["bold"]},
+    "property": {"fg": null},
+    "attribute": {"fg": null}
+  },
+
+  "solarized-light": {
+    "_why": "accent, info and link are one blue, so keyword, function and tag were identical.",
+    "keyword": "success",
+    "keyword.control": {"fg": "success", "attrs": ["bold"]},
+    "string": "label",
+    "number": "hotkey",
+    "constant": "hotkey",
+    "property": "info",
+    "attribute": "info"
+  },
+
+  "solarized-dark": {
+    "_why": "Same collapse as the light variant, and danger, hotkey and secondary fall below 3.0 so the derived colours were blended to grey-ish tones.",
+    "keyword": "success",
+    "keyword.control": {"fg": "success", "attrs": ["bold"]},
+    "string": "label",
+    "number": "#e06a3a",
+    "constant": "#e06a3a",
+    "property": "info",
+    "attribute": "info",
+    "deleted": "#e8605d",
+    "error": {"fg": "#e8605d", "attrs": ["underline"]},
+    "meta": "#9aa8e8"
+  }
+}

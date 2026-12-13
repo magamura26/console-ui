@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "language": "Deutsch",
+    "code": "de",
+    "locale": "de-DE",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": "."
+  },
+  "demo.rewind.title": "Zurückspulen",
+  "demo.rewind.blurb": "Der ganze Bildschirm spult zurück, mit Zeitleiste",
+  "demo.rewind.lacks": "[hotkey::b]LAB[-] [text]Kein Bildschirmverlauf im Framework.[-] Ein Band speichert jedes Bild.",
+  "demo.rewind.recorded": "bisher aufgenommen, nur im Speicher",
+  "demo.rewind.numbers": "{steps} Schritte · {kb} KB · der älteste vor {ago}",
+  "demo.rewind.empty": "Noch nichts auf dem Band: die Demo benutzen und wiederkommen",
+  "demo.rewind.off": "Das Band hat angehalten: {error}",
+  "demo.rewind.unit": " s",
+  "demo.rewind.how": "Wie weit zurück",
+  "demo.rewind.rewind": "Zurückspulen",
+  "demo.rewind.start": "Vom Anfang",
+  "demo.rewind.save": "Als .cast sichern",
+  "demo.rewind.about": "Die Demo nimmt sich ab dem ersten Bild selbst auf: jede Änderung des Bildschirms, als Zellen, höchstens zehnmal pro Sekunde, nur im Speicher (höchstens 16\u00a0MB; das Älteste geht zuerst). Auch was du getippt hast, ist darauf. Zurückspulen lässt den ganzen Bildschirm rückwärts laufen; mit der Leiste unten wird gespult.",
+  "demo.rewind.keys": "[hotkey]Enter[-] zurückspulen  [hotkey]← →[-] Schritt  [hotkey]PgUp[-] [hotkey]PgDn[-] 10 s  [hotkey]Space[-] abspielen  [hotkey]Esc[-] zurück",
+  "demo.rewind.save.title": "Band sichern",
+  "demo.rewind.save.over": "{name} gibt es schon. Überschreiben?",
+  "demo.rewind.save.failed": "Nicht gesichert: {error}",
+  "demo.rewind.save.done": "{steps} Bilder gesichert: {path}",
+  "demo.rewind.bar.title": "◀◀ ZURÜCK",
+  "demo.rewind.bar.back": "−{secs} s",
+  "demo.rewind.bar.keys": " ← → Schritt · PgUp PgDn 10 s · Space abspielen · Esc zurück ",
+  "demo.rewind.help": "Zurückspulen\n\nVom ersten Bild an führt die Demo ein Band über sich selbst. Nach jedem Bild, das sich geändert hat, höchstens zehnmal pro Sekunde, behält ein Band die geänderten Zeilen: Zeichen, Farben und das Thema, als Zellen, nicht als Bytes. Eine Wiedergabe bringt jedes dieser Bilder zurück auf den Bildschirm, sodass die ganze Demo unter einer Zeitleiste rückwärts läuft, mit Menüs, Dialogen und anderen Seiten.\n\nDas Band lebt nur im Speicher, solange die Demo läuft, und hält fest, was der Bildschirm zeigte, auch was du getippt hast. Es behält höchstens 16\u00a0MB; darüber hinaus geht der älteste Teil. In eine Datei wird nichts geschrieben, außer du drückst Als .cast sichern und gibst einen Pfad an.\n\nTasten auf der Seite\n  Enter        auf Zurückspulen: so weit zurück, wie der Regler sagt\n  Tab          weiter zum Regler, zu Vom Anfang und Als .cast sichern\n  ← →          auf dem Regler: eine Sekunde weiter oder näher\n\nTasten in der Wiedergabe\n  ← →          einen Schritt zurück oder vor\n  PgUp PgDn    10 Sekunden zurück oder vor\n  Home End     der älteste oder der neueste Schritt\n  Space        vorwärts abspielen, im Tempo der Aufnahme\n  Esc          zurück zur laufenden Demo\n\nEin Klick oder Ziehen auf der Leiste spult; das Mausrad geht schrittweise."
+}

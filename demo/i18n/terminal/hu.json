@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "language": "Magyar",
+    "code": "hu",
+    "locale": "hu-HU",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": " "
+  },
+  "demo.terminal.title": "Shell",
+  "demo.terminal.blurb": "Valódi shell egy widgetben: bash, vim, less",
+  "demo.terminal.static": "$ echo hello\nhello\n$ ls\nREADME.md  demo  console_ui\n$ \n\nAz élő demo itt indítja a $SHELL-t (Linux).\nEz a futás statikus, ezért nem indult program.",
+  "demo.terminal.head.live": "[hotkey]SHELL[-] {title}",
+  "demo.terminal.head.none": "[hotkey]SHELL[-] nem fut program",
+  "demo.terminal.keys": "[hotkey]F2[-] Kezdőlap  [hotkey]F10[-] menük  [hotkey]Ctrl+Q[-] kilépés  [hotkey]Shift+PgUp[-] előzmények  minden más billentyű a shellé",
+  "demo.terminal.exited": "A shell {status} kilépési kóddal befejeződött. Hagyd el az oldalt és térj vissza az újhoz.",
+  "demo.terminal.help": "Shell\n\nValódi program egy álterminálon, ebben az alkalmazásban. A LocalTerminal\na ptyproc-cal indítja a $SHELL-t, a képernyőt a console_ui.vt emulátor\ntartja, a TerminalView rajzolja, az App.add_reader olvassa: nincs szál,\nnincs lekérdezés, amíg a shell csendben van. A TERM xterm-256color.\n\nBillentyűk\n  Esc, Tab, Ctrl+C és minden más a programhoz kerül (vim, less)\n  F1         ez a súgó\n  F2         vissza a Kezdőlapra\n  F10        a menük\n  Ctrl+Q     kilépés a demóból\n  Shift+PgUp a shell előzményei; PgUp, PgDn, Home, End mozog bennük,\n             a szóköz kijelölést kezd, az Enter másol, az Esc kilép\n\nEgér\n  Az egeret kérő program (vim) megkapja. Egyébként a húzás szöveget\n  jelöl ki, a görgő az előzményekben lapoz.\n\nAz oldal Linuxon és más POSIX rendszereken van; Windowson nincs PTY.\nStatikus futás (tesztek, pillanatképek) rögzített képernyőt mutat, és\nnem indít semmit."
+}

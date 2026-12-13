@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "language": "English",
+    "code": "en",
+    "locale": "en-GB",
+    "direction": "ltr",
+    "decimal": ".",
+    "group": ","
+  },
+  "demo.rewind.title": "Rewind",
+  "demo.rewind.blurb": "The whole screen runs backwards under a scrub bar",
+  "demo.rewind.lacks": "[hotkey::b]LAB[-] [text]No screen history in the framework.[-] A tape keeps every frame as cells.",
+  "demo.rewind.recorded": "recorded so far, kept in memory only",
+  "demo.rewind.numbers": "{steps} steps · {kb} KB · the oldest {ago} ago",
+  "demo.rewind.empty": "Nothing on the tape yet: use the demo and come back",
+  "demo.rewind.off": "The tape stopped: {error}",
+  "demo.rewind.unit": " s",
+  "demo.rewind.how": "How far back",
+  "demo.rewind.rewind": "Rewind",
+  "demo.rewind.start": "From the start",
+  "demo.rewind.save": "Save .cast",
+  "demo.rewind.about": "The demo records itself from its first frame: every change of the screen, as cells, at most ten times a second, in memory only (16\u00a0MB at most; the oldest goes first). It holds what you typed too. Rewind runs the whole screen back; the bar at the bottom scrubs.",
+  "demo.rewind.keys": "[hotkey]Enter[-] rewind  [hotkey]← →[-] step  [hotkey]PgUp[-] [hotkey]PgDn[-] 10 s  [hotkey]Space[-] play  [hotkey]Esc[-] back",
+  "demo.rewind.save.title": "Save the tape",
+  "demo.rewind.save.over": "{name} exists. Overwrite it?",
+  "demo.rewind.save.failed": "Not saved: {error}",
+  "demo.rewind.save.done": "Saved {steps} frames to {path}",
+  "demo.rewind.bar.title": "◀◀ REWIND",
+  "demo.rewind.bar.back": "−{secs} s",
+  "demo.rewind.bar.keys": " ← → step · PgUp PgDn 10 s · Space play · Esc back ",
+  "demo.rewind.help": "Rewind\n\nFrom its first frame on, the demo keeps a tape of itself. After every frame that changed, at most ten times a second, it keeps the rows that changed: glyphs, colours and the theme, as cells, not bytes. A replay puts any of those frames back on the screen, so the whole demo runs backwards under a scrub bar, menus, dialogs and other pages included.\n\nThe tape lives in memory only, for as long as the demo runs, and holds what the screen showed, what you typed included. It keeps 16\u00a0MB at most; past that the oldest part goes. Nothing is written to a file unless you press Save .cast and give a path.\n\nKeys on the page\n  Enter        on Rewind: back as far as the slider says\n  Tab          on to the slider, From the start and Save .cast\n  ← →          on the slider: one second further or nearer\n\nKeys in a replay\n  ← →          one step back or on\n  PgUp PgDn    10 seconds back or on\n  Home End     the oldest or the newest step\n  Space        play forward at the speed it was recorded\n  Esc          back to the live demo\n\nA click or a drag on the bar scrubs; the wheel steps."
+}

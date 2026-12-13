@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "language": "Deutsch",
+    "code": "de",
+    "locale": "de-DE",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": "."
+  },
+  "demo.syntax.title": "Syntaxhervorhebung",
+  "demo.syntax.blurb": "Farbiger Code im Editor und in Markdown",
+  "demo.syntax.help": "Syntaxhervorhebung\n\nWähle in der Liste eine Sprache; der Editor zeigt ein kurzes Beispiel, Token für Token eingefärbt. Tippe im Editor, um den Text zu ändern: Die Farben folgen jeder Änderung, und deine Änderung einer Sprache bleibt erhalten, während du andere ansiehst. Die Markdown-Ansicht zeigt Codeblöcke in drei Sprachen, eingefärbt von derselben Engine. Die Farben kommen aus dem Thema: Öffne im Menü den Themendialog, und beide Ansichten folgen ihm.\n\nDie Statuszeile nennt die Sprache, die Zeilenzahl und den Tokenizer: den Rust-Kern, wenn dieser Build ihn hat, sonst den Python-Tokenizer. Beide liefern dieselben Farben.\n\nTasten\n  Tab          nächste Ansicht\n  ↑ ↓        vorherige oder nächste Sprache in der Liste (der Editor folgt)\n  ← ↑ → ↓    Cursor im Editor bewegen\n  Home End     Zeilenanfang und Zeilenende\n  PgUp PgDn    Editor oder Markdown-Ansicht scrollen\n  Ctrl+Z       rückgängig, Ctrl+Y wiederholen\n\nAusprobieren\n  Wähle rust, dann sql, dann diff und vergleiche die Farben.\n  Tippe im Python-Beispiel ein öffnendes Anführungszeichen: Der Rest der Zeile wird zur Zeichenkette.\n  Wechsle zu einem hellen Thema und zurück.",
+  "demo.syntax.lang": "Sprache",
+  "demo.syntax.md.title": "Markdown",
+  "demo.syntax.status": "{lang} · {lines} · Tokenizer: {engine}",
+  "demo.syntax.lines.one": "{n} Zeile",
+  "demo.syntax.lines.other": "{n} Zeilen",
+  "demo.syntax.lines": "{n} Zeilen",
+  "demo.syntax.engine.rust": "Rust",
+  "demo.syntax.engine.python": "Python",
+  "demo.syntax.hint": "Wähle links eine Sprache und bearbeite den Code. Ändere das Thema im Menü, und die Farben folgen.",
+  "demo.syntax.tip.lang": "Sprachen von console_ui.syntax. Der Editor zeigt ein Beispiel der gewählten Sprache.",
+  "demo.syntax.tip.edit": "Eine bearbeitbare TextArea mit Zeilennummern und Syntaxhervorhebung.",
+  "demo.syntax.md.head": "Code in Markdown",
+  "demo.syntax.md.intro": "Ein Codeblock, dessen Info-Zeichenfolge eine Sprache nennt, wird mit derselben Engine und demselben Thema eingefärbt.",
+  "demo.syntax.md.cap.python": "Python:",
+  "demo.syntax.md.cap.json": "JSON:",
+  "demo.syntax.md.cap.bash": "Shell:",
+  "demo.syntax.md.outro": "Ein Codeblock mit unbekannter Sprache bleibt einfarbig."
+}

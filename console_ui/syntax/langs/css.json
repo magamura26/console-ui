@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "name": "css",
+  "title": "CSS",
+  "aliases": [],
+  "extensions": [".css"],
+  "case_insensitive": true,
+  "vars": {
+    "ident": "-{0,2}[A-Za-z_][A-Za-z0-9_-]*",
+    "num": "[-+]?(?:[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?:[eE][-+]?[0-9]+)?"
+  },
+  "keywords": {
+    "constant": ["inherit", "initial", "unset", "revert", "none", "auto", "normal", "transparent",
+      "currentcolor"],
+    "keyword": ["and", "or", "not", "only"]
+  },
+  "states": {
+    "root": [
+      {"include": "comments"},
+      {"match": "(?i:@(?:media|supports|layer|container|keyframes|-webkit-keyframes|-moz-keyframes|document|scope|starting-style)\\b)", "token": "keyword", "push": "preludenest"},
+      {"match": "@[A-Za-z-]+", "token": "keyword", "push": "prelude"},
+      {"match": "\\{", "token": "punctuation", "push": "block"},
+      {"match": "\\.{{ident}}", "token": "class"},
+      {"match": "#[A-Za-z_-][A-Za-z0-9_-]*", "token": "label"},
+      {"match": "::?{{ident}}", "token": "builtin"},
+      {"match": "\\[", "token": "punctuation", "push": "attrsel"},
+      {"match": "({{num}})(%|[A-Za-z]+)?", "groups": ["number", "keyword"]},
+      {"match": "\"", "token": "string", "push": "dq"},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "{{ident}}", "token": "tag"},
+      {"match": "[>+~*&,]", "token": "operator"}
+    ],
+    "nest": [
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"include": "root"}
+    ],
+    "comments": [
+      {"match": "/\\*", "token": "comment", "push": "comment"}
+    ],
+    "common": [
+      {"include": "comments"},
+      {"match": "\"", "token": "string", "push": "dq"},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "(url)(\\()(\\s*)([^\\s\\\"')][^)]*?)(\\s*)(\\))", "groups": ["function", null, null, "string", null, null]},
+      {"match": "#[0-9a-fA-F]{3,8}\\b", "token": "constant"},
+      {"match": "!\\s*(?i:important)", "token": "keyword"},
+      {"match": "({{num}})(%|[A-Za-z]+)?", "groups": ["number", "keyword"]},
+      {"match": "--[A-Za-z0-9_-]*", "token": "variable"},
+      {"match": "({{ident}})(?:\\()", "groups": ["function"]},
+      {"match": "{{ident}}", "keywords": true}
+    ],
+    "prelude": [
+      {"match": "\\{", "token": "punctuation", "next": "block"},
+      {"match": ";", "token": "punctuation", "pop": true},
+      {"include": "common"}
+    ],
+    "preludenest": [
+      {"match": "\\{", "token": "punctuation", "next": "nest"},
+      {"match": ";", "token": "punctuation", "pop": true},
+      {"include": "common"}
+    ],
+    "block": [
+      {"include": "comments"},
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"match": "\\{", "token": "punctuation", "push": "block"},
+      {"match": "({{ident}})(\\s*)(:)", "groups": ["property", null, "operator"], "push": "value"},
+      {"match": "{{ident}}", "token": null},
+      {"match": "@[A-Za-z-]+", "token": "keyword"}
+    ],
+    "value": [
+      {"match": ";", "token": "punctuation", "pop": true},
+      {"match": "\\}", "token": "punctuation", "pop": 2},
+      {"include": "common"}
+    ],
+    "attrsel": {"default": "attribute", "rules": [
+      {"match": "\\]", "token": "punctuation", "pop": true},
+      {"match": "\"", "token": "string", "push": "dq"},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "[~|^$*]?=", "token": "operator"}
+    ]},
+    "comment": {"default": "comment", "rules": [
+      {"match": "\\*/", "token": "comment", "pop": true}
+    ]},
+    "dq": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "\"", "token": "string", "pop": true},
+      {"match": "\\\\.", "token": "string.escape"}
+    ]},
+    "sq": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "'", "token": "string", "pop": true},
+      {"match": "\\\\.", "token": "string.escape"}
+    ]}
+  }
+}

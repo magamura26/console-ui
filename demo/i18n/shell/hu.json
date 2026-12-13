@@ -1,0 +1,11 @@
+{
+  "demo.shell.title": "conUI demó",
+  "demo.shell.about.name": "conUI",
+  "demo.shell.about.version": "{version} verzió",
+  "demo.shell.about.credit": "dprezzz munkája (c)2026",
+  "demo.shell.about.python": "Python {version}",
+  "demo.shell.size.title": "Túl kicsi",
+  "demo.shell.size.need": "Ehhez az oldalhoz {cols}x{rows} méretű terminál kell.",
+  "demo.shell.size.have": "A terminál jelenlegi mérete {cols}x{rows}.",
+  "demo.shell.saver.hint": "Nyomj meg egy billentyűt"
+}

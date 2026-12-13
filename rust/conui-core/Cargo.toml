@@ -1,0 +1,16 @@
+[package]
+name = "conui-core"
+description = "Pure-Rust kernels of console_ui (no Python dependency; tested with cargo test)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The engine of the `regex` crate, used directly for its multi-pattern search
+# (the pattern id of a match names the alternative without capture groups).
+# Features: what `regex` with ["std", "unicode", "perf"] turns on.
+regex-automata = { version = "0.4", default-features = false, features = ["std", "syntax", "meta", "nfa-pikevm", "nfa-backtrack", "hybrid", "dfa-onepass", "perf-inline", "perf-literal", "unicode"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

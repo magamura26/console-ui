@@ -1,0 +1,26 @@
+2026-12-11 10:20:30,123 INFO  [main] com.example.App - Starting application on host-01 (pid=4242)
+2026-12-11T10:20:31.456Z DEBUG worker-3 cache hit key="user:42" ttl=300s size=1.5MB took 12ms
+2026-12-11T10:20:32+01:00 WARN  Slow query detected: 2300ms (threshold=1000ms) rows=15 %cpu=87%
+2026-12-11 10:20:33.001 ERROR Failed to connect to 192.168.1.10:5432/24 and 10.0.0.1 retry=3
+2026-12-11 10:20:33.002 TRACE entering handler id=0x7fff5fbff8c0 request=550e8400-e29b-41d4-a716-446655440000
+2026-12-11 10:20:34.000 FATAL out of memory, aborting
+2026-12-11 10:20:35.100 NOTICE user "alice" logged in from 2001:db8::ff00:42:8329 and fe80::1 mac 00:1a:2b:3c:4d:5e
+Dec 11 10:20:36 myhost sshd[1234]: Accepted publickey for root from 203.0.113.7 port 22 ssh2
+Dec  1 09:00:01 myhost CRON[999]: (root) CMD (/usr/bin/backup --full)
+Dec 11 10:20:37 myhost kernel: [ 1234.567890] eth0: link is up
+127.0.0.1 - - [11/Dec/2026:10:20:38 +0100] "GET /index.html?a=1&b=2 HTTP/1.1" 200 5120 "-" "Mozilla/5.0 (X11; Linux)"
+level=error msg="request failed: \"timeout\"" url=https://example.com/api/v1/items?id=7 duration=1.25s
+level=info msg=started ok=true retries=0 trace=null id=deadbeefcafe0123 user=none
+time=10:20:39.5 level=warning msg="unterminated quote
+Traceback (most recent call last):
+  File "/app/main.py", line 42, in <module>
+    raise ValueError("bad input")
+ValueError: bad input
+java.lang.NullPointerException: Cannot invoke method
+	at com.example.Service.run(Service.java:88)
+	at com.example.Main.main(Main.java:12)
+Caused by: java.io.IOException: disk full
+	... 5 more
+[info] build 1042 finished; 0 errors, 3 warnings, 120 files in 4.2s
+Status: Error - permission denied; warn about Debug mode; see https://example.org/help.
+plain text line without any markup

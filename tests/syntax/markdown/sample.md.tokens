@@ -1,0 +1,89 @@
+1: [0,36,heading]
+2:
+3:
+4: [0,14,heading]
+5:
+6: [0,26,heading]
+7:
+8: [0,18,heading]
+9:
+10: [21,31,emphasis] [33,54,emphasis] [56,71,strong] [73,87,strong]
+11: [69,80,code]
+12: [27,53,code]
+13: [9,11,string.escape] [12,14,string.escape] [15,17,string.escape] [18,20,string.escape] [34,39,string.escape] [40,46,string.escape] [47,53,string.escape]
+14:
+15: [7,8,punctuation] [8,19,link] [19,21,punctuation] [21,59,string] [59,60,punctuation] [62,63,punctuation] [63,71,link] [71,73,punctuation] [73,83,string] [83,84,punctuation]
+16: [3,4,meta] [4,5,punctuation] [5,14,link] [14,16,punctuation] [16,28,string] [28,29,punctuation] [33,34,punctuation] [34,48,link] [48,50,punctuation] [50,53,label] [53,54,punctuation] [58,59,punctuation] [59,68,link] [68,71,punctuation] [87,91,label]
+17: [13,39,link] [55,79,link]
+18:
+19: [0,5,label] [5,6,punctuation] [7,30,link]
+20: [0,4,label] [4,5,punctuation]
+21:
+22: [0,2,punctuation] [21,31,strong]
+23: [0,4,punctuation] [30,31,punctuation] [31,35,link] [35,37,punctuation] [37,41,string] [41,42,punctuation]
+24:
+25: [0,1,punctuation] [19,25,code]
+26: [0,1,punctuation]
+27: [0,1,punctuation]
+28: [2,3,punctuation]
+29: [0,2,punctuation]
+30: [0,2,punctuation]
+31: [0,1,punctuation] [2,5,meta]
+32: [0,1,punctuation] [2,5,meta]
+33:
+34: [0,3,meta]
+35: [0,3,meta]
+36: [0,5,meta]
+37:
+38:
+39: [0,16,punctuation]
+40: [9,12,code]
+41: [9,14,emphasis]
+42: [0,15,punctuation]
+43:
+44: [0,28,comment]
+45: [0,15,comment]
+46: [0,35,comment]
+47: [7,23,tag] [27,34,tag] [39,44,tag]
+48: [0,20,tag] [30,36,tag]
+49:
+50: [0,3,punctuation] [3,9,label]
+51: [0,3,keyword] [4,9,function] [9,10,punctuation] [14,16,punctuation]
+52: [4,16,string]
+53: [4,10,keyword.control] [11,19,string] [19,20,punctuation] [24,25,punctuation] [25,26,string] [28,37,comment]
+54: [0,3,punctuation]
+55:
+56: [0,3,punctuation] [3,7,label] [7,25,meta]
+57: [0,4,builtin] [5,6,string] [6,11,variable] [11,12,string] [13,14,operator] [18,20,attribute]
+58: [0,3,punctuation]
+59:
+60: [0,3,punctuation] [3,7,label]
+61: [0,1,punctuation] [1,6,property] [6,7,punctuation] [8,9,punctuation] [9,10,number] [10,11,punctuation] [12,16,constant] [16,17,punctuation] [18,22,constant] [22,24,punctuation]
+62: [0,3,punctuation]
+63:
+64: [0,3,punctuation] [3,6,label]
+65: [0,3,property] [3,4,punctuation]
+66: [0,4,property] [4,5,punctuation]
+67: [2,3,punctuation]
+68: [0,3,punctuation]
+69:
+70:
+71:
+72: [0,3,punctuation] [3,7,label]
+73: [0,11,meta]
+74: [0,11,meta]
+75: [0,11,meta]
+76: [0,4,deleted]
+77: [0,4,inserted]
+78: [0,3,punctuation]
+79:
+80: [0,3,punctuation] [3,13,label]
+81: [0,37,code]
+82: [0,3,punctuation]
+83:
+84: [0,3,punctuation]
+85: [0,26,code]
+86: [0,3,punctuation]
+87:
+88:
+89:

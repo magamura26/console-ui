@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "name": "spl",
+  "title": "Splunk SPL",
+  "aliases": ["splunk", "splunk-spl"],
+  "extensions": [".spl"],
+  "case_insensitive": true,
+  "vars": {
+    "ident": "[A-Za-z_][A-Za-z0-9_.]*",
+    "tm": "(?:(?:[-+]?[0-9]+[A-Za-z]*|now)(?:@[A-Za-z0-9]+)?|@[A-Za-z0-9]+)(?:[-+][0-9]+[A-Za-z]+)*",
+    "cmp": "!=|<=|>=|==|=|<|>"
+  },
+  "keywords": {
+    "keyword.control": ["by", "as", "over", "output", "outputnew", "where", "and", "or", "not", "xor", "in", "groupby", "summariesonly", "from"],
+    "function": ["count", "dc", "distinct_count", "values", "list", "avg", "mean", "sum", "max", "min", "latest", "earliest", "first", "last", "median", "mode", "range", "stdev", "stdevp", "var", "varp", "p50", "perc", "percentile", "exactperc", "upperperc", "rate", "sumsq", "estdc", "estdc_error", "sparkline", "earliest_time", "latest_time", "per_second", "per_minute", "per_hour", "per_day", "if", "case", "coalesce", "null", "nullif", "validate", "isnull", "isnotnull", "isnum", "isint", "isstr", "isbool", "isblob", "typeof", "searchmatch", "cidrmatch", "like", "match", "strftime", "strptime", "now", "relative_time", "round", "floor", "ceiling", "ceil", "exp", "ln", "log", "pow", "sqrt", "abs", "sigfig", "random", "pi", "len", "substr", "replace", "trim", "ltrim", "rtrim", "lower", "upper", "urldecode", "spath", "printf", "tostring", "tonumber", "toString", "ipmask", "md5", "sha1", "sha256", "sha512", "mvcount", "mvindex", "mvjoin", "mvappend", "mvfilter", "mvfind", "mvrange", "mvsort", "mvzip", "mvdedup", "mvmap", "split", "json_extract", "json_set", "json_object", "json_array", "json_keys", "json_valid", "json_extract_exact", "json_delete", "json_append", "json_extend", "json_array_to_mv"],
+    "constant": ["true", "false"]
+  },
+  "states": {
+    "root": [
+      {"match": "```", "token": "comment", "push": "comment"},
+      {"match": "\\|", "token": "operator", "push": "cmd"},
+      {"match": "^(\\s*)(search)\\b", "groups": [null, "keyword"]},
+      {"include": "body"}
+    ],
+    "body": [
+      {"match": "`[^`\\n]+`", "token": "meta"},
+      {"match": "\"", "token": "string", "push": "dq"},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "((?i:earliest|latest|_index_earliest|_index_latest))(\\s*)(=)(\\s*)({{tm}})", "groups": ["property", null, "operator", null, "constant"]},
+      {"match": "({{ident}})(\\s*)({{cmp}})", "groups": ["property", null, "operator"]},
+      {"match": "\\$[A-Za-z0-9_.:|-]+\\$", "token": "variable"},
+      {"match": "\\[", "token": "punctuation", "push": "cmd"},
+      {"match": "\\]", "token": "punctuation"},
+      {"match": "\\b[0-9]+(?:\\.[0-9]+)?[A-Za-z]*\\b", "token": "number"},
+      {"match": "{{ident}}", "keywords": true},
+      {"match": "\\*", "token": "operator"},
+      {"match": "[<>=!]=?|[-+/%.]", "token": "operator"},
+      {"match": "[(),]", "token": "punctuation"}
+    ],
+    "cmd": [
+      {"match": "```", "token": "comment", "push": "comment"},
+      {"match": "\\s+", "token": null},
+      {"match": "\\|", "token": "operator"},
+      {"match": "`[^`\\n]+`", "token": "meta", "pop": true},
+      {"match": "({{ident}})(\\s*)({{cmp}})", "groups": ["property", null, "operator"], "pop": true},
+      {"match": "[A-Za-z_][A-Za-z0-9_]*", "token": "keyword", "pop": true},
+      {"match": "", "token": null, "pop": true}
+    ],
+    "dq": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "\\\\.", "token": "string.escape"},
+      {"match": "\"", "token": "string", "pop": true}
+    ]},
+    "sq": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "\\\\.", "token": "string.escape"},
+      {"match": "'", "token": "string", "pop": true}
+    ]},
+    "comment": {"default": "comment", "rules": [
+      {"match": "```", "token": "comment", "pop": true}
+    ]}
+  }
+}

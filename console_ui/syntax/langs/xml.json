@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "name": "xml",
+  "title": "XML",
+  "aliases": ["svg", "xsd", "xsl", "xslt", "plist", "rss", "atom", "wsdl"],
+  "extensions": [".xml", ".svg", ".xsd", ".xsl", ".xslt", ".plist", ".rss", ".atom", ".wsdl", ".csproj", ".vbproj", ".fsproj", ".props", ".targets", ".xaml", ".resx", ".kml", ".gpx", ".config"],
+  "first_line": ["^\\s*<\\?xml\\b"],
+  "vars": {
+    "name": "[A-Za-z_:][A-Za-z0-9_.:-]*",
+    "ent": "&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z_:][A-Za-z0-9_.:-]*);"
+  },
+  "states": {
+    "root": [
+      {"match": "<!--", "token": "comment", "push": "comment"},
+      {"match": "<!\\[CDATA\\[", "token": "meta", "push": "cdata"},
+      {"match": "<\\?[A-Za-z_:][A-Za-z0-9_.:-]*", "token": "meta", "push": "pi"},
+      {"match": "<!DOCTYPE", "token": "meta", "push": "doctype"},
+      {"match": "</?{{name}}", "token": "tag", "push": "tag"},
+      {"match": "{{ent}}", "token": "string.escape"}
+    ],
+    "comment": {"default": "comment", "rules": [
+      {"match": "-->", "token": "comment", "pop": true}
+    ]},
+    "cdata": {"default": "string", "rules": [
+      {"match": "\\]\\]>", "token": "meta", "pop": true}
+    ]},
+    "pi": [
+      {"match": "\\?>", "token": "meta", "pop": true},
+      {"include": "attrs"}
+    ],
+    "doctype": {"default": "meta", "rules": [
+      {"match": "\"[^\"]*\"|'[^']*'", "token": "string"},
+      {"match": "\\[", "token": "meta", "push": "subset"},
+      {"match": ">", "token": "meta", "pop": true}
+    ]},
+    "subset": [
+      {"match": "\\]", "token": "meta", "pop": true},
+      {"match": "<!--", "token": "comment", "push": "comment"},
+      {"match": "<!(?:ELEMENT|ATTLIST|ENTITY|NOTATION)\\b", "token": "meta", "push": "decl"},
+      {"match": "%[A-Za-z_:][A-Za-z0-9_.:-]*;", "token": "string.escape"}
+    ],
+    "decl": {"default": "meta", "rules": [
+      {"match": "\"[^\"]*\"|'[^']*'", "token": "string"},
+      {"match": ">", "token": "meta", "pop": true}
+    ]},
+    "tag": [
+      {"match": "/?>", "token": "tag", "pop": true},
+      {"include": "attrs"}
+    ],
+    "attrs": [
+      {"match": "(=)(\\s*)(\\\")", "groups": ["operator", null, "string"], "push": "dqval"},
+      {"match": "(=)(\\s*)(')", "groups": ["operator", null, "string"], "push": "sqval"},
+      {"match": "(=)(\\s*)([^\\s\\\"'<>=]+)", "groups": ["operator", null, "string"]},
+      {"match": "=", "token": "operator"},
+      {"match": "[^\\s\\\"'<>/=]+", "token": "attribute"}
+    ],
+    "dqval": {"default": "string", "rules": [
+      {"match": "\"", "token": "string", "pop": true},
+      {"match": "{{ent}}", "token": "string.escape"}
+    ]},
+    "sqval": {"default": "string", "rules": [
+      {"match": "'", "token": "string", "pop": true},
+      {"match": "{{ent}}", "token": "string.escape"}
+    ]}
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "name": "html",
+  "title": "HTML",
+  "aliases": ["htm", "xhtml"],
+  "extensions": [".html", ".htm", ".xhtml", ".shtml", ".jsp", ".vue", ".svelte"],
+  "first_line": ["^\\s*<!(?i:doctype\\s+html)", "^\\s*<(?i:html)\\b"],
+  "vars": {
+    "name": "[A-Za-z][A-Za-z0-9:_.-]*",
+    "ent": "&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);"
+  },
+  "states": {
+    "root": [
+      {"match": "<!--", "token": "comment", "push": "comment"},
+      {"match": "<!(?i:doctype)\\b", "token": "meta", "push": "doctype"},
+      {"match": "<(?i:script)\\b", "token": "tag", "push": "scripttag"},
+      {"match": "<(?i:style)\\b", "token": "tag", "push": "styletag"},
+      {"match": "</?{{name}}", "token": "tag", "push": "tag"},
+      {"match": "{{ent}}", "token": "string.escape"}
+    ],
+    "comment": {"default": "comment", "rules": [
+      {"match": "-->", "token": "comment", "pop": true}
+    ]},
+    "doctype": {"default": "meta", "rules": [
+      {"match": "\"[^\"]*\"|'[^']*'", "token": "string"},
+      {"match": ">", "token": "meta", "pop": true}
+    ]},
+    "tag": [
+      {"match": "/?>", "token": "tag", "pop": true},
+      {"include": "attrs"}
+    ],
+    "scripttag": [
+      {"match": "/>", "token": "tag", "pop": true},
+      {"match": ">", "token": "tag", "next": "scriptbody"},
+      {"include": "attrs"}
+    ],
+    "scriptbody": [
+      {"match": "\\s*>", "token": "tag", "pop": true},
+      {"match": "(?:)", "token": null, "embed": {"language": "javascript", "end": "(?i:</script)", "end_token": "tag"}}
+    ],
+    "styletag": [
+      {"match": "/>", "token": "tag", "pop": true},
+      {"match": ">", "token": "tag", "next": "stylebody"},
+      {"include": "attrs"}
+    ],
+    "stylebody": [
+      {"match": "\\s*>", "token": "tag", "pop": true},
+      {"match": "(?:)", "token": null, "embed": {"language": "css", "end": "(?i:</style)", "end_token": "tag"}}
+    ],
+    "attrs": [
+      {"match": "(=)(\\s*)(\\\")", "groups": ["operator", null, "string"], "push": "dqval"},
+      {"match": "(=)(\\s*)(')", "groups": ["operator", null, "string"], "push": "sqval"},
+      {"match": "(=)(\\s*)([^\\s\\\"'<>=]+)", "groups": ["operator", null, "string"]},
+      {"match": "=", "token": "operator"},
+      {"match": "[^\\s\\\"'<>/=]+", "token": "attribute"}
+    ],
+    "dqval": {"default": "string", "rules": [
+      {"match": "\"", "token": "string", "pop": true},
+      {"match": "{{ent}}", "token": "string.escape"}
+    ]},
+    "sqval": {"default": "string", "rules": [
+      {"match": "'", "token": "string", "pop": true},
+      {"match": "{{ent}}", "token": "string.escape"}
+    ]}
+  }
+}

@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+rust/target/
+*.pyd
+*.so
+dist/
+build/
+*.egg-info/
+.core-build/
+.core-build-linux/
+bench-results/
+webexport/

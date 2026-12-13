@@ -1,0 +1,150 @@
+{
+  "demo.tour.home": "Kezdőlap",
+  "demo.tour.count": "{n}/{total}",
+  "demo.tour.speed": "{speed}x",
+  "demo.tour.hint": "{speed} · Space: szünet · más billentyű: leállítás",
+  "demo.tour.hint.short": "bármelyik billentyű leállítja a körutat",
+  "demo.tour.hint.paused": "szünet · Space: folytatás · más billentyű: leállítás",
+  "demo.tour.hint.paused.short": "szünet · Space: folytatás",
+  "demo.tour.small": "Ehhez az oldalhoz nagyobb terminál kell. Jön a következő oldal.",
+  "demo.tour.cast.title": "A consoleUI demó körútja",
+  "demo.tour.record.title": "A körút rögzítése",
+  "demo.tour.record.over": "A(z) {name} már létezik. Felülírod?",
+  "demo.tour.record.busy": "A körút rögzítése: {pct}%",
+  "demo.tour.record.done": "A körút rögzítve, {time}, {size}: {path}",
+  "demo.tour.record.failed": "A felvétel sikertelen. {error}",
+
+  "demo.tour.home.hello": "A körút automatikusan bemutat minden oldalt. Helyezkedj el kényelmesen.",
+  "demo.tour.home.preview": "A kijelölés mozgatásával minden oldal élőben látható.",
+  "demo.tour.home.bye": "Véget ért a körút. A Ctrl+P bármelyik oldalt megtalálja.",
+
+  "demo.tour.layout.intro": "Egy Flex, minden paramétere élőben állítható",
+  "demo.tour.layout.flip": "Az orientation h-ról v-re vált, a kártyák egymás alá kerülnek",
+  "demo.tour.layout.justify": "Két rögzített kártya, majd justify: center, end, between",
+
+  "demo.tour.containers.split": "Két egymásba ágyazott SplitPane közös keretvonalakkal",
+  "demo.tour.containers.scroll": "Egy ScrollView és egy harmonika Collapsible szakaszokból",
+  "demo.tour.containers.frames": "Panelkeretek, elválasztók és mozgatható lapfülek",
+  "demo.tour.containers.align": "Kilenc doboz: a justify és az align minden párosítása",
+
+  "demo.tour.inputs.intro": "Tíz beviteli vezérlő a szövegtől a dátumig és az időig",
+  "demo.tour.inputs.mirror": "A jobb oldali nézet minden módosítást követ",
+
+  "demo.tour.selectors.intro": "Minden választó ugyanazt a mondatot frissíti",
+  "demo.tour.selectors.fuzzy": "Közelítő keresés: a p, g, s betűk ebben a sorrendben",
+  "demo.tour.selectors.sentence": "Másik szerverméret: az alul látható rendelés frissül",
+
+  "demo.tour.forms.coded": "Pythonban írt űrlap",
+  "demo.tour.forms.json": "Ugyanaz az űrlap JSON-fájlból betöltve",
+  "demo.tour.forms.spec": "A kódból épített űrlap által kiírt JSON",
+
+  "demo.tour.datagrid.intro": "Egymillió sor. Csak a képernyőn láthatók jönnek létre.",
+  "demo.tour.datagrid.filter": "A szűrés az összes soron, háttérszálon fut",
+  "demo.tour.datagrid.market": "Élő árfolyamok: az árak felvillannak, a rendezés és a kijelölés megmarad",
+
+  "demo.tour.charts.intro": "Vonal- és oszlopdiagram, minigrafikon, műszer és rajzfelület élőben",
+  "demo.tour.charts.source": "Új adatforrás: véletlen bolyongás, majd fűrészfog",
+
+  "demo.tour.text.markup": "Színcímkék, ANSI-kimenet és kattintható tartományok",
+  "demo.tour.text.reveal": "Négy megjelenési effekt: wipe, scramble, converge, sand",
+  "demo.tour.text.markdown": "Markdown táblázatokkal, kóddal és hivatkozásokkal",
+
+  "demo.tour.pictures.gallery": "Alfacsatornás PNG, JPEG és animált GIF félblokkokkal",
+  "demo.tour.pictures.fit": "Ugyanaz a kép négy illesztéssel: contain, cover, stretch és none",
+
+  "demo.tour.dialogs.intro": "Az alkalmazás összes párbeszédablaka, mindegyikhez egy gomb",
+  "demo.tour.dialogs.toasts": "Az értesítések nem akadályozzák a munkát. Itt két szerep látható a négyből.",
+
+  "demo.tour.chrome.intro": "Négy keretmód, mindegyik saját kis alkalmazásban",
+  "demo.tour.chrome.shadows": "Árnyékok ki, majd vissza",
+
+  "demo.tour.system.intro": "Átadás szerkesztőnek és parancsértelmezőnek, vágólap, makrók",
+  "demo.tour.system.keys": "A billentyűteszt a körút saját billentyűit mutatja: t, o, u, r",
+
+  "demo.tour.backup.intro": "Feladatok, források, ütemezés és visszaállítás",
+  "demo.tour.backup.run": "Indítás most: a háttérfeladat fájlokat és adatsebességet jelent",
+
+  "demo.tour.logs.intro": "Harmincezer naplósor élő követése",
+  "demo.tour.logs.regex": "A reguláris kifejezés már gépelés közben kiemeli a találatokat",
+
+  "demo.tour.monitor.intro": "Processzormagok, memória, folyamatok és hálózat élőben",
+  "demo.tour.monitor.sort": "Másik rendezési oszlop: a sorok továbbra is újrarendeződnek",
+
+  "demo.tour.kanban.intro": "Sprinttábla két oszlopban korlátozott számú folyamatban lévő feladattal",
+  "demo.tour.kanban.drag": "Egy kártya átkerül az Ellenőrzés oszlopba, ezzel eggyel túllépi a határt",
+  "demo.tour.kanban.keys": "Vissza a Shift+Left billentyűvel",
+
+  "demo.tour.fieldguide.intro": "Olvasónézet a szövegbe ágyazott képekkel",
+  "demo.tour.fieldguide.scroll": "Szöveg, képek és táblázatok egy dokumentumként görgethetők",
+
+  "demo.tour.guide.intro": "A könyvtár saját útmutatója teljes szöveges kereséssel",
+  "demo.tour.guide.pages": "A tartalomjegyzékben mozogva megnyílik az adott oldal",
+
+  "demo.tour.files.intro": "A projektfájlok csak olvasható fájlkezelőben",
+  "demo.tour.files.preview": "Az előnézet igazodik a fájltípushoz",
+
+  "demo.tour.sheet.intro": "Számolótábla képletekkel, hivatkozásokkal és visszavonással",
+  "demo.tour.sheet.edit": "Az áprilisi lakbér beírásakor újraszámolódnak az összegek",
+  "demo.tour.sheet.undo": "A Ctrl+Z visszaállítja a korábbi értéket",
+
+  "demo.tour.desktop.intro": "Kézzel kezelt rétegsorrend, árnyékok és vágás",
+  "demo.tour.desktop.drag": "Az ablak a címsoránál fogva mozgatható",
+  "demo.tour.desktop.raise": "A kattintás előrehozza az ablakot",
+
+  "demo.tour.glass.intro": "Üvegpanelek egy animált GIF és egy élő diagram fölött",
+  "demo.tour.glass.move": "A panel mozog, az alatta lévő tartalom átlátszik",
+
+  "demo.tour.inception.inside": "A teljes demó önmagán belül fut",
+  "demo.tour.inception.keys": "A billentyűk a belső demóhoz kerülnek, amely megnyit egy oldalt",
+  "demo.tour.inception.wall": "Témafal: ugyanaz az oldal élőben minden témában",
+
+  "demo.tour.morph.intro": "A témák fokozatosan mennek át egymásba",
+  "demo.tour.morph.blend": "Minden színszerep átmenete két paletta között",
+
+  "demo.tour.scene.plasma": "Képpontok félblokkokból: plazma",
+  "demo.tour.scene.fire": "Tűz a téma színeiben",
+  "demo.tour.scene.rain": "Hulló karakterek",
+  "demo.tour.scene.mandel": "Mandelbrot: a sorok háttérszálról érkeznek",
+  "demo.tour.scene.zoom": "A görgő a mutató körül nagyít",
+
+  "demo.tour.bigtype.intro": "Óriásbetűk három jelből, színátmenettel",
+  "demo.tour.bigtype.typed": "Gépelés közben a szöveg tömbbetűkké alakul",
+
+  "demo.tour.race.intro": "Két terminál, egy futam: a régi és az új vonal",
+  "demo.tour.race.baud": "Négyszeres sebesség: az új vonal ér be előbb",
+
+  "demo.tour.rewind.intro": "A demó önmagát rögzítette, képkockáról képkockára",
+  "demo.tour.rewind.back": "Húsz másodperc vissza: a körút visszafelé fut",
+
+  "demo.tour.cuts.intro": "Oldalváltás vágással: az új oldal becsúszik a régire",
+  "demo.tour.cuts.keys": "Számbillentyű választ vágást: ajtók, olvadás, kocka",
+
+  "demo.tour.demolish.intro": "Az oldal hulló cellákból építi fel magát",
+  "demo.tour.demolish.burst": "Robbanás: a cellák kirepülnek a gombból, majd esnek",
+  "demo.tour.demolish.quake": "Rengés: a sorok remegnek, de semmi sem törik el",
+
+  "demo.tour.xray.boxes": "Dobozok: minden elem körvonala, fajtája és mérete",
+  "demo.tour.xray.contrast": "Kontraszt: piros, borostyán, zöld a WCAG-arány szerint",
+  "demo.tour.xray.colours": "Színek: a képernyő protanópiás szemmel",
+  "demo.tour.xray.find": "Keresés: a begépelt szöveg minden találata kiemelve",
+
+  "demo.tour.gravity.land": "A regisztrációs űrlap a helyére hullik",
+  "demo.tour.gravity.drop": "Ejtés: minden elem leesik és pattog",
+  "demo.tour.gravity.type": "A leesett elembe is lehet gépelni",
+  "demo.tour.gravity.tidy": "Rendrakás: minden elem visszaugrik a helyére",
+
+  "demo.tour.walk.auto": "Önmagától sétáló 3D galéria",
+  "demo.tour.walk.enter": "Enter egy kép előtt: megnyílik az oldala",
+
+  "demo.tour.designer.build": "A könyvtár oldaltervezője felépít egy űrlapot",
+  "demo.tour.designer.add": "Elemfajta, Enter: az elem bekerül az űrlapba",
+  "demo.tour.designer.undo": "A Ctrl+Z visszavonja az utolsó elemet",
+
+  "demo.tour.slides.intro": "Előadás a console_ui-ról, a terminálból tartva",
+  "demo.tour.slides.cuts": "Minden diaváltás vágás; a C a következő fajtát hozza",
+  "demo.tour.slides.chart": "Élő diagram egy dián",
+  "demo.tour.slides.app": "Futó program egy dián: a csúszka húzza a sávot",
+
+  "demo.tour.tricks.intro": "Ami hiányzik a keretrendszerből, és ahogy a demó megoldja",
+  "demo.tour.tricks.tour": "Az utolsó bejegyzés ez a körút"
+}

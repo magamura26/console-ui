@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "name": "makefile",
+  "title": "Makefile",
+  "aliases": ["make", "mk"],
+  "extensions": [".mk", ".mak", ".make"],
+  "filenames": ["Makefile", "GNUmakefile", "makefile"],
+  "first_line": ["^#!.*\\bg?make\\b"],
+  "vars": {
+    "tw": "(?:[^\\s:=#$]|\\$\\([^)]*\\)|\\$\\{[^}]*\\}|\\$[^({\\s])",
+    "target": "{{tw}}+(?:\\s+{{tw}}+)*",
+    "fn": "subst|patsubst|strip|findstring|filter|filter-out|sort|word|wordlist|words|firstword|lastword|dir|notdir|suffix|basename|addsuffix|addprefix|join|wildcard|realpath|abspath|if|or|and|foreach|file|call|value|eval|origin|flavor|shell|error|warning|info|let|guile",
+    "name": "[A-Za-z_.][A-Za-z0-9_.%/@+-]*",
+    "mod": "(?:(?:export|override|private|unexport)\\s+)*",
+    "special": "\\.(?:PHONY|DEFAULT|PRECIOUS|INTERMEDIATE|SECONDARY|SECONDEXPANSION|DELETE_ON_ERROR|SILENT|IGNORE|SUFFIXES|ONESHELL|NOTPARALLEL|POSIX|LOW_RESOLUTION_TIME|EXPORT_ALL_VARIABLES|WAIT|DEFAULT_GOAL|RECIPEPREFIX|VARIABLES|FEATURES|INCLUDE_DIRS|SHELLFLAGS)"
+  },
+  "states": {
+    "root": [
+      {"match": "^(\\t)([@+-]*)", "groups": [null, "operator"], "push": "recipe"},
+      {"match": "^(\\s*)((?:(?:override|export|private)\\s+)*)(define)(\\s+)({{name}})", "groups": [null, "keyword", "keyword", null, "variable"], "push": "define"},
+      {"match": "^(\\s*)(else)(\\s+)(ifn?eq|ifn?def)\\b", "groups": [null, "keyword.control", null, "keyword.control"]},
+      {"match": "^(\\s*)(ifn?eq|ifn?def|else|endif)\\b", "groups": [null, "keyword.control"]},
+      {"match": "^(\\s*)({{mod}})({{name}}|\\$\\([^)]*\\)|\\$\\{[^}]*\\})(\\s*)((?::{1,3}|[+?!])?=)", "groups": [null, "keyword", "variable", null, "operator"]},
+      {"match": "^(\\s*)(-?include|sinclude|export|unexport|vpath|undefine|override|private)\\b", "groups": [null, "keyword"]},
+      {"match": "^({{special}})(\\s*)(::?)", "groups": ["builtin", null, "punctuation"]},
+      {"match": "^(\\s*)({{target}})(\\s*)(::?)", "groups": [null, "function", null, "punctuation"]},
+      {"match": "\\\\\\s*$", "token": "operator", "push": "rcont"},
+      {"include": "value"}
+    ],
+    "value": [
+      {"match": "#.*$", "token": "comment"},
+      {"include": "refs"},
+      {"match": "[;|]", "token": "punctuation"}
+    ],
+    "vline": [
+      {"match": "\\\\\\s*$", "token": "operator", "next": "rcont"},
+      {"match": "$", "token": null, "pop": true},
+      {"include": "value"}
+    ],
+    "rcont": [
+      {"match": "^", "token": null, "next": "vline"}
+    ],
+    "refs": [
+      {"match": "(\\$\\()({{fn}})(\\s)", "groups": ["variable", "builtin", null], "push": "fcall_p"},
+      {"match": "(\\$\\{)({{fn}})(\\s)", "groups": ["variable", "builtin", null], "push": "fcall_b"},
+      {"match": "\\$\\(", "token": "variable", "push": "var_p"},
+      {"match": "\\$\\{", "token": "variable", "push": "var_b"},
+      {"match": "\\$\\$", "token": "string.escape"},
+      {"match": "\\$[^\\s({]", "token": "variable"}
+    ],
+    "var_p": {"default": "variable", "eol_pop": true, "rules": [
+      {"match": "\\)", "token": "variable", "pop": true},
+      {"include": "refs"}
+    ]},
+    "var_b": {"default": "variable", "eol_pop": true, "rules": [
+      {"match": "\\}", "token": "variable", "pop": true},
+      {"include": "refs"}
+    ]},
+    "fcall_p": {"default": null, "eol_pop": true, "rules": [
+      {"match": "\\)", "token": "variable", "pop": true},
+      {"match": "\\(", "token": "punctuation", "push": "fcall_p"},
+      {"match": ",", "token": "punctuation"},
+      {"include": "refs"}
+    ]},
+    "fcall_b": {"default": null, "eol_pop": true, "rules": [
+      {"match": "\\}", "token": "variable", "pop": true},
+      {"match": "\\{", "token": "punctuation", "push": "fcall_b"},
+      {"match": ",", "token": "punctuation"},
+      {"include": "refs"}
+    ]},
+    "define": [
+      {"match": "^(\\s*)(endef)\\b", "groups": [null, "keyword"], "pop": true},
+      {"match": "^\\s*#.*$", "token": "comment"},
+      {"match": "(?::{1,3}|[+?!])?=", "token": "operator"},
+      {"include": "refs"}
+    ],
+    "recipe": [
+      {"match": "\\\\\\s*$", "token": "operator", "next": "recipe_c"},
+      {"match": "$", "token": null, "pop": true},
+      {"match": "#.*$", "token": "comment"},
+      {"match": "\"", "token": "string", "push": "rdq"},
+      {"match": "'", "token": "string", "push": "rsq"},
+      {"include": "refs"},
+      {"match": "\\b(?:if|then|else|elif|fi|for|while|until|do|done|case|esac|in)\\b", "token": "keyword.control"},
+      {"match": "&&|\\|\\||[|;&<>]", "token": "operator"}
+    ],
+    "recipe_c": [
+      {"match": "^", "token": null, "next": "recipe"}
+    ],
+    "rdq": {"default": "string", "rules": [
+      {"match": "\\\\\\s*$", "token": "string"},
+      {"match": "\\\\.", "token": "string.escape"},
+      {"match": "\"", "token": "string", "pop": true},
+      {"include": "refs"},
+      {"match": "$", "token": null, "pop": 2}
+    ]},
+    "rsq": {"default": "string", "rules": [
+      {"match": "\\\\\\s*$", "token": "string"},
+      {"match": "'", "token": "string", "pop": true},
+      {"match": "\\$\\$", "token": "string.escape"},
+      {"match": "$", "token": null, "pop": 2}
+    ]}
+  }
+}

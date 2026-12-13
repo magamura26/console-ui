@@ -1,0 +1,12 @@
+{
+  "demo.loading.title": "Ladeanzeige",
+  "demo.loading.blurb": "Abgedunkelte Ebene mit Spinner und Fortschritt",
+  "demo.loading.help": "LoadingOverlay und app.loading()\n\n  Tab / Enter      zu einem Knopf, drücken\n  Liste abdecken   Spinner und Fortschrittsbalken über der Liste; sie nimmt keine Tasten an\n  Seite abdecken   die ganze Seite; Esc bricht ab, sonst endet es nach 4 s\n\napp.loading(widget, text, progress, on_cancel) liefert ein Handle:\nupdate(text=, progress=) und close(), aus Arbeitsthreads erlaubt.\nDer Spinner läuft über einen Timer, nie über den Leerlauf-Takt.",
+  "demo.loading.idle": "Bereit",
+  "demo.loading.list": "Liste wird geladen",
+  "demo.loading.page": "Seite wird bearbeitet",
+  "demo.loading.done": "Fertig",
+  "demo.loading.cancelled": "Mit Esc abgebrochen",
+  "demo.loading.btn.list": "Liste abdecken",
+  "demo.loading.btn.page": "Seite abdecken"
+}

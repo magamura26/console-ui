@@ -1,0 +1,14 @@
+{
+  "demo.wizard.title": "Wizard",
+  "demo.wizard.blurb": "Wizard with validation, and a Stepper",
+  "demo.wizard.help": "Wizard and Stepper\n\n  Next / Back   Ctrl+PgDn / Ctrl+PgUp or Alt+N / Alt+B\n  Account       the name is required; Next is refused until it is filled\n  Back          keeps what you typed\n  Finish        prints the collected data\n  Stepper       the bottom bar; the 1 2 3 strip sets its current step\n\nThe Wizard keeps each step's widget, so Back shows what you typed.\nValidation is a function per step: it returns None or an error text.\nData is collected from named controls.\nThe Stepper is clickable for done steps.",
+  "demo.wizard.step.account": "Account",
+  "demo.wizard.step.plan": "Plan",
+  "demo.wizard.step.done": "Done",
+  "demo.wizard.plan.free": "Free",
+  "demo.wizard.plan.pro": "Pro",
+  "demo.wizard.error": "Enter a name first.",
+  "demo.wizard.summary": "Ready, {name}. Press Finish.",
+  "demo.wizard.result.none": "Nothing finished yet.",
+  "demo.wizard.result": "Finished: {name}, plan {plan}"
+}

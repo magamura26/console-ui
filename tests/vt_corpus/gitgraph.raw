@@ -1,0 +1,71 @@
+[31m*[m [33m0100007[m [33m([m[1;36mHEAD -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m Merge branch topic-0
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m0200011[m topic-0: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m040000f[m topic-0: tests
+[31m|[m[31m/[m
+[31m*[m [33m0101ef6[m Merge branch topic-1
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m021992a[m topic-1: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m053d50c[m topic-1: tests
+[31m|[m[31m/[m
+[31m*[m [33m0103de5[m Merge branch topic-2
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m0233243[m topic-2: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m067aa09[m topic-2: tests
+[31m|[m[31m/[m
+[31m*[m [33m0105cd4[m Merge branch topic-3
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m024cb5c[m topic-3: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m07b7f06[m topic-3: tests
+[31m|[m[31m/[m
+[31m*[m [33m0107bc3[m Merge branch topic-4
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m0266475[m topic-4: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m08f5403[m topic-4: tests
+[31m|[m[31m/[m
+[31m*[m [33m0109ab2[m Merge branch topic-5
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m027fd8e[m topic-5: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m0a32900[m topic-5: tests
+[31m|[m[31m/[m
+[31m*[m [33m010b9a1[m Merge branch topic-6
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m02996a7[m topic-6: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m0b6fdfd[m topic-6: tests
+[31m|[m[31m/[m
+[31m*[m [33m010d890[m Merge branch topic-7
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m02b2fc0[m topic-7: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m0cad2fa[m topic-7: tests
+[31m|[m[31m/[m
+[31m*[m [33m010f77f[m Merge branch topic-8
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m02cc8d9[m topic-8: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m0dea7f7[m topic-8: tests
+[31m|[m[31m/[m
+[31m*[m [33m011166e[m Merge branch topic-9
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m02e61f2[m topic-9: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m0f27cf4[m topic-9: tests
+[31m|[m[31m/[m
+[31m*[m [33m011355d[m Merge branch topic-10
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m02ffb0b[m topic-10: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m10651f1[m topic-10: tests
+[31m|[m[31m/[m
+[31m*[m [33m011544c[m Merge branch topic-11
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m0319424[m topic-11: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m11a26ee[m topic-11: tests
+[31m|[m[31m/[m
+[31m*[m [33m011733b[m Merge branch topic-12
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m0332d3d[m topic-12: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m12dfbeb[m topic-12: tests
+[31m|[m[31m/[m
+[31m*[m [33m011922a[m Merge branch topic-13
+[31m|[m[32m\[m
+[31m|[m [32m*[m [33m034c656[m topic-13: change the parser, with a subject line that is long enough to reach the margin and wrap
+[31m|[m [32m*[m [33m141d0e8[m topic-13: tests
+[31m|[m[31m/[m
+[31m*[m [33m0000001[m Initial commit

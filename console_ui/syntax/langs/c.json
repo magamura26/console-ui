@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "name": "c",
+  "title": "C",
+  "aliases": ["h"],
+  "extensions": [".c", ".h"],
+  "vars": {
+    "ident": "[A-Za-z_][A-Za-z0-9_]*",
+    "esc": "\\\\(?:[abefnrtv\\\\'\\\"?]|[0-7]{1,3}|x[0-9a-fA-F]+|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})",
+    "fmt": "%(?:[-+ #0]*[0-9*]*(?:\\.[0-9*]+)?(?:hh|h|ll|l|j|z|t|L)?[diouxXeEfFgGaAcspn]|%)",
+    "num": "0[xX][0-9a-fA-F]+(?:'[0-9a-fA-F]+)*(?:\\.[0-9a-fA-F]*)?(?:[pP][-+]?[0-9]+)?[uUlLfFzZ]*|0[bB][01]+(?:'[01]+)*[uUlLzZ]*|(?:[0-9]+(?:'[0-9]+)*(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][-+]?[0-9]+)?[uUlLfFzZ]*"
+  },
+  "keywords": {
+    "keyword": ["auto", "extern", "inline", "register", "restrict", "static", "volatile", "typedef", "sizeof",
+      "struct", "union", "enum", "_Alignas", "_Alignof", "_Atomic", "_Complex", "_Generic",
+      "_Imaginary", "_Noreturn", "_Static_assert", "_Thread_local", "alignas", "alignof",
+      "constexpr", "static_assert", "thread_local", "typeof", "typeof_unqual", "const",
+      "__attribute__", "__declspec", "__inline", "__inline__", "__restrict", "__volatile__", "asm",
+      "__asm__"],
+    "keyword.control": ["if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue",
+      "return", "goto"],
+    "type": ["void", "char", "short", "int", "long", "float", "double", "signed", "unsigned", "_Bool",
+      "bool", "size_t", "ssize_t", "ptrdiff_t", "intptr_t", "uintptr_t", "intmax_t", "uintmax_t",
+      "int8_t", "int16_t", "int32_t", "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t",
+      "wchar_t", "char16_t", "char32_t", "FILE", "va_list", "off_t", "time_t", "clock_t"],
+    "constant": ["true", "false", "NULL", "nullptr", "EOF", "stdin", "stdout", "stderr", "__FILE__",
+      "__LINE__", "__func__", "__DATE__", "__TIME__", "__VA_ARGS__", "errno"],
+    "builtin": ["printf", "fprintf", "sprintf", "snprintf", "scanf", "sscanf", "malloc", "calloc", "realloc",
+      "free", "memcpy", "memset", "memmove", "memcmp", "strlen", "strcmp", "strncmp", "strcpy",
+      "strncpy", "strcat", "strchr", "strstr", "fopen", "fclose", "fread", "fwrite", "fgets",
+      "fputs", "puts", "putchar", "getchar", "exit", "abort", "assert"]
+  },
+  "states": {
+    "root": [
+      {"match": "^(\\s*#\\s*(?:include|include_next|import)\\b)(\\s*)(<[^>]*>|\\\"[^\\\"]*\\\")?", "groups": ["meta", null, "string"], "push": "preproc"},
+      {"match": "^(\\s*#\\s*define)(\\s+)({{ident}})(?:\\()", "groups": ["meta", null, "function"], "push": "preproc"},
+      {"match": "^(\\s*#\\s*(?:define|undef))(\\s+)({{ident}})", "groups": ["meta", null, "constant"], "push": "preproc"},
+      {"match": "^\\s*#\\s*[A-Za-z_]*", "token": "meta", "push": "preproc"},
+      {"include": "code"}
+    ],
+    "preproc": {"eol_pop": true, "rules": [
+      {"match": "\\\\$", "token": "meta", "next": "pcont"},
+      {"include": "code"}
+    ]},
+    "pcont": [
+      {"match": "^", "token": null, "next": "preproc"}
+    ],
+    "code": [
+      {"match": "/\\*\\*/", "token": "comment"},
+      {"match": "///.*$", "token": "comment.doc"},
+      {"match": "//!.*$", "token": "comment.doc"},
+      {"match": "//.*$", "token": "comment"},
+      {"match": "/\\*[*!]", "token": "comment.doc", "push": "doccomment"},
+      {"match": "/\\*", "token": "comment", "push": "comment"},
+      {"match": "\"", "token": "string", "push": "string"},
+      {"match": "'", "token": "string", "push": "char"},
+      {"match": "{{num}}", "token": "number"},
+      {"match": "(struct|union|enum)(\\s+)({{ident}})", "groups": ["keyword", null, "class"]},
+      {"match": "(if|for|while|switch|return)(?:\\s*\\()", "groups": ["keyword.control"]},
+      {"match": "(sizeof|alignof|alignas|typeof|_Alignof|_Alignas|_Generic|_Static_assert|static_assert|defined|__attribute__|__declspec|asm|decltype|noexcept)(?:\\s*\\()", "groups": ["keyword"]},
+      {"match": "({{ident}})(?:\\s*\\()", "groups": ["function"]},
+      {"match": "[A-Z][A-Z0-9_]+\\b", "keywords": true, "token": "constant"},
+      {"match": "{{ident}}", "keywords": true},
+      {"match": "[-+*/%=<>!&|^~?:]+", "token": "operator"}
+    ],
+    "comment": {"default": "comment", "rules": [
+      {"match": "\\*/", "token": "comment", "pop": true}
+    ]},
+    "doccomment": {"default": "comment.doc", "rules": [
+      {"match": "\\*/", "token": "comment.doc", "pop": true},
+      {"match": "[@\\\\][A-Za-z]+", "token": "meta"}
+    ]},
+    "string": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "\"", "token": "string", "pop": true},
+      {"match": "{{esc}}", "token": "string.escape"},
+      {"match": "{{fmt}}", "token": "string.escape"},
+      {"match": "\\\\$", "token": "string.escape", "next": "strcont"},
+      {"match": "\\\\.", "token": "string.escape"}
+    ]},
+    "strcont": [
+      {"match": "^", "token": null, "next": "string"}
+    ],
+    "char": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "'", "token": "string", "pop": true},
+      {"match": "{{esc}}", "token": "string.escape"},
+      {"match": "\\\\.", "token": "string.escape"}
+    ]}
+  }
+}

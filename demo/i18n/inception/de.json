@@ -1,0 +1,19 @@
+{
+  "demo.inception.title": "Demo in der Demo",
+  "demo.inception.blurb": "Die Demo läuft in sich selbst, und eine Seite erscheint gleichzeitig in allen 21 Designs",
+  "demo.inception.lacks": "[hotkey::b]LAB[-] [text]Das Framework hat keine eingebetteten Apps.[-] Eine Ansicht zeichnet die Zellen einer zweiten App.",
+  "demo.inception.tab.inside": "Eingebettete Demo",
+  "demo.inception.tab.wall": "Designwand",
+  "demo.inception.out": "[hotkey]Tab[-] oder Klick wechselt in die untere Demo · [hotkey]Ctrl+G[-] zurück",
+  "demo.inception.in": "[::b]INNEN[-] alle Tasten gehen an die Demo unten · [::b]Ctrl+G[-] zurück · [::b]F2[-] äußere Startseite",
+  "demo.inception.status.view": "Ctrl+G: zurück",
+  "demo.inception.status.wall": "Enter: Design übernehmen",
+  "demo.inception.page": "Seite",
+  "demo.inception.page.home": "Startseite",
+  "demo.inception.keys": "[hotkey]←↑↓→[-] Design wählen · [hotkey]Enter[-] übernehmen",
+  "demo.inception.subject": "Angezeigt: {page}",
+  "demo.inception.use": "Enter oder Doppelklick: Design übernehmen",
+  "demo.inception.light": "hell",
+  "demo.inception.dark": "dunkel",
+  "demo.inception.help": "Demo in der Demo\n\nconsoleUI zeichnet eine App in einem Terminal. Auf dieser Seite erstellt ein Widget eine zweite App, lässt sie in einen eigenen Puffer zeichnen und kopiert die Zellen mit den Farben des inneren Designs heraus.\n\nDie eingebettete Demo\n  Die ganze Demo läuft in einer Ansicht auf dieser Seite. Tab oder Klick wechselt hinein. Danach gehen auch Tab, Esc und F10 an die innere Demo. Die Maus funktioniert dort ebenfalls.\n    Ctrl+G     zurück nach außen (über der Ansicht steht, wer die Tasten erhält)\n    F2         führt immer zur Startseite der äußeren Demo\n    Ctrl+Q     beendet die Demo jederzeit\n  Die innere Demo kann diese Seite erneut öffnen, bis zu drei Ebenen tief.\n\nDesignwand\n  Eine Demoseite in jedem mitgelieferten Design. Eine innere App wechselt für jede Kachel das Design, nimmt ein Bild auf und verkleinert es. Alle Kacheln werden der Reihe nach aktualisiert, die markierte bei jedem Schritt.\n    Pfeile, Home, End  Markierung verschieben\n    Enter, Space       Design für die Demo übernehmen (auch per erneutem Klick)\n    Seite              einstellen, welche Seite die Wand zeigt\n  Ein Punkt markiert das aktive Design."
+}

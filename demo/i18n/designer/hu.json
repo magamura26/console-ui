@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "language": "Magyar",
+    "code": "hu",
+    "locale": "hu-HU",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": " "
+  },
+  "demo.designer.title": "Oldaltervező",
+  "demo.designer.blurb": "Oldal összeállítása elemekből, kód nélkül",
+  "demo.designer.hint.in": "Enter hozzáad  Del töröl  Ctrl+Z visszavon  Ctrl+G kilép",
+  "demo.designer.hint.out": "[hotkey]Tab[-] vagy kattintás: vissza a tervezőbe  [hotkey]F10[-] menü",
+  "demo.designer.reset": " Újrakezdés ",
+  "demo.designer.status.view": "minden billentyű a tervezőé; Ctrl+G kilép",
+  "demo.designer.status.reset": "Enter: visszaáll a regisztrációs űrlap",
+  "demo.designer.nofiles": "Ebben a futásban nincs fájlkezelés: a Mentés és a Megnyitás ki van kapcsolva",
+  "demo.designer.form.title": "Fiók létrehozása",
+  "demo.designer.form.name": "Név",
+  "demo.designer.form.email": "E-mail",
+  "demo.designer.form.news": "Kérem a hírlevelet",
+  "demo.designer.form.signup": "&Feliratkozom",
+  "demo.designer.help": "Oldaltervező: a könyvtár saját szerkesztője a demóban\n\nA console_ui.designer egy teljes alkalmazás egy oldaldokumentum fölött. Itt egyetlen nézetben fut, egy kis regisztrációs űrlappal, amely az oldal első megnyitásakor magától felépül. Válassz egy elemfajtát, nyomj Entert, és az űrlap megváltozik az előnézetben.\n\nAmíg a nézeté a fókusz, minden billentyű a tervezőé. Kilépni a Ctrl+G-vel vagy az Újrakezdés gombra kattintva lehet. A Ctrl+Q továbbra is kilép a demóból, az F2 a Kezdőlapra visz.\n\n  Tab          tovább: oldalfa, elemfajták, előnézet, tulajdonságok\n  Enter        egy elemfajtán: az elem hozzáadása a kijelölésnél\n  Del          a kijelölt elem törlése\n  Alt+↑ ↓      mozgatás a szomszédok között; Alt+← → ki a tárolóból, be a tárolóba\n  F5 F6 F7     másolás, kivágás, beillesztés\n  Ctrl+Z       visszavonás; Ctrl+Y újra\n  F10          a tervező saját menüsora\n  F1           ez a súgó\n\nAz Újrakezdés visszahozza az űrlapot. A tervező magától nem nyit meg fájlt: a demóban a Ctrl+S és a Ctrl+O csak élő futásban működik, a tervező saját ablakain át, és az oldal elhagyásakor semmi sem mentődik."
+}

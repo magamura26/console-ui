@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone='yes'?>
+<?xml-stylesheet type="text/xsl" href="style.xsl"?>
+<!DOCTYPE catalog SYSTEM "catalog.dtd" [
+  <!ELEMENT catalog (book+)>
+  <!ATTLIST book id ID #REQUIRED>
+  <!ENTITY copy "(c) 2026">
+  <!-- comment inside the subset -->
+  %common;
+]>
+<!-- a comment
+     over two lines -->
+<catalog xmlns="urn:example:catalog" xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'>
+  <book id="bk101" lang="en">
+    <author>Gambardella, Matthew</author>
+    <title>XML Developer&apos;s Guide &amp; More &#169; &#x263A;</title>
+    <price currency="USD">44.95</price>
+    <description>
+      An in-depth look at creating applications with XML.
+    </description>
+    <script><![CDATA[
+      if (a < b && c > d) { alert("raw text"); }
+    ]]></script>
+    <empty/>
+    <ns:item ns:key="multi
+      line" flag=raw />
+  </book>
+  <svg:path d="M0 0L10 10" xlink:href="#a"/>
+</catalog>

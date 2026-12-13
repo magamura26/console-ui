@@ -1,0 +1,23 @@
+{
+  "demo.sheet.title": "Tabellenkalkulation",
+  "demo.sheet.blurb": "Direkt bearbeitbare Zellen, Formeln, Neuberechnung und ein Live-Diagramm",
+  "demo.sheet.name": "Haushaltsbudget",
+  "demo.sheet.cell": "Aktuelle Zelle",
+  "demo.sheet.chart": "{head} pro Posten (Spalte {col})",
+  "demo.sheet.chart.none": "Spalte {col} enthält keine Zahlen fürs Diagramm",
+  "demo.sheet.trend": "{label}, Januar bis April",
+  "demo.sheet.trend.none": "Zeile {row} enthält keine Monatswerte fürs Diagramm",
+  "demo.sheet.info.cell": "Zelle",
+  "demo.sheet.info.value": "Wert",
+  "demo.sheet.info.uses": "Verwendet",
+  "demo.sheet.info.users": "Verwendet von",
+  "demo.sheet.kind.formula": "Formel",
+  "demo.sheet.kind.number": "Zahl",
+  "demo.sheet.kind.text": "Text",
+  "demo.sheet.kind.empty": "leer",
+  "demo.sheet.edit.title": "Zelle {ref}",
+  "demo.sheet.edit.prompt": "Wert oder =Formel",
+  "demo.sheet.hint.table": "Enter bearbeiten · Tippen überschreibt",
+  "demo.sheet.keys": "[hotkey]←↑↓→ Tab[-] bewegen  [hotkey]Enter[-] bearbeiten  [hotkey]type[-] überschreiben  [hotkey]Del[-] leeren  [hotkey]Ctrl+Z Ctrl+Y[-] rückgängig, wiederholen  [hotkey]Esc[-] abbrechen",
+  "demo.sheet.help": "Tabellenkalkulation: ein bearbeitbares Haushaltsbudget\n\n  ← ↑ ↓ →  Tab   markierte Zelle verschieben (auch per Klick auswählen)\n  Enter  F4      Zelle direkt bearbeiten\n  Tippen         Zellinhalt durch den eingegebenen Text ersetzen\n  Delete         Zelle leeren\n  Ctrl+Z Ctrl+Y  rückgängig / wiederholen\n\nBeim Bearbeiten übernimmt Enter den Text und geht nach unten, Tab übernimmt und geht nach rechts, Esc behält den alten Wert.\n\nEine Formel beginnt mit =. Sie kann Zahlen, Zellen (B4), + - * /, Klammern sowie SUM, AVG, MIN, MAX und COUNT über Bereiche wie B2:E2 nutzen. Ändert sich eine Zahl, werden abhängige Zellen neu berechnet. Ein Kreisbezug zeigt #CYCLE, eine ungültige Formel #ERR, eine Division durch null #DIV/0.\n\nDas Balkendiagramm folgt der Spalte der markierten Zelle. Das Liniendiagramm zeigt den Monatsverlauf der Zeile."
+}

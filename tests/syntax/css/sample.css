@@ -1,0 +1,45 @@
+@charset "UTF-8";
+@import url("reset.css") screen and (min-width: 40em);
+@import url(fonts.css);
+/* sample.css: exercises every state of the CSS definition
+   (a comment over two lines) */
+:root {
+  --main-color: #1A2b3C;
+  --gap: calc(1rem + 2px);
+}
+
+html, body { margin: 0; padding: 0 }
+a:hover, a::after, li:nth-child(2n+1) > .item.active ~ #main-id {
+  color: var(--main-color);
+  background: url(img/bg.png) no-repeat, url("img/b g.png");
+  margin: -1.5em auto 0 .25rem;
+  width: calc(100% - 2 * var(--gap));
+  font: italic bold 12px/30px Georgia, "Times New Roman", serif;
+  transition: all 0.3s ease-in-out;
+  border: 1px solid #fff !important;
+  content: "quote \" and \a newline";
+  background-color: RGBA(0, 0, 0, 50%);
+  font-family: 'Open Sans';
+  line-height: 1e2;
+  display: none;
+  /* comment between declarations */
+  -webkit-transform: rotate(45deg)
+}
+input[type="text"], a[href^='http'], [data-x] { outline: none }
+*, *::before { box-sizing: border-box; }
+@media screen and (max-width: 600px), print and (orientation: landscape) {
+  .nav > li { float: none; }
+  @supports (display: grid) {
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+  }
+}
+@font-face {
+  font-family: "Mono";
+  src: url(mono.woff2) format("woff2");
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  50.5% { opacity: .5; }
+  to { transform: rotate(360deg); }
+}
+@page :first { margin: 1in; }

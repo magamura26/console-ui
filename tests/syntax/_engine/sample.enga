@@ -1,0 +1,28 @@
+# engine test A: every feature
+let x = 42 + 3.14;
+fn greet(name) {
+  if name { print("hi \"there\"\n") } else { return nil }
+}
+let s = """first line
+still \t string
+end""" ;
+let bad = "unterminated
+let h = <<EOF
+heredoc body ${x + 1} more
+  EOF is not the end
+EOF
+<box width="10" title="a">
+<img src="x.png"/>
+%done %
+@engb SELECT a, B as c from T where x = 'it''s' -- tail
+@end
+@engb
+.set mode 'fast'
+select /* multi
+line */ 1 [[ fn inner() { true } ]] , X'ff'
+'multi
+line string'
+@end
+@embed(engb)select null@end
+@embed(nosuch) anything { here @end after
+@engb select [[ "open string @end let y = 1

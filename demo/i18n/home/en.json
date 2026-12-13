@@ -1,0 +1,16 @@
+{
+  "demo.home.title": "Home",
+  "demo.home.hero": "conUI",
+  "demo.home.subtitle": "Text UI for Python · version {version}",
+  "demo.home.detail": "{pages} pages · {themes} themes · no dependencies",
+  "demo.home.search": "Search",
+  "demo.home.search.hint": "type a title, a word or a tag",
+  "demo.home.count.all": "{n} pages",
+  "demo.home.count.some": "{n} of {total} match",
+  "demo.home.empty": "coming soon",
+  "demo.home.nomatch": "no match",
+  "demo.home.preview.none": "Highlight a page to see it live here",
+  "demo.home.hint": "Enter: open",
+  "demo.home.keys": "[hotkey]↑↓←→[-] move  [hotkey]Enter[-] open  [hotkey]A-Z[-] search  [hotkey]Alt+←→[-] pages  [hotkey]Ctrl+P[-] all pages  [hotkey]F1[-] help",
+  "demo.home.help": "conUI demo: the main menu\n\nThe three lists hold every page of the demo.\n\n  ↑ ↓            move the highlight\n  ← →            change list\n  Enter          open the highlighted page (a double click does too)\n  type           search titles, descriptions and tags\n  Esc            clear the search\n\nThe picture at the top right is the highlighted page, running.\n\nFrom any page:\n\n  Esc            back\n  F2             this menu\n  Ctrl+P         go to any page by name\n  Alt+← Alt+→    previous / next page\n  Alt+1 .. 9     a page of the current section (not in the Windows console)\n  F10            the menu bar: every page, the tour, themes, About\n  F1             what the focused control is for; F1 again: help for\n                 the page that is up (also Help in the last menu)\n  Ctrl+Q         quit\n\nThe tour (menu Tour, or --tour on the command line) walks through every\npage by itself:\n\n  Space          pause and go on\n  + -            faster, slower\n  any other key  stop the tour where it is\n\nTour, Record writes the tour to a file a terminal player can replay.\n\nThe screensaver starts after a minute without a key or a mouse event. Any\nkey or click brings the demo back as it was; that key does nothing else.\nIt stays away while the tour plays or a dialog is open (--no-saver on the\ncommand line: never)."
+}

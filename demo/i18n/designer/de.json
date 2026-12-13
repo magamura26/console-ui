@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "language": "Deutsch",
+    "code": "de",
+    "locale": "de-DE",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": "."
+  },
+  "demo.designer.title": "Seitendesigner",
+  "demo.designer.blurb": "Eine Seite aus Widgets bauen, ohne Code",
+  "demo.designer.hint.in": "Enter einfügen  Del löschen  Ctrl+Z zurück  Ctrl+G raus",
+  "demo.designer.hint.out": "[hotkey]Tab[-] oder Klick: zurück in den Designer  [hotkey]F10[-] Menü",
+  "demo.designer.reset": " Neu beginnen ",
+  "demo.designer.status.view": "jede Taste gehört dem Designer; Ctrl+G verlässt ihn",
+  "demo.designer.status.reset": "Enter: das Anmeldeformular zurückholen",
+  "demo.designer.nofiles": "Ohne Dateien in diesem Lauf: Speichern und Öffnen sind aus",
+  "demo.designer.form.title": "Konto anlegen",
+  "demo.designer.form.name": "Name",
+  "demo.designer.form.email": "E-Mail",
+  "demo.designer.form.news": "Newsletter abonnieren",
+  "demo.designer.form.signup": "&Anmelden",
+  "demo.designer.help": "Seitendesigner: der Editor der Bibliothek selbst, in der Demo\n\nconsole_ui.designer ist eine vollständige Anwendung über einem Seitendokument. Hier läuft sie in einer Ansicht über einem kleinen Anmeldeformular, das sich beim ersten Öffnen der Seite von selbst aufbaut. Wähle eine Widget-Art, drücke Enter, und das Formular ändert sich in der Vorschau.\n\nSolange die Ansicht den Fokus hat, gehört jede Taste dem Designer. Heraus kommst du mit Ctrl+G oder mit einem Klick auf Neu beginnen. Ctrl+Q beendet die Demo weiterhin, F2 führt zur Startseite.\n\n  Tab          weiter: Seitenbaum, Widget-Arten, Vorschau, Eigenschaften\n  Enter        auf einer Art: das Widget an der Auswahl einfügen\n  Del          das gewählte Widget löschen\n  Alt+↑ ↓      unter den Nachbarn verschieben; Alt+← → aus dem Container heraus, hinein\n  F5 F6 F7     kopieren, ausschneiden, einfügen\n  Ctrl+Z       rückgängig; Ctrl+Y wiederholen\n  F10          die eigene Menüleiste des Designers\n  F1           diese Hilfe\n\nNeu beginnen holt das Formular zurück. Der Designer öffnet von sich aus keine Datei: In dieser Demo wirken Ctrl+S und Ctrl+O nur im Livebetrieb, über die eigenen Dialoge des Designers, und beim Verlassen der Seite wird nichts gespeichert."
+}

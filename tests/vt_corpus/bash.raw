@@ -1,0 +1,19 @@
+[?2004h[32mcorpus[0m:~$ echo hello world
+[?2004lhello world
+[?2004h[32mcorpus[0m:~$ printf "\033[1;31mred\033[0m and \033[4mline\033[0m\n"
+[?2004l[1;31mred[0m and [4mline[0m
+[?2004h[32mcorpus[0m:~$ ls --color=always /etc | head -4
+[?2004lDIR_COLORS
+DIR_COLORS.lightbgcolor
+GREP_COLORS
+[0m[01;34mX11[0m
+[?2004h[32mcorpus[0m:~$ for i in 1 2 3; do echo "row $i"; done
+[?2004lrow 1
+row 2
+row 3
+[?2004h[32mcorpus[0m:~$ echo a-long-command-line-that-is-edited[6@true; [C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[K[K[K[K[K[K ok
+[?2004la-long-command-line-that-is- ok
+[?2004h[32mcorpus[0m:~$ cd /tmp && pwd
+[?2004l/tmp
+[?2004h[32mcorpus[0m:/tmp$ exit
+[?2004lexit

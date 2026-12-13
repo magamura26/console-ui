@@ -1,0 +1,12 @@
+Line 1 of a plain text fixture.
+Line 2 of a plain text fixture.
+Line 3 of a plain text fixture.
+Line 4 of a plain text fixture.
+Line 5 of a plain text fixture.
+Line 6 of a plain text fixture.
+Line 7 of a plain text fixture.
+Line 8 of a plain text fixture.
+Line 9 of a plain text fixture.
+Line 10 of a plain text fixture.
+Line 11 of a plain text fixture.
+Line 12 of a plain text fixture.

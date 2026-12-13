@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "name": "python",
+  "title": "Python",
+  "aliases": ["py", "python3", "py3"],
+  "extensions": [".py", ".pyw", ".pyi"],
+  "filenames": ["SConstruct", "SConscript"],
+  "first_line": ["^#!.*\\bpython[0-9.]*\\b"],
+  "vars": {
+    "ident": "[A-Za-z_][A-Za-z0-9_]*"
+  },
+  "keywords": {
+    "keyword": [
+      "as", "async", "await", "class", "def", "del", "global", "import", "from", "in", "is",
+      "lambda", "nonlocal", "not", "and", "or", "pass", "with", "yield"
+    ],
+    "keyword.control": [
+      "assert", "break", "continue", "elif", "else", "except", "finally", "for", "if", "raise",
+      "return", "try", "while"
+    ],
+    "constant": ["True", "False", "None", "Ellipsis", "NotImplemented", "__debug__"],
+    "builtin": [
+      "abs", "aiter", "all", "anext", "any", "ascii", "bin", "breakpoint", "callable", "chr",
+      "classmethod", "compile", "delattr", "dir", "divmod", "enumerate", "eval", "exec", "filter",
+      "format", "getattr", "globals", "hasattr", "hash", "help", "hex", "id", "input",
+      "isinstance", "issubclass", "iter", "len", "locals", "map", "max", "min", "next", "oct",
+      "open", "ord", "pow", "print", "property", "repr", "reversed", "round", "setattr", "sorted",
+      "staticmethod", "sum", "super", "vars", "zip", "__import__"
+    ],
+    "type": [
+      "int", "str", "float", "complex", "bool", "list", "dict", "set", "frozenset", "tuple",
+      "bytes", "bytearray", "memoryview", "object", "type", "range", "slice", "BaseException",
+      "Exception", "ArithmeticError", "AssertionError", "AttributeError", "EOFError",
+      "ImportError", "ModuleNotFoundError", "IndexError", "KeyError", "KeyboardInterrupt",
+      "LookupError", "MemoryError", "NameError", "NotImplementedError", "OSError", "IOError",
+      "OverflowError", "RuntimeError", "StopIteration", "SyntaxError", "SystemExit", "TypeError",
+      "ValueError", "ZeroDivisionError", "FileNotFoundError", "PermissionError", "TimeoutError",
+      "UnicodeDecodeError", "UnicodeEncodeError", "Warning", "DeprecationWarning"
+    ],
+    "variable": ["self", "cls"]
+  },
+  "states": {
+    "root": [
+      {"match": "^\\s+", "token": null},
+      {"match": "#.*$", "token": "comment"},
+      {"match": "^(\\s*)(@[A-Za-z_][A-Za-z0-9_.]*)", "groups": [null, "meta"]},
+      {"match": "^(\\s*)((?i:r)?(\\\"\\\"\\\"|'''))", "groups": [null, "comment.doc", "comment.doc"], "push": "doc", "param": {"group": 3}},
+      {"match": "(def)(\\s+)({{ident}})", "groups": ["keyword", null, "function"]},
+      {"match": "(class)(\\s+)({{ident}})", "groups": ["keyword", null, "class"]},
+      {"match": "[()\\[\\]{}:]", "token": "punctuation"},
+      {"include": "atoms"}
+    ],
+    "atoms": [
+      {"match": "(\\.)({{ident}})", "groups": ["punctuation", null]},
+      {"match": "__[A-Za-z][A-Za-z0-9_]*__", "token": "builtin"},
+      {"match": "[A-Za-z_][A-Za-z0-9_]{2,}", "keywords": true},
+      {"match": "[-+*/%@&|^~<>=!]+", "token": "operator"},
+      {"match": "0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|[0-9][0-9_]*\\.[0-9_]*(?:[eE][-+]?[0-9]+)?[jJ]?|\\.[0-9][0-9_]*(?:[eE][-+]?[0-9]+)?[jJ]?|[0-9][0-9_]*[eE][-+]?[0-9]+[jJ]?|[0-9][0-9_]*[jJ]?", "token": "number"},
+      {"match": "[,;.]", "token": "punctuation"},
+      {"match": "(?:[rR][fF]|[fF][rR])(\\\"\\\"\\\"|''')", "token": "string", "push": "str3_rf", "param": {"group": 1}},
+      {"match": "(?:[rR][fF]|[fF][rR])(\\\"|')", "token": "string", "push": "str1_rf", "param": {"group": 1}},
+      {"match": "(?:[rR]|[bB][rR]|[rR][bB])(\\\"\\\"\\\"|''')", "token": "string", "push": "str3_r", "param": {"group": 1}},
+      {"match": "(?:[rR]|[bB][rR]|[rR][bB])(\\\"|')", "token": "string", "push": "str1_r", "param": {"group": 1}},
+      {"match": "[fF](\\\"\\\"\\\"|''')", "token": "string", "push": "str3_f", "param": {"group": 1}},
+      {"match": "[fF](\\\"|')", "token": "string", "push": "str1_f", "param": {"group": 1}},
+      {"match": "[bBuU]?(\\\"\\\"\\\"|''')", "token": "string", "push": "str3", "param": {"group": 1}},
+      {"match": "[bBuU]?(\\\"|')", "token": "string", "push": "str1", "param": {"group": 1}},
+      {"match": "{{ident}}", "keywords": true}
+    ],
+    "doc": {"default": "comment.doc", "rules": [
+      {"match": "{{param}}", "token": "comment.doc", "pop": true},
+      {"match": "\\\\.", "token": null}
+    ]},
+    "str3": {"default": "string", "rules": [
+      {"match": "{{param}}", "token": "string", "pop": true},
+      {"include": "esc"}
+    ]},
+    "str3_r": {"default": "string", "rules": [
+      {"match": "{{param}}", "token": "string", "pop": true},
+      {"match": "\\\\.", "token": null}
+    ]},
+    "str3_f": {"default": "string", "rules": [
+      {"match": "{{param}}", "token": "string", "pop": true},
+      {"include": "esc"},
+      {"include": "fopen"}
+    ]},
+    "str3_rf": {"default": "string", "rules": [
+      {"match": "{{param}}", "token": "string", "pop": true},
+      {"match": "\\\\.", "token": null},
+      {"include": "fopen"}
+    ]},
+    "str1": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "{{param}}", "token": "string", "pop": true},
+      {"include": "esc"}
+    ]},
+    "str1_r": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "{{param}}", "token": "string", "pop": true},
+      {"match": "\\\\.", "token": null}
+    ]},
+    "str1_f": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "{{param}}", "token": "string", "pop": true},
+      {"include": "esc"},
+      {"include": "fopen"}
+    ]},
+    "str1_rf": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "{{param}}", "token": "string", "pop": true},
+      {"match": "\\\\.", "token": null},
+      {"include": "fopen"}
+    ]},
+    "esc": [
+      {"match": "\\\\(?:x[0-9a-fA-F]{2}|[0-7]{1,3}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|N\\{[^}]*\\}|.)", "token": "string.escape"}
+    ],
+    "fopen": [
+      {"match": "\\{\\{|\\}\\}", "token": "string.escape"},
+      {"match": "\\{", "token": "punctuation", "push": "fexpr"}
+    ],
+    "fexpr": {"eol_pop": true, "rules": [
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"match": "!=", "token": "operator"},
+      {"match": ":", "token": "punctuation", "next": "fspec"},
+      {"match": "[(\\[{]", "token": "punctuation", "push": "fnest"},
+      {"include": "atoms"}
+    ]},
+    "fnest": {"eol_pop": true, "rules": [
+      {"match": "[)\\]}]", "token": "punctuation", "pop": true},
+      {"match": "[(\\[{]", "token": "punctuation", "push": "fnest"},
+      {"match": ":", "token": "punctuation"},
+      {"include": "atoms"}
+    ]},
+    "fspec": {"default": "string.escape", "eol_pop": true, "rules": [
+      {"match": "\\{", "token": "punctuation", "push": "fexpr"},
+      {"match": "\\}", "token": "punctuation", "pop": true}
+    ]}
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "demo.wizard.title": "Assistent",
+  "demo.wizard.blurb": "Assistent mit Prüfung und Stepper",
+  "demo.wizard.help": "Assistent und Stepper\n\n  Weiter / Zurück   Strg+BildAb / Strg+BildAuf oder Alt+N / Alt+B\n  Konto             der Name ist Pflicht; Weiter wird abgelehnt, bis er ausgefüllt ist\n  Zurück            behält die Eingaben\n  Fertig            zeigt die gesammelten Daten\n  Stepper           die untere Leiste; der Streifen 1 2 3 setzt den aktuellen Schritt\n\nDer Assistent behält das Widget jedes Schritts; Zurück zeigt die Eingaben.\nDie Prüfung ist eine Funktion je Schritt: None oder ein Fehlertext.\nDaten kommen aus benannten Steuerelementen.\nIm Stepper sind erledigte Schritte anklickbar.",
+  "demo.wizard.step.account": "Konto",
+  "demo.wizard.step.plan": "Tarif",
+  "demo.wizard.step.done": "Fertig",
+  "demo.wizard.plan.free": "Kostenlos",
+  "demo.wizard.plan.pro": "Pro",
+  "demo.wizard.error": "Bitte zuerst einen Namen eingeben.",
+  "demo.wizard.summary": "Bereit, {name}. Drücke Fertig.",
+  "demo.wizard.result.none": "Noch nichts abgeschlossen.",
+  "demo.wizard.result": "Abgeschlossen: {name}, Tarif {plan}"
+}

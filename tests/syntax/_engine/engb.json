@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "name": "engb",
+  "title": "Engine test language B (case-insensitive)",
+  "extensions": [".engb"],
+  "case_insensitive": true,
+  "vars": {"word": "[A-Za-z_][A-Za-z0-9_]*"},
+  "keywords": {
+    "keyword": ["select", "from", "where", "and", "or", "as"],
+    "type": ["int", "text"],
+    "constant": ["null"]
+  },
+  "states": {
+    "root": [
+      {"match": "--.*$", "token": "comment"},
+      {"match": "/\\*", "token": "comment", "push": "mcomment"},
+      {"match": "^\\s*\\.{{word}}", "token": "meta", "push": "directive"},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "\\[\\[", "token": "punctuation",
+       "embed": {"language": "enga", "end": "\\]\\]", "end_token": "punctuation"}},
+      {"match": "(?i:x'[0-9a-f]*')", "token": "number"},
+      {"match": "{{word}}", "keywords": true},
+      {"match": "[0-9]+", "token": "number"},
+      {"match": "[=<>*,;().]", "token": "operator"}
+    ],
+    "mcomment": {"default": "comment", "rules": [
+      {"match": "\\*/", "token": "comment", "pop": true}
+    ]},
+    "directive": {"default": "meta", "eol_pop": true, "rules": [
+      {"match": "'[^']*'", "token": "string"}
+    ]},
+    "sq": {"default": "string", "rules": [
+      {"match": "''", "token": "string.escape"},
+      {"match": "'", "token": "string", "pop": true}
+    ]}
+  }
+}

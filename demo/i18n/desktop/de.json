@@ -1,0 +1,19 @@
+{
+  "demo.desktop.title": "Schwebende Fenster",
+  "demo.desktop.blurb": "Überlappende, verschiebbare Fenster mit Live-Inhalten und frei einstellbarer Größe",
+  "demo.desktop.lacks": "[hotkey::b]LAB[-] [text]Das Framework hat keine Fensterklasse.[-] Ein Container verwaltet Stapelreihenfolge, Schatten und Zuschnitt.",
+  "demo.desktop.hint": "Titelleiste ziehen · ◢ ziehen · F1 Hilfe",
+  "demo.desktop.status": "F6: Nächstes Fenster",
+  "demo.desktop.win.chart": "Durchsatz",
+  "demo.desktop.win.table": "Prozesse",
+  "demo.desktop.win.plasma": "Plasma",
+  "demo.desktop.win.clock": "Uhr",
+  "demo.desktop.win.picture": "Bild",
+  "demo.desktop.series.in": "ein",
+  "demo.desktop.series.out": "aus",
+  "demo.desktop.col.pid": "PID",
+  "demo.desktop.col.name": "NAME",
+  "demo.desktop.col.cpu": "CPU %",
+  "demo.desktop.col.mem": "RAM",
+  "demo.desktop.help": "Schwebende Fenster\n\nDie Widgets von consoleUI liegen nebeneinander. Ein Container ahmt deshalb einen Fenstermanager nach. Er hält die Fenster in einer Liste, zeichnet sie von hinten nach vorn (Schatten, Rahmen, Titelleiste, dann den auf den Innenbereich zugeschnittenen Inhalt) und leitet Mausereignisse an das oberste Fenster unter dem Zeiger weiter.\n\nMaus\n  Titelleiste ziehen   Fenster verschieben\n  Ecke ◢ ziehen       Größe ändern\n  □ im Titel           maximieren / wiederherstellen\n  × im Titel           ausblenden\n  Klick ins Fenster    nach vorn holen und den Klick weiterleiten\n  untere Leiste        anzeigen, nach vorn holen oder ausblenden\n\nTasten\n  F6 / Shift+F6        nächstes / vorheriges Fenster\n  1 .. 5               Fenster anzeigen, nach vorn holen oder ausblenden\n  Ctrl+Pfeiltasten     oberstes Fenster verschieben\n  Shift+Pfeiltasten    Größe ändern\n  F9                   maximieren / wiederherstellen\n  F8                   ausblenden\n  andere Tasten        gehen an den Fensterinhalt. Die Tabelle verwendet die Pfeiltasten, andernorts verschieben sie das Fenster.\n\nJedes Fenster enthält ein Live-Widget: Liniendiagramm, laufend sortierte Tabelle, Shader, Uhr in Blockschrift oder animiertes GIF."
+}

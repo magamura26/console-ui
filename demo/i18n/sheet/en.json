@@ -1,0 +1,23 @@
+{
+  "demo.sheet.title": "Spreadsheet",
+  "demo.sheet.blurb": "Cells edited in place, formulas, recalculation and a live chart",
+  "demo.sheet.name": "Household budget",
+  "demo.sheet.cell": "This cell",
+  "demo.sheet.chart": "{head} by item (column {col})",
+  "demo.sheet.chart.none": "Column {col} has no numbers to chart",
+  "demo.sheet.trend": "{label}, Jan to Apr",
+  "demo.sheet.trend.none": "Row {row} has no months to plot",
+  "demo.sheet.info.cell": "Cell",
+  "demo.sheet.info.value": "Value",
+  "demo.sheet.info.uses": "Uses",
+  "demo.sheet.info.users": "Used by",
+  "demo.sheet.kind.formula": "formula",
+  "demo.sheet.kind.number": "number",
+  "demo.sheet.kind.text": "text",
+  "demo.sheet.kind.empty": "empty",
+  "demo.sheet.edit.title": "Cell {ref}",
+  "demo.sheet.edit.prompt": "Value or =formula",
+  "demo.sheet.hint.table": "Enter edit · type to replace",
+  "demo.sheet.keys": "[hotkey]←↑↓→ Tab[-] move  [hotkey]Enter[-] edit  [hotkey]type[-] replace  [hotkey]Del[-] clear  [hotkey]Ctrl+Z Ctrl+Y[-] undo, redo  [hotkey]Esc[-] cancel an edit",
+  "demo.sheet.help": "Spreadsheet: a household budget you can change\n\n  ← ↑ ↓ →  Tab   move the marked cell (a click picks one)\n  Enter  F4      edit the cell in place\n  type           replace the cell with what you type\n  Delete         clear the cell\n  Ctrl+Z Ctrl+Y  undo / redo\n\nWhile editing: Enter keeps the text and moves down, Tab keeps it and moves right, Esc leaves the cell as it was.\n\nA formula starts with = and may use numbers, cells (B4), + - * / and parentheses, and the functions SUM, AVG, MIN, MAX and COUNT over ranges such as B2:E2. Change a number and everything that depends on it is computed again. A cell that depends on itself shows #CYCLE, a formula that cannot be read #ERR, a division by zero #DIV/0.\n\nThe bar chart follows the column of the marked cell, the line the row across the months."
+}

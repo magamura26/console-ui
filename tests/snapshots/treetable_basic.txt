@@ -1,0 +1,12 @@
+· · · · · · · · · · · · · · · · · · · · · · · · 
+Name                  │Size    │Kind       · · ·
+▾ src                 │      40│dir        ▲· · 
+    main.py           │      12│file       ▓ · ·
+    util.py           │       3│file       ▓· · 
+  ▾ lib               │      25│dir        ▓ · ·
+      a.py            │      20│file       ▓· · 
+      b.py            │       5│file       ▓ · ·
+▾ docs                │       7│dir        ▓· · 
+  ▸ readme            │       7│file       ▓ · ·
+▸ setup.py            │       1│file       ▼· · 
+  ↑↓←→:adjust  Enter:do  F10:menu  Ctrl+Q:quitxp

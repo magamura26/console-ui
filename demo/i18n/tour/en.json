@@ -1,0 +1,150 @@
+{
+  "demo.tour.home": "Home",
+  "demo.tour.count": "{n}/{total}",
+  "demo.tour.speed": "{speed}x",
+  "demo.tour.hint": "{speed} · Space pauses · any key stops the tour",
+  "demo.tour.hint.short": "any key stops the tour",
+  "demo.tour.hint.paused": "paused · Space resumes · any other key stops the tour",
+  "demo.tour.hint.paused.short": "paused · Space resumes",
+  "demo.tour.small": "This page needs a larger terminal. On to the next one.",
+  "demo.tour.cast.title": "consoleUI demo tour",
+  "demo.tour.record.title": "Record the tour",
+  "demo.tour.record.over": "{name} is already there. Write over it?",
+  "demo.tour.record.busy": "Recording the tour: {pct}%",
+  "demo.tour.record.done": "Tour recorded, {time}, {size}: {path}",
+  "demo.tour.record.failed": "The recording failed. {error}",
+
+  "demo.tour.home.hello": "The tour plays every page by itself. Sit back.",
+  "demo.tour.home.preview": "Moving the highlight previews each page live",
+  "demo.tour.home.bye": "That was the tour. Ctrl+P finds any page.",
+
+  "demo.tour.layout.intro": "One Flex, every argument a live control",
+  "demo.tour.layout.flip": "orientation from h to v: the cards stack",
+  "demo.tour.layout.justify": "Two fixed cards, then justify: center, end, between",
+
+  "demo.tour.containers.split": "Two nested SplitPanes sharing their borders",
+  "demo.tour.containers.scroll": "A ScrollView and an accordion of Collapsibles",
+  "demo.tour.containers.frames": "Panel frames, rules and a tab strip that moves",
+  "demo.tour.containers.align": "Nine boxes: every justify and align pair",
+
+  "demo.tour.inputs.intro": "Ten input widgets, from text to dates and times",
+  "demo.tour.inputs.mirror": "The mirror on the right follows every edit",
+
+  "demo.tour.selectors.intro": "Every selection widget, feeding one sentence",
+  "demo.tour.selectors.fuzzy": "Fuzzy search: the letters p, g, s in that order",
+  "demo.tour.selectors.sentence": "A new server size: the order below rewrites itself",
+
+  "demo.tour.forms.coded": "A form written in Python",
+  "demo.tour.forms.json": "The same form, loaded from a JSON file",
+  "demo.tour.forms.spec": "And the JSON that the coded form writes out",
+
+  "demo.tour.datagrid.intro": "One million rows. Only the rows on screen exist.",
+  "demo.tour.datagrid.filter": "A filter over all of them, run in a worker thread",
+  "demo.tour.datagrid.market": "A live market: prices flash, sort and selection hold",
+
+  "demo.tour.charts.intro": "Line, bar, sparkline, gauge and canvas, all live",
+  "demo.tour.charts.source": "Another data source: random walk, then sawtooth",
+
+  "demo.tour.text.markup": "Colour tags, ANSI output and clickable regions",
+  "demo.tour.text.reveal": "Four reveal effects: wipe, scramble, converge, sand",
+  "demo.tour.text.markdown": "Markdown with tables, code and links",
+
+  "demo.tour.pictures.gallery": "PNG with alpha, JPEG and a playing GIF in half blocks",
+  "demo.tour.pictures.fit": "One picture under contain, cover, stretch and none",
+
+  "demo.tour.dialogs.intro": "Every dialog of the app, one button each",
+  "demo.tour.dialogs.toasts": "Toasts do not block: two of the four roles",
+
+  "demo.tour.chrome.intro": "Four chrome modes, each in a small app",
+  "demo.tour.chrome.shadows": "Shadows off, and on again",
+
+  "demo.tour.system.intro": "Editor and shell hand-over, clipboard, macros",
+  "demo.tour.system.keys": "The key tester shows the tour's own keys: t, o, u, r",
+
+  "demo.tour.backup.intro": "Jobs, sources, a schedule and restore",
+  "demo.tour.backup.run": "Run now: files and throughput from a worker",
+
+  "demo.tour.logs.intro": "A live tail over thirty thousand log lines",
+  "demo.tour.logs.regex": "A regular expression marks matches as it is typed",
+
+  "demo.tour.monitor.intro": "Cores, memory, processes and network, live",
+  "demo.tour.monitor.sort": "Another sort column; the rows keep re-sorting",
+
+  "demo.tour.kanban.intro": "A sprint board with a WIP limit on two columns",
+  "demo.tour.kanban.drag": "A card dragged to Review: one over the limit",
+  "demo.tour.kanban.keys": "And back again with Shift+Left",
+
+  "demo.tour.fieldguide.intro": "A reader with pictures inside the text",
+  "demo.tour.fieldguide.scroll": "Text, pictures and tables scroll as one document",
+
+  "demo.tour.guide.intro": "This library's own guide, with full-text search",
+  "demo.tour.guide.pages": "Moving through the contents opens each page",
+
+  "demo.tour.files.intro": "This repository in a file commander, read-only",
+  "demo.tour.files.preview": "The preview follows the kind of file",
+
+  "demo.tour.sheet.intro": "A spreadsheet: formulas, references, undo",
+  "demo.tour.sheet.edit": "April's rent typed in: the totals recompute",
+  "demo.tour.sheet.undo": "Ctrl+Z puts the old value back",
+
+  "demo.tour.desktop.intro": "z-order, shadows and clipping, done by hand",
+  "demo.tour.desktop.drag": "A window dragged by its title bar",
+  "demo.tour.desktop.raise": "A click raises a window",
+
+  "demo.tour.glass.intro": "Glass panes over a playing GIF and a live chart",
+  "demo.tour.glass.move": "The pane moves; what lies under it shows through",
+
+  "demo.tour.inception.inside": "The whole demo, running inside itself",
+  "demo.tour.inception.keys": "The keys go to the inner demo: it opens a page",
+  "demo.tour.inception.wall": "The theme wall: one page, live, in every theme",
+
+  "demo.tour.morph.intro": "Themes that cross-fade instead of switching",
+  "demo.tour.morph.blend": "Every colour role blended between two palettes",
+
+  "demo.tour.scene.plasma": "Pixels from half blocks: plasma",
+  "demo.tour.scene.fire": "Fire, in the theme's colours",
+  "demo.tour.scene.rain": "Falling glyphs",
+  "demo.tour.scene.mandel": "Mandelbrot: the rows arrive from a worker thread",
+  "demo.tour.scene.zoom": "The wheel zooms in at the pointer",
+
+  "demo.tour.bigtype.intro": "Large type from three glyphs and a gradient",
+  "demo.tour.bigtype.typed": "Text becomes block letters while it is typed",
+
+  "demo.tour.race.intro": "Two terminals, one lap: the old wire against the new",
+  "demo.tour.race.baud": "Four times the baud rate: the new wire is done first",
+
+  "demo.tour.rewind.intro": "The demo has recorded itself, frame by frame",
+  "demo.tour.rewind.back": "Twenty seconds back: the tour runs backwards",
+
+  "demo.tour.cuts.intro": "Page cuts: the new page slides in over the old one",
+  "demo.tour.cuts.keys": "Digit keys pick a cut and play it: doors, melt, cube",
+
+  "demo.tour.demolish.intro": "The page builds itself from falling cells",
+  "demo.tour.demolish.burst": "Burst: cells fly out of the button, then fall",
+  "demo.tour.demolish.quake": "Quake: the rows shake, and nothing breaks",
+
+  "demo.tour.xray.boxes": "Boxes: every widget outlined, with its kind and size",
+  "demo.tour.xray.contrast": "Contrast: red, amber, green by the WCAG ratio",
+  "demo.tour.xray.colours": "Colours: the screen as protanopia sees it",
+  "demo.tour.xray.find": "Find: every match of the typed text lights up",
+
+  "demo.tour.gravity.land": "A sign-up form falls into place",
+  "demo.tour.gravity.drop": "Drop: every control falls and bounces",
+  "demo.tour.gravity.type": "A fallen control still takes typing",
+  "demo.tour.gravity.tidy": "Tidy: every control springs back to its place",
+
+  "demo.tour.walk.auto": "A 3D gallery that walks by itself",
+  "demo.tour.walk.enter": "Enter in front of a picture opens that page",
+
+  "demo.tour.designer.build": "The library's page designer builds a form",
+  "demo.tour.designer.add": "Pick a widget kind, Enter: it joins the form",
+  "demo.tour.designer.undo": "Ctrl+Z takes the last widget back",
+
+  "demo.tour.slides.intro": "A talk about console_ui, given from the terminal",
+  "demo.tour.slides.cuts": "Each slide change is a cut; C picks the kind",
+  "demo.tour.slides.chart": "A live chart on a slide",
+  "demo.tour.slides.app": "A running program on a slide: slider and bar",
+
+  "demo.tour.tricks.intro": "What the framework lacks, and how it is done",
+  "demo.tour.tricks.tour": "The last entry is this tour"
+}

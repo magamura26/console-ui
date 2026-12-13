@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "language": "English",
+    "code": "en",
+    "locale": "en-GB",
+    "direction": "ltr",
+    "decimal": ".",
+    "group": ","
+  },
+  "demo.designer.title": "Page designer",
+  "demo.designer.blurb": "Build a page by picking widgets",
+  "demo.designer.hint.in": "Enter add  Del remove  Ctrl+Z undo  Ctrl+G leave the designer",
+  "demo.designer.hint.out": "[hotkey]Tab[-] or a click goes back into the designer  [hotkey]F10[-] its menu",
+  "demo.designer.reset": " Start over ",
+  "demo.designer.status.view": "every key is the designer's; Ctrl+G leaves",
+  "demo.designer.status.reset": "Enter: bring the sign-up form back",
+  "demo.designer.nofiles": "No files in this run: Save and Open are off",
+  "demo.designer.form.title": "Create your account",
+  "demo.designer.form.name": "Name",
+  "demo.designer.form.email": "Email",
+  "demo.designer.form.news": "Send me the newsletter",
+  "demo.designer.form.signup": "&Sign up",
+  "demo.designer.help": "Page designer: the library's own editor, running inside the demo\n\nconsole_ui.designer is a whole application over a page document. Here it runs in one view on a small sign-up form, which builds itself the first time you open the page. Pick a widget kind, press Enter, and the form changes in the preview.\n\nWhile the view has the focus every key is the designer's. To get out press Ctrl+G, or click Start over. Ctrl+Q still quits the demo and F2 goes Home.\n\n  Tab          on through the page tree, the widget kinds, the preview and the properties\n  Enter        on a kind: add that widget at the selection\n  Del          remove the selected widget\n  Alt+↑ ↓      move it among its neighbours; Alt+← → out of or into a container\n  F5 F6 F7     copy, cut, paste\n  Ctrl+Z       undo; Ctrl+Y redo\n  F10          the designer's own menu bar\n  F1           this help\n\nStart over brings the form back. The page designer opens no file by itself: in this demo Ctrl+S and Ctrl+O work only in a live run, through the designer's own dialogs, and nothing is saved when you leave the page."
+}

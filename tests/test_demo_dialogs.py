@@ -1,0 +1,151 @@
+"""
+The dialogs page: every button opens its dialog through ``app.modal`` and
+Esc closes it, answers are logged (a masked one by length only), ``choose``
+previews themes and puts the old one back on cancel, the custom modal, the
+toasts, the three tooltip forms found under the pointer, the right-click
+menus, and ``hover`` / ``mouse_capture`` put back when the page is left.
+
+Headless: nothing reaches a terminal.
+"""
+import os
+import sys
+import types
+import unittest
+from unittest import mock
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, REPO)
+
+try:
+    import termios  # noqa: F401
+except Exception:  # noqa: BLE001
+    sys.modules["termios"] = types.ModuleType("termios")
+    sys.modules["tty"] = types.ModuleType("tty")
+
+import demo  # noqa: E402
+from console_ui import i18n  # noqa: E402
+from console_ui.testing import Harness  # noqa: E402
+from demo import nav  # noqa: E402
+from demo.features import dialogs  # noqa: E402
+
+SIZE = (100, 30)
+
+
+class DialogsPageTests(unittest.TestCase):
+    def setUp(self):
+        i18n.reset()
+        self.app = demo.build(*SIZE, static=True, page="dialogs")
+        self.page = self.app.pm.current
+        self.opened = []
+        real = self.app.modal
+
+        def spy(handle, draw):
+            self.opened.append(draw is not None)
+            return real(handle, draw)
+        self.app.modal = spy
+
+    def open(self, key, *batches):
+        """Press ``key``'s dialog open, feed ``batches``; the logged line."""
+        before = len(self.page.log.lines)
+        self.app.post(self.page.run, self.app, key)
+        Harness(self.app, size=SIZE).run([[]] + [list(b) for b in batches])
+        self.assertEqual(len(self.page.log.lines), before + 1, key)
+        return self.page.log.lines[-1]
+
+    def test_every_dialog_opens_and_escape_closes_it(self):
+        for key, _box, _api, _fn in dialogs.DIALOGS:
+            with self.subTest(dialog=key):
+                self.opened.clear()
+                role, text = self.open(key, ["ESCAPE"])
+                self.assertTrue(self.opened, key)
+                self.assertTrue(text.startswith(key + " "), text)
+                self.assertIsNone(self.app.overlay)
+                if key not in ("info", "success", "warning", "danger"):
+                    self.assertEqual(role, "warn", text)      # None / False
+
+    def test_answers_are_logged_and_a_masked_one_is_not(self):
+        role, text = self.open("input", ["ENTER"])
+        self.assertEqual(role, "ok")
+        self.assertIn("svc-007", text)
+        role, text = self.open("masked", ["s", "e", "c", "r", "e", "t"], ["ENTER"])
+        self.assertIn("6", text)
+        self.assertNotIn("secret", text)
+
+    def test_choose_previews_and_cancel_restores_the_theme(self):
+        start = self.app.theme_key
+        self.open("choose", ["DOWN"], ["ESCAPE"])
+        self.assertEqual(self.app.theme_key, start)
+        role, text = self.open("choose", ["DOWN"], ["ENTER"])
+        self.assertEqual(role, "ok")
+        self.assertNotEqual(self.app.theme_key, start)
+        self.assertIn(self.app.theme_key, text)
+
+    def test_the_custom_modal_picks_a_role(self):
+        with mock.patch.object(self.app, "toast") as toast:
+            role, text = self.open("modal", ["RIGHT", "RIGHT"], ["ENTER"])
+        self.assertIn("success", text)
+        toast.assert_called_once_with("success", "success")
+        self.assertEqual(self.page.state["role"], 2)
+
+    def test_each_toast_button_raises_its_role(self):
+        with mock.patch.object(self.app, "toast") as toast:
+            for role in dialogs.TOASTS:
+                self.page.buttons["toast." + role].on_activate(self.app)
+        self.assertEqual([c.args[1] for c in toast.call_args_list], list(dialogs.TOASTS))
+
+    def test_tooltips_are_found_under_the_pointer(self):
+        root, app = self.page.root, self.app
+        b = self.page.buttons["confirm"]
+        app.mouse_capture(app, ("MOUSE_MOVE", b.x + 1, b.y))
+        self.assertEqual(root.tooltip(root, app), "app.confirm(title, text)")
+        found = {}
+        for w in root.children():
+            for ch in getattr(w, "children", lambda: [])():
+                for sub in getattr(ch, "children", lambda: [])() or [ch]:
+                    if getattr(sub, "tooltip", None) is not None:
+                        found[type(sub.tooltip).__name__] = sub
+        self.assertIn("list", found)
+        lst = found["list"]
+        app.mouse_capture(app, ("MOUSE_MOVE", lst.x, lst.y))
+        self.assertEqual(len(root.tooltip(root, app)), 3)
+        call = [w for w in found.values() if callable(w.tooltip)][0]
+        app.mouse_capture(app, ("MOUSE_MOVE", call.x, call.y))
+        first = root.tooltip(root, app)
+        self.assertIn("1", first)
+        self.assertNotEqual(first, root.tooltip(root, app))     # called again
+
+    def test_the_pad_and_the_results_have_a_context_menu(self):
+        pad, app = self.page.pad, self.app
+        items = self.page.root.context_menu(app, pad.x + 2 - self.page.root.x,
+                                            pad.y + 1 - self.page.root.y)
+        self.assertEqual(len(items), 3)
+        with mock.patch.object(app, "copy") as copy:
+            items[1][1](app)
+        copy.assert_called_once_with("2,1")
+        self.opened.clear()
+        Harness(app, size=SIZE).run([[("MOUSE_DOWN", pad.x + 2, pad.y + 1, 2)], ["ESCAPE"]])
+        self.assertTrue(self.opened)                 # the menu is a popup_list
+        log = self.page.log
+        menu = log.context_menu(app, 1, 1)
+        menu[0][1](app)
+        self.assertEqual(log.lines, [])
+
+    def test_hover_and_the_capture_are_put_back_on_leaving(self):
+        app = demo.build(*SIZE, static=True, page="home")
+        self.assertFalse(app.hover)
+        before = app.mouse_capture                  # the screensaver's link
+        self.assertIs(before, app.saver.watch)
+        app.pm.goto(app.page("dialogs"))
+        self.assertTrue(app.hover)
+        self.assertIsNot(app.mouse_capture, before)
+        page = app.pm.current
+        page.hover.on = False
+        page.tick(app, 0)
+        self.assertFalse(app.hover)
+        nav.home(app)
+        self.assertFalse(app.hover)
+        self.assertIs(app.mouse_capture, before)
+
+
+if __name__ == "__main__":
+    unittest.main()

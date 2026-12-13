@@ -1,0 +1,71 @@
+1: [0,6,keyword] [7,47,number] [47,62,comment]
+2: [0,6,label] [6,7,punctuation]
+3: [0,4,label] [4,5,punctuation]
+4:
+5:
+6:
+7: [0,70,meta]
+8: [0,7,label] [7,8,punctuation]
+9: [0,13,label] [13,14,punctuation]
+10:
+11: [0,42,meta]
+12: [0,29,meta]
+13: [0,19,meta]
+14: [0,19,meta]
+15: [0,17,meta] [17,34,function]
+16:
+17:
+18: [0,28,deleted]
+19: [0,36,inserted]
+20: [0,19,inserted]
+21:
+22:
+23: [0,42,deleted]
+24: [0,17,meta]
+25:
+26: [0,13,deleted]
+27: [0,11,inserted]
+28: [0,27,comment]
+29: [0,30,meta]
+30: [0,20,meta]
+31: [0,19,meta]
+32: [0,17,meta]
+33: [0,20,meta]
+34: [0,24,meta]
+35: [0,43,meta]
+36: [0,13,meta]
+37: [0,17,meta]
+38: [0,15,meta]
+39: [0,6,inserted]
+40: [0,7,inserted]
+41: [0,22,meta] [22,31,function]
+42:
+43: [0,17,meta]
+44: [0,67,meta]
+45: [0,28,meta]
+46: [0,29,meta]
+47: [0,11,meta]
+48: [0,9,deleted]
+49: [0,9,inserted]
+50:
+51: [0,3,meta]
+52: [0,17,deleted]
+53: [0,3,meta]
+54: [0,17,inserted]
+55: [0,5,meta]
+56: [0,6,deleted]
+57: [0,3,meta]
+58: [0,7,inserted]
+59:
+60: [0,33,meta]
+61: [0,33,meta]
+62: [0,15,meta]
+63: [0,12,meta]
+64:
+65: [0,13,changed]
+66:
+67: [0,12,meta]
+68:
+69: [0,13,changed]
+70:
+71:

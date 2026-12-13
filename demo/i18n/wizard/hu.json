@@ -1,0 +1,14 @@
+{
+  "demo.wizard.title": "Varázsló",
+  "demo.wizard.blurb": "Varázsló ellenőrzéssel és Stepper",
+  "demo.wizard.help": "Varázsló és Stepper\n\n  Tovább / Vissza   Ctrl+PgDn / Ctrl+PgUp vagy Alt+N / Alt+B\n  Fiók              a név kötelező; addig nem lehet tovább, amíg üres\n  Vissza            megtartja a beírt adatokat\n  Befejezés         kiírja az összegyűjtött adatokat\n  Stepper           az alsó sáv; az 1 2 3 sáv állítja az aktuális lépést\n\nA varázsló megtartja minden lépés widgetjét, így a Vissza mutatja a beírtakat.\nAz ellenőrzés lépésenkénti függvény: None vagy hibaszöveg.\nAz adatok a névvel ellátott vezérlőkből jönnek.\nA Stepperben a kész lépések kattinthatók.",
+  "demo.wizard.step.account": "Fiók",
+  "demo.wizard.step.plan": "Csomag",
+  "demo.wizard.step.done": "Kész",
+  "demo.wizard.plan.free": "Ingyenes",
+  "demo.wizard.plan.pro": "Pro",
+  "demo.wizard.error": "Előbb adj meg egy nevet.",
+  "demo.wizard.summary": "Kész, {name}. Nyomd meg a Befejezés gombot.",
+  "demo.wizard.result.none": "Még nincs befejezve.",
+  "demo.wizard.result": "Befejezve: {name}, csomag: {plan}"
+}

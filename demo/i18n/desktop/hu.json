@@ -1,0 +1,19 @@
+{
+  "demo.desktop.title": "Lebegő ablakok",
+  "demo.desktop.blurb": "Egymást fedő, mozgatható és átméretezhető ablakok élő tartalommal",
+  "demo.desktop.lacks": "[hotkey::b]LAB[-] [text]A keretrendszerben nincs ablakosztály.[-] Egy konténer kezeli a rétegsorrendet, az árnyékokat és a vágást.",
+  "demo.desktop.hint": "húzd a címsort · húzd a ◢ sarkot · F1 súgó",
+  "demo.desktop.status": "F6: következő ablak",
+  "demo.desktop.win.chart": "Adatátvitel",
+  "demo.desktop.win.table": "Folyamatok",
+  "demo.desktop.win.plasma": "Plazma",
+  "demo.desktop.win.clock": "Óra",
+  "demo.desktop.win.picture": "Kép",
+  "demo.desktop.series.in": "be",
+  "demo.desktop.series.out": "ki",
+  "demo.desktop.col.pid": "PID",
+  "demo.desktop.col.name": "NÉV",
+  "demo.desktop.col.cpu": "CPU %",
+  "demo.desktop.col.mem": "MEM",
+  "demo.desktop.help": "Lebegő ablakok\n\nA consoleUI vezérlői egymás mellett helyezkednek el, így az oldalon egy tárolóelem utánozza az ablakkezelőt. Listában tárolja az ablakokat, hátulról előre rajzolja őket (árnyék, keret, címsor, majd a keretbe vágott vezérlő), és a mutató alatti legfelső ablakhoz küldi az egéreseményeket.\n\nEgér\n  címsor húzása        az ablak mozgatása\n  ◢ sarok húzása       átméretezés\n  □ a címsoron         maximalizálás / visszaállítás\n  × a címsoron         elrejtés\n  kattintás            előre hozza az ablakot, majd továbbadja a kattintást\n  alsó sáv             megjelenítés, előrehozás vagy elrejtés\n\nBillentyűk\n  F6 / Shift+F6        következő / előző ablak\n  1 .. 5               az adott ablak megjelenítése, előrehozása vagy elrejtése\n  Ctrl+nyilak          a legfelső ablak mozgatása\n  Shift+nyilak         átméretezés\n  F9                   maximalizálás / visszaállítás\n  F8                   elrejtés\n  egyéb billentyűk     a legfelső ablak tartalmához kerülnek. A nyilakat a táblázat kezeli, máshol az ablakot mozgatják.\n\nMinden ablak élő elemet tartalmaz: vonaldiagramot, újrarendeződő táblázatot, shadert, óriásbetűs órát vagy animált GIF-et."
+}

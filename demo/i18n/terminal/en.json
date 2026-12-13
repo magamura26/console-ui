@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "language": "English",
+    "code": "en",
+    "locale": "en-GB",
+    "direction": "ltr",
+    "decimal": ".",
+    "group": ","
+  },
+  "demo.terminal.title": "Shell",
+  "demo.terminal.blurb": "A real shell in a widget: bash, vim, less",
+  "demo.terminal.static": "$ echo hello\nhello\n$ ls\nREADME.md  demo  console_ui\n$ \n\nA live demo starts $SHELL here (Linux).\nThis run is static, so no program was started.",
+  "demo.terminal.head.live": "[hotkey]SHELL[-] {title}",
+  "demo.terminal.head.none": "[hotkey]SHELL[-] no program running",
+  "demo.terminal.keys": "[hotkey]F2[-] Home  [hotkey]F10[-] menus  [hotkey]Ctrl+Q[-] quit  [hotkey]Shift+PgUp[-] history  every other key goes to the shell",
+  "demo.terminal.exited": "The shell exited with status {status}. Leave the page and come back for a new one.",
+  "demo.terminal.help": "Shell\n\nA real program on a pseudo-terminal, inside this app. LocalTerminal starts\n$SHELL with ptyproc, keeps its screen with the emulator in console_ui.vt,\ndraws it with a TerminalView and reads it through App.add_reader: no\nthread, no polling while the shell is quiet. TERM is xterm-256color.\n\nKeys\n  Esc, Tab, Ctrl+C and all the rest go to the program, so vim and less work\n  F1         this help\n  F2         back to Home\n  F10        the menus\n  Ctrl+Q     quit the demo\n  Shift+PgUp the history of the shell; PgUp, PgDn, Home, End move in it,\n             Space starts a selection, Enter copies, Esc leaves\n\nMouse\n  A program that asked for the mouse (vim) gets it. Otherwise a drag\n  selects text and the wheel scrolls the history.\n\nThe page is there on Linux and other POSIX systems; Windows has no PTY.\nA static run (tests, snapshots) shows a fixed screen and starts nothing."
+}

@@ -1,0 +1,15 @@
+{
+  "name": "conui",
+  "version": "2.14.2",
+  "escapes": "tab\there \"quoted\" é \u00e9 \u12G4 \\ \/ end",
+  "bad escape": "a\qb",
+  "numbers": [0, -1, 3.25, 1e10, -2.5E-3, 01],
+  "flags": {"on": true, "off": false, "none": null},
+  "nested": [[], {}, [1, [2, [3]]]],
+  "key with \"escape\"": "v",
+  "unterminated": "abc
+  , bare: yes,
+  // line comment
+  /* block
+     comment */ "after": 1
+}

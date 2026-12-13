@@ -1,0 +1,147 @@
+total 35844
+dr-xr-xr-x  2 root root   12288 Dec 11 03:31 [0m[01;34m.[0m
+drwxr-xr-x 12 root root    4096 Feb 14  2025 [01;34m..[0m
+-rwxr-xr-x  1 root root   53040 Oct 28  2024 [01;32m[[0m
+-rwxr-xr-x  1 root root      33 May  1  2024 [01;32malias[0m
+lrwxrwxrwx  1 root root      25 Mar 10  2025 [01;36mapropos[0m -> /etc/alternatives/apropos
+lrwxrwxrwx  1 root root       6 Mar 31  2023 [01;36mapropos.man-db[0m -> whatis
+-rwxr-xr-x  1 root root   32416 Oct 28  2024 [01;32march[0m
+-rwxr-xr-x  1 root root   15656 Feb 20  2025 [01;32marpaname[0m
+-rwxr-xr-x  1 root root   28080 Dec 23  2024 [01;32marping[0m
+-rwxr-xr-x  1 root root   16080 Jan  8  2022 [01;32mattr[0m
+lrwxrwxrwx  1 root root       4 May  7  2022 [01;36mawk[0m -> gawk
+-rwxr-xr-x  1 root root   53032 Oct 28  2024 [01;32mb2sum[0m
+-rwxr-xr-x  1 root root   36536 Oct 28  2024 [01;32mbase32[0m
+-rwxr-xr-x  1 root root   36544 Oct 28  2024 [01;32mbase64[0m
+-rwxr-xr-x  1 root root   36520 Oct 28  2024 [01;32mbasename[0m
+-rwxr-xr-x  1 root root   49160 Oct 28  2024 [01;32mbasenc[0m
+-rwxr-xr-x  1 root root 1389064 May  1  2024 [01;32mbash[0m
+lrwxrwxrwx  1 root root      10 May  1  2024 [01;36mbashbug[0m -> bashbug-64
+-rwxr-xr-x  1 root root    7079 May  1  2024 [01;32mbashbug-64[0m
+-rwxr-xr-x  1 root root      30 May  1  2024 [01;32mbg[0m
+-rwxr-xr-x  1 root root  102752 Jan  3  2025 [01;32mbusctl[0m
+-rwxr-xr-x  1 root root    1648 Aug 21  2024 [01;32mca-legacy[0m
+-rwxr-xr-x  1 root root   53248 Oct 28  2024 [01;32mcal[0m
+-rwxr-xr-x  1 root root   36504 Oct 28  2024 [01;32mcat[0m
+-rwxr-xr-x  1 root root    3289 Nov 12  2024 [01;32mcatchsegv[0m
+-rwxr-xr-x  1 root root   36720 Mar 31  2023 [01;32mcatman[0m
+-rwxr-xr-x  1 root root      30 May  1  2024 [01;32mcd[0m
+-rwxr-xr-x  1 root root   19784 Apr  9  2024 [01;32mchacl[0m
+-rwsr-xr-x  1 root root   73872 Dec 23  2024 [37;41mchage[0m
+-rwxr-xr-x  1 root root   15736 Apr  9  2024 [01;32mchattr[0m
+-rwxr-xr-x  1 root root   61680 Oct 28  2024 [01;32mchcon[0m
+-rwxr-xr-x  1 root root   57512 Oct 28  2024 [01;32mchgrp[0m
+-rwxr-xr-x  1 root root   36424 Oct 28  2024 [01;32mchmem[0m
+-rwxr-xr-x  1 root root   57496 Oct 28  2024 [01;32mchmod[0m
+-rwxr-xr-x  1 root root   24032 Oct 28  2024 [01;32mchoom[0m
+-rwxr-xr-x  1 root root   61632 Oct 28  2024 [01;32mchown[0m
+-rwxr-xr-x  1 root root   28136 Oct 28  2024 [01;32mchrt[0m
+-rwxr-xr-x  1 root root   36416 Oct 28  2024 [01;32mcksum[0m
+-rwxr-xr-x  1 root root   23936 Dec 23  2024 [01;32mclockdiff[0m
+-rwxr-xr-x  1 root root   41088 Jan 10  2022 [01;32mcmp[0m
+-rwxr-xr-x  1 root root   23968 Oct 28  2024 [01;32mcol[0m
+-rwxr-xr-x  1 root root   15744 Oct 28  2024 [01;32mcolcrt[0m
+-rwxr-xr-x  1 root root   15720 Oct 28  2024 [01;32mcolrm[0m
+-rwxr-xr-x  1 root root   36360 Oct 28  2024 [01;32mcolumn[0m
+-rwxr-xr-x  1 root root   36608 Oct 28  2024 [01;32mcomm[0m
+-rwxr-xr-x  1 root root      35 May  1  2024 [01;32mcommand[0m
+-rwxr-xr-x  1 root root  152824 Oct 28  2024 [01;32mcp[0m
+-rwxr-xr-x  1 root root  111480 Oct 28  2024 [01;32mcsplit[0m
+-rwxr-xr-x  1 root root  254616 Oct 27  2024 [01;32mcurl[0m
+-rwxr-xr-x  1 root root   48944 Oct 28  2024 [01;32mcut[0m
+-rwxr-xr-x  1 root root  239088 Feb 14  2024 [01;32mcvtsudoers[0m
+-rwxr-xr-x  1 root root 1651624 Mar 31  2023 [01;32mcyrusbdb2current[0m
+-rwxr-xr-x  1 root root  106536 Oct 28  2024 [01;32mdate[0m
+-rwxr-xr-x  1 root root  236336 Oct 11  2022 [01;32mdbus-broker[0m
+-rwxr-xr-x  1 root root  131896 Oct 11  2022 [01;32mdbus-broker-launch[0m
+-rwxr-xr-x  1 root root   69776 Oct 28  2024 [01;32mdd[0m
+lrwxrwxrwx  1 root root      22 Oct 28  2024 [01;36mdebuginfo-install[0m -> /usr/libexec/dnf-utils
+-rwxr-xr-x  1 root root   46656 Feb 20  2025 [01;32mdelv[0m
+-rwxr-xr-x  1 root root   86760 Oct 28  2024 [01;32mdf[0m
+-rwxr-xr-x  1 root root  199336 Jan 10  2022 [01;32mdiff[0m
+-rwxr-xr-x  1 root root   53552 Jan 10  2022 [01;32mdiff3[0m
+-rwxr-xr-x  1 root root  140056 Feb 20  2025 [01;32mdig[0m
+-rwxr-xr-x  1 root root  140944 Oct 28  2024 [01;32mdir[0m
+-rwxr-xr-x  1 root root   40752 Oct 28  2024 [01;32mdircolors[0m
+-rwxr-xr-x  1 root root  450456 Oct 14  2023 [01;32mdirmngr[0m
+-rwxr-xr-x  1 root root   57464 Oct 14  2023 [01;32mdirmngr-client[0m
+-rwxr-xr-x  1 root root   32240 Oct 28  2024 [01;32mdirname[0m
+-rwxr-xr-x  1 root root   73680 Oct 28  2024 [01;32mdmesg[0m
+lrwxrwxrwx  1 root root       5 Oct 28  2024 [01;36mdnf[0m -> dnf-3
+-rwxr-xr-x  1 root root    2094 Oct 28  2024 [01;32mdnf-3[0m
+-rwxr-xr-x  1 root root   23936 Feb 20  2025 [01;32mdnstap-read[0m
+-rwxr-xr-x  1 root root  153008 Oct 28  2024 [01;32mdu[0m
+-rwxr-xr-x  1 root root   36320 Oct 28  2024 [01;32mecho[0m
+-rwxr-xr-x  1 root root      32 Jan 10  2022 [01;32megrep[0m
+-rwxr-xr-x  1 root root   44832 Oct 28  2024 [01;32meject[0m
+-rwxr-xr-x  1 root root   45272 Oct 28  2024 [01;32menv[0m
+-rwxr-xr-x  1 root root  194064 May  5  2022 [01;32meqn[0m
+-rwxr-xr-x  1 root root   67264 Oct 26  2024 [01;32mevmctl[0m
+lrwxrwxrwx  1 root root      15 Oct 28  2024 [01;36mex[0m -> /usr/libexec/vi
+-rwxr-xr-x  1 root root   40680 Oct 28  2024 [01;32mexpand[0m
+-rwxr-xr-x  1 root root  111200 Oct 28  2024 [01;32mexpr[0m
+-rwxr-xr-x  1 root root   73776 Oct 28  2024 [01;32mfactor[0m
+-rwxr-xr-x  1 root root   23936 Oct 28  2024 [01;32mfallocate[0m
+-rwxr-xr-x  1 root root   28120 Oct 28  2024 [01;32mfalse[0m
+-rwxr-xr-x  1 root root      30 May  1  2024 [01;32mfc[0m
+-rwxr-xr-x  1 root root      30 May  1  2024 [01;32mfg[0m
+-rwxr-xr-x  1 root root      32 Jan 10  2022 [01;32mfgrep[0m
+-rwxr-xr-x  1 root root   24040 Oct 28  2024 [01;32mfincore[0m
+-rwxr-xr-x  1 root root  291768 Oct 26  2024 [01;32mfind[0m
+lrwxrwxrwx  1 root root      22 Oct 28  2024 [01;36mfind-repos-of-install[0m -> /usr/libexec/dnf-utils
+-rwxr-xr-x  1 root root   66472 Oct 28  2024 [01;32mfindmnt[0m
+-rwxr-xr-x  1 root root   24112 Oct 28  2024 [01;32mflock[0m
+-rwxr-xr-x  1 root root   40712 Oct 28  2024 [01;32mfmt[0m
+-rwxr-xr-x  1 root root   40648 Oct 28  2024 [01;32mfold[0m
+-rwxr-xr-x  1 root root   23984 May  1  2024 [01;32mfree[0m
+-rwxr-xr-x  1 root root   74640 Apr  9  2024 [01;32mfuse2fs[0m
+-rwxr-xr-x  1 root root  112936 Oct 14  2023 [01;32mg13[0m
+-rwxr-xr-x  1 root root   23952 Sep  9  2024 [01;32mgapplication[0m
+-rwxr-xr-x  1 root root  714968 May  7  2022 [01;32mgawk[0m
+-rwxr-xr-x  1 root root   52920 Sep  9  2024 [01;32mgdbus[0m
+-rwxr-xr-x  1 root root   28304 Nov 12  2024 [01;32mgencat[0m
+lrwxrwxrwx  1 root root       3 May  5  2022 [01;36mgeqn[0m -> eqn
+-rwxr-xr-x  1 root root   36256 Nov 12  2024 [01;32mgetconf[0m
+-rwxr-xr-x  1 root root   36896 Nov 12  2024 [01;32mgetent[0m
+-rwxr-xr-x  1 root root   32744 Apr  9  2024 [01;32mgetfacl[0m
+-rwxr-xr-x  1 root root   24920 Jan  8  2022 [01;32mgetfattr[0m
+-rwxr-xr-x  1 root root   24000 Oct 28  2024 [01;32mgetopt[0m
+-rwxr-xr-x  1 root root      35 May  1  2024 [01;32mgetopts[0m
+-rwxr-xr-x  1 root root   94200 Sep  9  2024 [01;32mgio[0m
+-rwxr-xr-x  1 root root   15672 Sep  9  2024 [01;32mgio-querymodules-64[0m
+-rwxr-xr-x  1 root root   52888 Sep  9  2024 [01;32mglib-compile-schemas[0m
+lrwxrwxrwx  1 root root       4 May  5  2022 [01;36mgneqn[0m -> neqn
+lrwxrwxrwx  1 root root       5 May  5  2022 [01;36mgnroff[0m -> nroff
+-rwsr-xr-x  1 root root   78192 Dec 23  2024 [37;41mgpasswd[0m
+-rwxr-xr-x  1 root root 1123656 Oct 14  2023 [01;32mgpg[0m
+-rwxr-xr-x  1 root root  350472 Oct 14  2023 [01;32mgpg-agent[0m
+-rwxr-xr-x  1 root root  174232 Oct 14  2023 [01;32mgpg-card[0m
+-rwxr-xr-x  1 root root   86776 Oct 14  2023 [01;32mgpg-connect-agent[0m
+-rwxr-xr-x  1 root root   36960 May  5  2022 [01;32mgpg-error[0m
+DIR_COLORS               gshadow-       man_db.conf        [0m[01;36mrc2.d[0m             subgid-
+DIR_COLORS.lightbgcolor  [01;34mgss[0m            mke2fs.conf        [01;36mrc3.d[0m             subuid
+GREP_COLORS              host.conf      motd               [01;36mrc4.d[0m             subuid-
+[01;34mX11[0m                      [01;32mhostname[0m       [01;34mmotd.d[0m             [01;36mrc5.d[0m             sudo-ldap.conf
+adjtime                  hosts          [01;36mmtab[0m               [01;36mrc6.d[0m             sudo.conf
+aliases                  [01;36minit.d[0m         networks           redhat-release    sudoers
+[01;34malternatives[0m             inittab        nsswitch.conf      request-key.conf  [01;34msudoers.d[0m
+[01;34mbash_completion.d[0m        inputrc        nsswitch.conf.bak  [01;34mrequest-key.d[0m     [01;34mswid[0m
+bashrc                   [01;34miproute2[0m       [01;34mopenldap[0m           [01;36mresolv.conf[0m       [01;34msysconfig[0m
+[01;34mchkconfig.d[0m              issue          [01;34mopt[0m                rpc               [01;36msystem-release[0m
+[01;34mcrypto-policies[0m          [01;34missue.d[0m        oracle-release     [01;34mrpm[0m               system-release-cpe
+csh.cshrc                issue.net      os-release         rsyslog.conf      [01;34msystemd[0m
+csh.login                [01;34mkeys[0m           [01;34mpam.d[0m              [01;34mrsyslog.d[0m         [01;34mterminfo[0m
+[01;34mdbus-1[0m                   [01;34mkeyutils[0m       passwd             [01;34mrwtab.d[0m           timezone
+[01;34mdefault[0m                  krb5.conf      passwd-            [01;34msasl2[0m             [01;34mtmpfiles.d[0m
+[01;34mdhcp[0m                     [01;34mkrb5.conf.d[0m    [01;34mpkcs11[0m             [01;34msecurity[0m          [01;34mtpm2-tss[0m
+[01;34mdnf[0m                      ld.so.cache    [01;34mpki[0m                [01;34mselinux[0m           trusted-key.key
+environment              ld.so.conf     [01;34mpm[0m                 services          vimrc
+ethertypes               [01;34mld.so.conf.d[0m   [01;34mpopt.d[0m             sestatus.conf     virc
+exports                  libaudit.conf  printcap           shadow            wgetrc
+filesystems              [01;34mlibreport[0m      profile            shadow-           xattr.conf
+[01;34mgcrypt[0m                   [01;34mlibssh[0m         [01;34mprofile.d[0m          shells            [01;34mxdg[0m
+[01;34mgnupg[0m                    libuser.conf   protocols          [01;34mskel[0m              [01;34myum[0m
+[01;34mgroff[0m                    [01;36mlocaltime[0m      [01;34mrc.d[0m               [01;34mssh[0m               [01;36myum.conf[0m
+group                    login.defs     [01;36mrc.local[0m           [01;34mssl[0m               [01;34myum.repos.d[0m
+group-                   [01;34mlogrotate.d[0m    [01;36mrc0.d[0m              [01;34mstatetab.d[0m
+gshadow                  machine-id     [01;36mrc1.d[0m              subgid

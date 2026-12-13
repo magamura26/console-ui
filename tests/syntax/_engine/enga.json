@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "name": "enga",
+  "title": "Engine test language A",
+  "aliases": ["engine-a"],
+  "extensions": [".enga"],
+  "vars": {
+    "ident": "[A-Za-z_][A-Za-z0-9_]*",
+    "digits": "[0-9]+",
+    "num": "{{digits}}(?:\\.{{digits}})?"
+  },
+  "keywords": {
+    "keyword": ["let", "fn"],
+    "keyword.control": ["if", "else", "return"],
+    "constant": ["true", "false", "nil"],
+    "builtin": ["print"]
+  },
+  "states": {
+    "root": [
+      {"match": "#.*$", "token": "comment"},
+      {"match": "(fn)(\\s+)({{ident}})", "groups": ["keyword", null, "function"]},
+      {"match": "\"\"\"", "token": "string", "push": "tdq"},
+      {"match": "\"", "token": "string", "push": "dq"},
+      {"match": "<<({{ident}})", "token": "operator", "push": "heredoc", "param": {"group": 1}},
+      {"match": "(@embed\\()(\\w*)(\\))", "groups": ["meta", "label", "meta"],
+       "embed": {"language_group": 2, "end": "@end\\b", "end_token": "meta"}},
+      {"match": "@engb\\b", "token": "meta",
+       "embed": {"language": "engb", "end": "@end\\b", "end_token": "meta"}},
+      {"match": "<", "token": "tag", "push": ["tagattrs", "tagname"]},
+      {"match": "\\{", "token": "punctuation", "push": "block"},
+      {"match": "(?=%)", "token": null, "push": "percent"},
+      {"match": "{{ident}}", "keywords": true, "token": "variable"},
+      {"include": "numbers"},
+      {"match": "[-+*/=!]+", "token": "operator"},
+      {"match": "[(),;]", "token": "punctuation"}
+    ],
+    "block": [
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"include": "root"}
+    ],
+    "numbers": [
+      {"match": "\\b{{num}}\\b", "token": "number"}
+    ],
+    "escapes": [
+      {"match": "\\\\.", "token": "string.escape"}
+    ],
+    "tdq": {"default": "string", "rules": [
+      {"match": "\"\"\"", "token": "string", "pop": true},
+      {"include": "escapes"}
+    ]},
+    "dq": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "\"", "token": "string", "pop": true},
+      {"include": "escapes"}
+    ]},
+    "heredoc": {"default": "string", "rules": [
+      {"match": "^{{param}}$", "token": "operator", "pop": true},
+      {"match": "\\$\\{", "token": "punctuation", "push": "interp"}
+    ]},
+    "interp": [
+      {"match": "\\}", "token": "punctuation", "pop": true},
+      {"include": "root"}
+    ],
+    "tagname": [
+      {"match": "{{ident}}", "token": "tag", "pop": true}
+    ],
+    "tagattrs": [
+      {"match": "{{ident}}", "token": "attribute"},
+      {"match": "=", "token": "operator", "push": "attrvalue"},
+      {"match": "/?>", "token": "tag", "pop": true}
+    ],
+    "attrvalue": [
+      {"match": "\"", "token": "string", "next": "attrstr"},
+      {"match": "[^\\s/>]+", "token": "string", "pop": true}
+    ],
+    "attrstr": {"default": "string", "rules": [
+      {"match": "(\")(/?>)", "groups": ["string", "tag"], "pop": 2},
+      {"match": "\"", "token": "string", "pop": true}
+    ]},
+    "percent": [
+      {"match": "%{{ident}}", "token": "label", "pop": true},
+      {"match": "%", "token": "error", "pop": true}
+    ]
+  }
+}

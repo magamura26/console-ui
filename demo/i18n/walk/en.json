@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "language": "English",
+    "code": "en",
+    "locale": "en-GB",
+    "direction": "ltr",
+    "decimal": ".",
+    "group": ","
+  },
+  "demo.walk.title": "Gallery walk",
+  "demo.walk.blurb": "A 3D gallery hung with this demo's own pages",
+  "demo.walk.lacks": "[hotkey::b]LAB[-] [text]No 3D in the framework.[-] One ray per column of half-block pixels.",
+  "demo.walk.status": "arrows walk and turn, Enter opens the picture ahead",
+  "demo.walk.open": "[accent::b]{page}[-] is in front of you: [hotkey]Enter[-] opens it",
+  "demo.walk.auto": "The camera walks by itself: press [hotkey]↑[-] to take over",
+  "demo.walk.keys": "[hotkey]↑ ↓[-] walk  [hotkey]← →[-] turn  [hotkey]A D[-] sideways  [hotkey]M[-] map  [hotkey]Home[-] door",
+  "demo.walk.home": "Home",
+  "demo.walk.help": "Gallery walk\n\nconsoleUI has no 3D. This page casts one ray for every column of half-block pixels through a map of four rooms; how far the ray goes gives the height of the wall, where it hits gives the column of the texture. The ceiling and the floor are gradients of the theme's colours, the walls fade into the distance in six steps. The six pictures are pages of this demo, shot by a hidden camera and taken again when the theme changes.\n\nKeys\n  ↑ ↓          walk forward and back (the wheel too)\n  ← →          turn\n  A  D         step to the left and to the right\n  Enter        open the page of the picture in front of you\n  M            show or hide the map\n  Home         back to the door\n  Tab          on to the rest of the demo\n\nUntil the first key the camera walks from picture to picture by itself, and again after 20 seconds without a key. Walls stop you; you slide along them."
+}

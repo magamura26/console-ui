@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "name": "go",
+  "title": "Go",
+  "aliases": ["golang"],
+  "extensions": [".go"],
+  "filenames": ["go.mod", "go.sum", "go.work"],
+  "vars": {
+    "ident": "[A-Za-z_][A-Za-z0-9_]*",
+    "esc": "\\\\(?:[abfnrtv\\\\'\\\"]|[0-7]{3}|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})",
+    "verb": "%(?:[-+# 0]*(?:[0-9]+|\\*)?(?:\\.(?:[0-9]+|\\*)?)?[vTtbcdoOqxXUeEfFgGsp]|%)",
+    "num": "0[xX][0-9a-fA-F_]+(?:\\.[0-9a-fA-F_]*)?(?:[pP][-+]?[0-9_]+)?i?|0[bB][01_]+|0[oO][0-7_]+|(?:[0-9][0-9_]*(?:\\.[0-9_]*)?|\\.[0-9][0-9_]*)(?:[eE][-+]?[0-9_]+)?i?"
+  },
+  "keywords": {
+    "keyword": ["chan", "const", "defer", "func", "go", "import", "interface", "map", "package", "range",
+      "struct", "type", "var"],
+    "keyword.control": ["if", "else", "for", "switch", "case", "default", "break", "continue", "return", "goto",
+      "fallthrough", "select"],
+    "constant": ["true", "false", "nil", "iota"],
+    "type": ["any", "bool", "byte", "comparable", "complex64", "complex128", "error", "float32", "float64",
+      "int", "int8", "int16", "int32", "int64", "rune", "string", "uint", "uint8", "uint16",
+      "uint32", "uint64", "uintptr"],
+    "builtin": ["append", "cap", "clear", "close", "complex", "copy", "delete", "imag", "len", "make", "max",
+      "min", "new", "panic", "print", "println", "real", "recover"]
+  },
+  "states": {
+    "root": [
+      {"match": "//(?:go:|export |line ).*$", "token": "meta"},
+      {"match": "//.*$", "token": "comment"},
+      {"match": "/\\*", "token": "comment", "push": "comment"},
+      {"match": "\"", "token": "string", "push": "string"},
+      {"match": "`", "token": "string", "push": "rawstr"},
+      {"match": "'[^'\\\\\\n]'", "token": "string"},
+      {"match": "(')({{esc}})(')", "groups": ["string", "string.escape", "string"]},
+      {"match": "{{num}}", "token": "number"},
+      {"match": "(func)(\\s+)(\\([^)]*\\)\\s*)?({{ident}})", "groups": ["keyword", null, null, "function"]},
+      {"match": "(type)(\\s+)({{ident}})", "groups": ["keyword", null, "class"]},
+      {"match": "(if|for|switch|return|select|case)(?:\\s*\\()", "groups": ["keyword.control"]},
+      {"match": "(func|go|defer|range|import|var|const|type)(?:\\s*\\()", "groups": ["keyword"]},
+      {"match": "(len|cap|make|new|append|copy|delete|panic|print|println|recover|close|min|max|clear|complex|real|imag)(?:\\s*\\()", "groups": ["builtin"]},
+      {"match": "(int|int8|int16|int32|int64|uint|uint8|uint16|uint32|uint64|uintptr|float32|float64|string|byte|rune|bool)(?:\\s*\\()", "groups": ["type"]},
+      {"match": "({{ident}})(?:\\s*\\()", "groups": ["function"]},
+      {"match": "\\.\\.\\.", "token": "operator"},
+      {"match": "(\\.)({{ident}})(?:\\s*\\()", "groups": [null, "function"]},
+      {"match": "(\\.)({{ident}})", "groups": [null, "property"]},
+      {"match": "{{ident}}", "keywords": true},
+      {"match": "[-+*/%=<>!&|^~:]+", "token": "operator"}
+    ],
+    "comment": {"default": "comment", "rules": [
+      {"match": "\\*/", "token": "comment", "pop": true}
+    ]},
+    "string": {"default": "string", "eol_pop": true, "rules": [
+      {"match": "\"", "token": "string", "pop": true},
+      {"match": "{{esc}}", "token": "string.escape"},
+      {"match": "{{verb}}", "token": "string.escape"},
+      {"match": "\\\\.", "token": "error"}
+    ]},
+    "rawstr": {"default": "string", "rules": [
+      {"match": "`", "token": "string", "pop": true},
+      {"match": "{{verb}}", "token": "string.escape"}
+    ]}
+  }
+}

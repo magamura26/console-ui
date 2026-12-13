@@ -1,0 +1,45 @@
+# Summary
+
+- [Start here](index.md)
+
+# User guide
+
+- [Run an application](user/run.md)
+- [Keyboard](user/keys.md)
+- [Mouse](user/mouse.md)
+- [Controls](user/controls.md)
+- [Menus, help and dialogs](user/menus-help-dialogs.md)
+- [Themes and language](user/themes-language.md)
+- [Configuration and environment](user/config.md)
+- [Display and terminal](user/display.md)
+- [Page designer](user/designer.md)
+- [Troubleshooting](user/troubleshooting.md)
+
+# Programmer guide
+
+- [Architecture](programmer/overview.md)
+- [Install](programmer/install.md)
+- [First application](programmer/first-app.md)
+- [Layout](programmer/layout.md)
+- [Widgets](programmer/widgets.md)
+- [Widgets added by the framework pillars](programmer/widgets-pillars.md)
+- [Containers, pages and forms](programmer/containers-forms.md)
+- [Input](programmer/input.md)
+- [Actions and keymaps](programmer/actions-keymaps.md)
+- [Event loop and background work](programmer/event-loop.md)
+- [Timers and animation](programmer/timers-animation.md)
+- [Events and watchable state](programmer/events-state.md)
+- [Rendering](programmer/rendering.md)
+- [Performance](programmer/performance.md)
+- [Styled text, Markdown, images and charts](programmer/rich-content.md)
+- [Syntax highlighting](programmer/syntax.md)
+- [Writing a syntax file](programmer/syntax-files.md)
+- [Dialogs and overlays](programmer/overlays.md)
+- [Themes and localization](programmer/themes-i18n.md)
+- [Page specs](programmer/specs.md)
+- [Transport and embedding](programmer/transport.md)
+- [Inline mode and prompt()](programmer/inline-prompt.md)
+- [Terminals inside an app](programmer/terminal.md)
+- [Platform backends](programmer/platforms.md)
+- [Testing](programmer/testing.md)
+- [Contributing](programmer/contributing.md)

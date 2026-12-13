@@ -1,0 +1,60 @@
+# Sample for the toml definition: every state and rule.
+title = "TOML Example"
+bare-key_1 = true
+"quoted key" = 'literal value'
+'literal key' = "tab\there \"quoted\" \u00e9 \U0001F600 bad \q escape"
+site."google.com" . name = false
+unterminated = "abc
+
+integer = 42
+negative = -17
+big = 1_000_000
+hex = 0xDEAD_beef
+octal = 0o755
+binary = 0b1101
+float = 3.14
+exp = -2.5e+10
+special = [inf, nan, +inf]
+
+odt = 1979-05-27T07:32:00Z
+offset = 1979-05-27 00:32:00.999999-07:00
+local_date = 1979-05-27
+local_time = 07:32:00.5
+
+basic_ml = """
+Roses are red \
+   Violets are blue\n
+  tab:\t, quote: \" and "two" and ""
+"""
+literal_ml = '''
+C:\path\no\escapes
+  'single' and ''double'' quotes
+'''
+trailing = """closed on one line""" # comment after
+trailing_lit = '''closed too''' # another
+unclosed_lit = 'no closing quote
+
+[package]
+name = "console_ui"   # trailing comment
+version = "2.14.2"
+authors = ["a", 'b', """c"""]
+numbers = [ 1, 2.5, 0x1F,
+  # a comment inside an array
+  { x = 1, y = "two", z.w = [true, false] },
+  [ [ 3 ], [ ] ],
+]
+point = { x = 1.5, "y z" = -2, nested = { deep = 'yes' } }
+
+[dependencies.serde]
+version = "1"
+features = ["derive"]
+
+[[bin]]
+name = "first"
+
+[[ bin ]]
+name = "second"
+path = 'src/second.rs'
+
+["quoted.table" . 'x']
+key = "value"

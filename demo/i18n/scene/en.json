@@ -1,0 +1,15 @@
+{
+  "demo.scene.title": "Scenes",
+  "demo.scene.blurb": "Plasma, fire, a starfield, falling glyphs and a Mandelbrot explorer",
+  "demo.scene.lacks": "[hotkey::b]LAB[-] [text]No pixels in the framework.[-] A ▀ cell is two, painted per frame.",
+  "demo.scene.name.plasma": "Plasma",
+  "demo.scene.name.fire": "Fire",
+  "demo.scene.name.stars": "Stars",
+  "demo.scene.name.rain": "Rain",
+  "demo.scene.name.mandel": "Mandelbrot",
+  "demo.scene.keys": "[hotkey]1-5[-] or [hotkey]←→[-] scene",
+  "demo.scene.keys.mandel": "[hotkey]wheel[-] zoom · [hotkey]drag[-] pan · [hotkey][[ ][-] depth",
+  "demo.scene.status": "1-5: scene",
+  "demo.scene.status.mandel": "+/-: zoom",
+  "demo.scene.help": "Scenes\n\nconsoleUI paints characters, not pixels. The half block ▀ shows its\nforeground above its background, so a widget that sets both colours of\nevery cell has square pixels: twice as many rows of them as there are text\nrows. The kit's Shader does that for an effect, a function of the time that\nreturns a picture.\n\n  Plasma       sine fields added up, in the theme's colours\n  Fire         two layers of noise scrolling upward, cooled toward the top\n  Stars        a starfield; each star's place follows from the time alone\n  Rain         falling glyphs: characters this time, one per cell\n  Mandelbrot   the set, to explore\n\nKeys on the picture\n  1 .. 5       the scene\n  ← →          the scene before / after (in the fractal they pan)\n  Tab          on to the switch\n\nMandelbrot\n  wheel        zoom in and out at the pointer\n  drag         move the picture\n  arrows       move by a tenth\n  + -          zoom at the centre\n  ] [          more / fewer iterations (32 to 1024)\n  Home         back to the whole set\nA view is computed row by row on a worker thread, a coarse pass first, and\nshown as the rows arrive; the line at the bottom counts up. Zoom or move\nwhile it is busy and the work is dropped for the new view. Every scene\ntakes its colours from the theme, and a still app shows one still frame."
+}

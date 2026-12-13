@@ -1,0 +1,150 @@
+{
+  "demo.tour.home": "Startseite",
+  "demo.tour.count": "{n}/{total}",
+  "demo.tour.speed": "{speed}x",
+  "demo.tour.hint": "{speed} · Space: Pause · andere Taste: Stopp",
+  "demo.tour.hint.short": "jede Taste beendet die Tour",
+  "demo.tour.hint.paused": "pausiert · Space: weiter · andere Taste: Stopp",
+  "demo.tour.hint.paused.short": "pausiert · Space: weiter",
+  "demo.tour.small": "Diese Seite braucht ein größeres Terminal. Weiter zur nächsten Seite.",
+  "demo.tour.cast.title": "Rundgang durch die consoleUI-Demo",
+  "demo.tour.record.title": "Tour aufzeichnen",
+  "demo.tour.record.over": "{name} existiert bereits. Überschreiben?",
+  "demo.tour.record.busy": "Tour wird aufgezeichnet: {pct} %",
+  "demo.tour.record.done": "Tour aufgezeichnet, {time}, {size}: {path}",
+  "demo.tour.record.failed": "Die Aufzeichnung ist fehlgeschlagen. {error}",
+
+  "demo.tour.home.hello": "Die Tour führt automatisch durch alle Seiten. Lehn dich zurück.",
+  "demo.tour.home.preview": "Beim Verschieben der Markierung erscheint die Live-Vorschau der Seite.",
+  "demo.tour.home.bye": "Damit endet die Tour. Mit Ctrl+P findest du jede Seite.",
+
+  "demo.tour.layout.intro": "Ein Flex, alle Parameter live einstellbar",
+  "demo.tour.layout.flip": "orientation wechselt von h zu v, die Karten stehen untereinander",
+  "demo.tour.layout.justify": "Zwei feste Karten, dann justify: center, end, between",
+
+  "demo.tour.containers.split": "Zwei verschachtelte SplitPane-Elemente mit gemeinsamen Rahmenlinien",
+  "demo.tour.containers.scroll": "Eine ScrollView und ein Akkordeon aus Collapsible-Abschnitten",
+  "demo.tour.containers.frames": "Panelrahmen, Trennlinien und eine verschiebbare Registerleiste",
+  "demo.tour.containers.align": "Neun Felder: jede Kombination aus justify und align",
+
+  "demo.tour.inputs.intro": "Zehn Eingabe-Widgets von Text bis Datum und Uhrzeit",
+  "demo.tour.inputs.mirror": "Die Ansicht rechts folgt jeder Änderung",
+
+  "demo.tour.selectors.intro": "Alle Auswahlfelder aktualisieren denselben Satz",
+  "demo.tour.selectors.fuzzy": "Unscharfe Suche: die Buchstaben p, g, s in dieser Reihenfolge",
+  "demo.tour.selectors.sentence": "Eine andere Servergröße aktualisiert die Bestellung unten",
+
+  "demo.tour.forms.coded": "Ein in Python geschriebenes Formular",
+  "demo.tour.forms.json": "Dasselbe Formular aus einer JSON-Datei geladen",
+  "demo.tour.forms.spec": "Und das JSON, das das Formular aus Code ausgibt",
+
+  "demo.tour.datagrid.intro": "Eine Million Zeilen. Nur die sichtbaren werden erzeugt.",
+  "demo.tour.datagrid.filter": "Ein Hintergrund-Thread filtert alle Zeilen",
+  "demo.tour.datagrid.market": "Live-Kurse: Preise blinken, Sortierung und Auswahl bleiben erhalten",
+
+  "demo.tour.charts.intro": "Linien- und Balkendiagramm, Sparkline, Messanzeige und Zeichenfläche live",
+  "demo.tour.charts.source": "Andere Datenquelle: Zufallsbewegung, dann Sägezahn",
+
+  "demo.tour.text.markup": "Farbtags, ANSI-Ausgabe und anklickbare Bereiche",
+  "demo.tour.text.reveal": "Vier Einblendeffekte: wipe, scramble, converge, sand",
+  "demo.tour.text.markdown": "Markdown mit Tabellen, Code und Links",
+
+  "demo.tour.pictures.gallery": "PNG mit Alphakanal, JPEG und animiertes GIF in Halbblöcken",
+  "demo.tour.pictures.fit": "Ein Bild in vier Modi: contain, cover, stretch und none",
+
+  "demo.tour.dialogs.intro": "Alle Dialoge der App, jeder mit eigener Schaltfläche",
+  "demo.tour.dialogs.toasts": "Kurzmeldungen blockieren die Bedienung nicht. Hier sind zwei von vier Rollen zu sehen.",
+
+  "demo.tour.chrome.intro": "Vier Rahmenmodi, jeder in einer kleinen App",
+  "demo.tour.chrome.shadows": "Schatten aus- und wieder einschalten",
+
+  "demo.tour.system.intro": "Übergabe an Editor und Shell, Zwischenablage und Makros",
+  "demo.tour.system.keys": "Der Tastaturtest zeigt die Tasten der Tour: t, o, u, r",
+
+  "demo.tour.backup.intro": "Aufträge, Quellen, Zeitplan und Wiederherstellung",
+  "demo.tour.backup.run": "Jetzt starten: Dateien und Datenrate aus dem Hintergrundprozess",
+
+  "demo.tour.logs.intro": "Dreißigtausend Protokollzeilen live verfolgen",
+  "demo.tour.logs.regex": "Ein regulärer Ausdruck markiert die Treffer schon beim Tippen",
+
+  "demo.tour.monitor.intro": "CPU-Kerne, Speicher, Prozesse und Netzwerk live",
+  "demo.tour.monitor.sort": "Andere Sortierspalte: Die Zeilen werden weiter neu sortiert",
+
+  "demo.tour.kanban.intro": "Sprintboard mit WIP-Limit in zwei Spalten",
+  "demo.tour.kanban.drag": "Eine Karte kommt in Prüfung, damit ist das Limit um eins überschritten",
+  "demo.tour.kanban.keys": "Mit Shift+Left wieder zurück",
+
+  "demo.tour.fieldguide.intro": "Leseansicht mit eingebetteten Bildern",
+  "demo.tour.fieldguide.scroll": "Text, Bilder und Tabellen scrollen als ein Dokument",
+
+  "demo.tour.guide.intro": "Das Handbuch der Bibliothek mit Volltextsuche",
+  "demo.tour.guide.pages": "Beim Blättern im Verzeichnis öffnet sich die jeweilige Seite",
+
+  "demo.tour.files.intro": "Dieses Repository im schreibgeschützten Dateimanager",
+  "demo.tour.files.preview": "Die Vorschau passt sich dem Dateityp an",
+
+  "demo.tour.sheet.intro": "Tabellenkalkulation mit Formeln, Bezügen und Rückgängig-Funktion",
+  "demo.tour.sheet.edit": "Nach Eingabe der Aprilmiete werden die Summen neu berechnet",
+  "demo.tour.sheet.undo": "Ctrl+Z stellt den alten Wert wieder her",
+
+  "demo.tour.desktop.intro": "Manuell umgesetzte Stapelreihenfolge, Schatten und Zuschnitt",
+  "demo.tour.desktop.drag": "Ein Fenster wird an seiner Titelleiste verschoben",
+  "demo.tour.desktop.raise": "Ein Klick holt ein Fenster nach vorn",
+
+  "demo.tour.glass.intro": "Glasflächen über einem animierten GIF und einem Live-Diagramm",
+  "demo.tour.glass.move": "Die Fläche bewegt sich, der Inhalt darunter scheint durch",
+
+  "demo.tour.inception.inside": "Die gesamte Demo läuft in sich selbst",
+  "demo.tour.inception.keys": "Die Tasten erreichen die innere Demo, die eine Seite öffnet",
+  "demo.tour.inception.wall": "Designwand: eine Seite live in jedem Design",
+
+  "demo.tour.morph.intro": "Die Designs gehen fließend ineinander über",
+  "demo.tour.morph.blend": "Jede Farbrolle wird zwischen zwei Paletten überblendet",
+
+  "demo.tour.scene.plasma": "Pixel aus Halbblöcken: Plasma",
+  "demo.tour.scene.fire": "Feuer in den Farben des Designs",
+  "demo.tour.scene.rain": "Fallende Zeichen",
+  "demo.tour.scene.mandel": "Mandelbrot: Die Zeilen kommen aus einem Hintergrund-Thread",
+  "demo.tour.scene.zoom": "Das Mausrad zoomt um den Zeiger",
+
+  "demo.tour.bigtype.intro": "Großschrift aus drei Zeichen mit Farbverlauf",
+  "demo.tour.bigtype.typed": "Beim Tippen erscheint der Text in Blockschrift",
+
+  "demo.tour.race.intro": "Zwei Terminals, ein Lauf: alte gegen neue Leitung",
+  "demo.tour.race.baud": "Vierfache Baudrate: die neue Leitung ist zuerst fertig",
+
+  "demo.tour.rewind.intro": "Die Demo hat sich selbst aufgezeichnet, Bild für Bild",
+  "demo.tour.rewind.back": "Zwanzig Sekunden zurück: die Tour läuft rückwärts",
+
+  "demo.tour.cuts.intro": "Seitenschnitt: die neue Seite gleitet über die alte",
+  "demo.tour.cuts.keys": "Ziffern wählen den Schnitt: Türen, Schmelzen, Würfel",
+
+  "demo.tour.demolish.intro": "Die Seite baut sich aus fallenden Zellen auf",
+  "demo.tour.demolish.burst": "Explosion: Zellen fliegen aus dem Knopf, dann fallen sie",
+  "demo.tour.demolish.quake": "Beben: die Zeilen zittern, nichts geht kaputt",
+
+  "demo.tour.xray.boxes": "Rahmen: jedes Widget umrandet, mit Art und Größe",
+  "demo.tour.xray.contrast": "Kontrast: rot, gelb, grün nach dem WCAG-Verhältnis",
+  "demo.tour.xray.colours": "Farben: der Bildschirm bei Protanopie",
+  "demo.tour.xray.find": "Suchen: jeder Treffer des Texts leuchtet auf",
+
+  "demo.tour.gravity.land": "Ein Anmeldeformular fällt an seinen Platz",
+  "demo.tour.gravity.drop": "Fallen: jedes Element fällt und springt",
+  "demo.tour.gravity.type": "Auch ein gefallenes Element nimmt Eingaben an",
+  "demo.tour.gravity.tidy": "Aufräumen: jedes Element springt auf seinen Platz",
+
+  "demo.tour.walk.auto": "Eine 3D-Galerie, die von selbst geht",
+  "demo.tour.walk.enter": "Enter vor einem Bild öffnet dessen Seite",
+
+  "demo.tour.designer.build": "Der Seiten-Designer der Bibliothek baut ein Formular",
+  "demo.tour.designer.add": "Widgetart wählen, Enter: es kommt ins Formular",
+  "demo.tour.designer.undo": "Ctrl+Z nimmt das letzte Widget zurück",
+
+  "demo.tour.slides.intro": "Ein Vortrag über console_ui, im Terminal gehalten",
+  "demo.tour.slides.cuts": "Jeder Folienwechsel ist ein Schnitt; C wechselt die Art",
+  "demo.tour.slides.chart": "Ein Live-Diagramm auf einer Folie",
+  "demo.tour.slides.app": "Ein laufendes Programm auf der Folie: Regler und Balken",
+
+  "demo.tour.tricks.intro": "Was dem Framework fehlt und wie die Demo es umsetzt",
+  "demo.tour.tricks.tour": "Der letzte Eintrag ist diese Tour"
+}

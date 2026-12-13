@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "name": "dockerfile",
+  "title": "Dockerfile",
+  "aliases": ["docker", "containerfile"],
+  "extensions": [".dockerfile"],
+  "filenames": ["Dockerfile", "Containerfile"],
+  "first_line": ["^#\\s*(?:syntax|escape)\\s*=\\s*\\S*(?:docker|\\\\|`)", "^FROM\\s+\\S+(?:\\s+(?i:AS)\\s+\\S+)?\\s*$"],
+  "vars": {
+    "var": "\\$(?:\\{[^}]*\\}|[A-Za-z_][A-Za-z0-9_]*)",
+    "kw": "(?i:ADD|ARG|CMD|COPY|ENTRYPOINT|ENV|EXPOSE|FROM|HEALTHCHECK|LABEL|MAINTAINER|ONBUILD|RUN|SHELL|STOPSIGNAL|USER|VOLUME|WORKDIR)"
+  },
+  "states": {
+    "root": [
+      {"match": "^\\s*#\\s*(?:syntax|escape|check)\\s*=.*$", "token": "meta"},
+      {"match": "^\\s*#.*$", "token": "comment"},
+      {"match": "^(\\s*)((?i:ONBUILD))(\\s+)({{kw}})\\b", "groups": [null, "keyword", null, "keyword"], "push": "args"},
+      {"match": "^(\\s*)((?i:FROM))\\b", "groups": [null, "keyword"], "push": "from"},
+      {"match": "^(\\s*)((?i:ENV|ARG|LABEL))\\b", "groups": [null, "keyword"], "push": "kv"},
+      {"match": "^(\\s*)((?i:HEALTHCHECK))\\b", "groups": [null, "keyword"], "push": "hc"},
+      {"match": "^(\\s*)({{kw}})\\b", "groups": [null, "keyword"], "push": "args"}
+    ],
+    "common": [
+      {"match": "$", "token": null, "pop": true},
+      {"match": "\"", "token": "string", "push": "dq"},
+      {"match": "'", "token": "string", "push": "sq"},
+      {"match": "\\\\.", "token": null},
+      {"match": "{{var}}", "token": "variable"},
+      {"match": "--[A-Za-z][A-Za-z0-9_-]*", "token": "attribute"},
+      {"match": "\\b\\d+(?:\\.\\d+)*\\b", "token": "number"},
+      {"match": "&&|\\|\\||[|;&<>]", "token": "operator"},
+      {"match": "[\\[\\],]", "token": "punctuation"}
+    ],
+    "args": [
+      {"match": "\\\\\\s*$", "token": "operator", "next": "cont"},
+      {"include": "common"}
+    ],
+    "from": [
+      {"match": "\\\\\\s*$", "token": "operator", "next": "cont"},
+      {"match": "\\b((?i:AS))(\\s+)([A-Za-z0-9_.-]+)", "groups": ["keyword", null, "type"]},
+      {"include": "common"}
+    ],
+    "kv": [
+      {"match": "\\\\\\s*$", "token": "operator", "next": "cont_kv"},
+      {"match": "([A-Za-z_][A-Za-z0-9_.-]*)(=)", "groups": ["variable", "operator"]},
+      {"include": "common"},
+      {"match": "[A-Za-z_]", "token": null, "push": "kv_word"}
+    ],
+    "kv_word": {"eol_pop": true, "rules": [
+      {"match": "(?![A-Za-z0-9_.-])", "token": null, "pop": true},
+      {"match": "--[A-Za-z][A-Za-z0-9_-]*", "token": "attribute"},
+      {"match": "\\b[0-9]+(?:\\.[0-9]+)*\\b(?=[^.]|\\.\\D|\\.?$)", "token": "number"},
+      {"match": "\\b\\d+(?:\\.\\d+)*\\b", "token": "number", "pop": true},
+      {"match": "[A-Za-z0-9_.-]", "token": null}
+    ]},
+    "hc": [
+      {"match": "\\\\\\s*$", "token": "operator", "next": "cont"},
+      {"match": "\\b(?:CMD|NONE)\\b", "token": "keyword"},
+      {"include": "common"}
+    ],
+    "cont": [
+      {"match": "^\\s*#.*$", "token": "comment"},
+      {"match": "^", "token": null, "next": "args"}
+    ],
+    "cont_kv": [
+      {"match": "^\\s*#.*$", "token": "comment"},
+      {"match": "^", "token": null, "next": "kv"}
+    ],
+    "dq": {"default": "string", "rules": [
+      {"match": "\\\\\\s*$", "token": "string"},
+      {"match": "\\\\.", "token": "string.escape"},
+      {"match": "{{var}}", "token": "variable"},
+      {"match": "\"", "token": "string", "pop": true},
+      {"match": "$", "token": null, "pop": 2}
+    ]},
+    "sq": {"default": "string", "rules": [
+      {"match": "\\\\\\s*$", "token": "string"},
+      {"match": "'", "token": "string", "pop": true},
+      {"match": "$", "token": null, "pop": 2}
+    ]}
+  }
+}

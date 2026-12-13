@@ -1,0 +1,12 @@
+{
+  "demo.loading.title": "Loading overlay",
+  "demo.loading.blurb": "Dimmed busy layer with spinner and progress",
+  "demo.loading.help": "LoadingOverlay and app.loading()\n\n  Tab / Enter      move to a button, press it\n  Cover the list   spinner and a progress bar over the list; the list takes no keys\n  Cover the page   the whole page; Esc cancels, else it ends after 4 s\n\napp.loading(widget, text, progress, on_cancel) returns a handle:\nupdate(text=, progress=) and close(), safe from worker threads.\nThe spinner runs on a timer, never on the idle tick.",
+  "demo.loading.idle": "Idle",
+  "demo.loading.list": "Loading the list",
+  "demo.loading.page": "Working on the page",
+  "demo.loading.done": "Finished",
+  "demo.loading.cancelled": "Cancelled with Esc",
+  "demo.loading.btn.list": "Cover the list",
+  "demo.loading.btn.page": "Cover the page"
+}

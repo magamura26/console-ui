@@ -1,0 +1,20 @@
+{
+  "demo.bigtype.title": "Óriásbetűk",
+  "demo.bigtype.blurb": "Tömbbetűs feliratok, nagy óra, saját szöveg és futófény",
+  "demo.bigtype.lacks": "[hotkey::b]LAB[-] [text]A keretrendszerben nincs óriásbetű.[-] Öt sor magas betűk a █ ▀ ▄ jelekből.",
+  "demo.bigtype.banner": "consoleUI",
+  "demo.bigtype.banner2": "ORIASBETUK",
+  "demo.bigtype.clock": "Óra · a színátmenet a sorok mentén fut lefelé",
+  "demo.bigtype.text.label": "Szöveg",
+  "demo.bigtype.text.default": "SZOVEG",
+  "demo.bigtype.text.hint": "írj ide",
+  "demo.bigtype.marquee": "JO VIZU FOLYONAL CSINOS HALASZ JEGES KODBEN KAJAKOZIK  0123456789  .:-!/",
+  "demo.bigtype.axis.x": "Vízszintes",
+  "demo.bigtype.axis.y": "Függőleges",
+  "demo.bigtype.colors.0": "Kiemelőszín",
+  "demo.bigtype.colors.1": "Meleg",
+  "demo.bigtype.colors.2": "Szivárvány",
+  "demo.bigtype.keys": "[hotkey]Tab[-] mező · [hotkey]←→[-] színátmenet",
+  "demo.bigtype.status": "gépelés: óriásbetűk",
+  "demo.bigtype.help": "Óriásbetűk\n\nA terminál egy betűméretet használ. A BigText öt sor magas betűket rak össze három jelből: a █ egy teljes cella, a ▀ és a ▄ a lekerekített sarkok félcellái. A készlet az A–Z betűket (a kisbetűket nagybetűként), a 0–9 számjegyeket, a szóközt és a . : - ! / jeleket ismeri. A többi karakter helye üres marad.\n\nAz oldalon\n  Felirat    betűk egy shader fölött. A fél cellát kitöltő betű másik felében látszik a shader.\n  Óra        helyi idő (statikus alkalmazásban 10:08:42), színátmenettel az öt soron át.\n  Szöveg     gépelés közben óriásbetűkké alakul. Ha nem fér el, a szöveg vége látható.\n  Futófény   a teljes készlet elhalad. A színátmenet helyben marad, így a betű útközben színt vált.\n  Magasabb terminálon egy második felirat jelenik meg csillagmező fölött.\n\nBillentyűk\n  Tab        a szövegmezőről a két kapcsolóra lép\n  ← →        a kapcsolón a színátmenet irányát, illetve színeit választja\nMinden szín a témából származik és követi a témaváltást."
+}
