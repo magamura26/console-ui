@@ -43,11 +43,11 @@ class TestButtonsBox(unittest.TestCase):
     # Digests of confirm's overlay (100x34 App) recorded from the stand-alone
     # implementation before confirm became a buttons_box wrapper.
     GOLDEN = {
-        "default": "df719ffc5d8166ec6ad0a5f08ed665caaa007daa",
-        "left": "f6e7bd565209b56da98b0c6c2a046561d26f808b",
-        "multiline": "9f6a07aa3238d67ca409c508ba731f4a0624ac21",
-        "long_title": "a677ee670487943610d556c3e36c1d89043746ac",
-        "wide": "ccaa2741c59d7650607f7ba135f8c6b330d3abf5",
+        "default": "4237ca153f82473bfa96fc6d00a0111b4b66016a",
+        "left": "6065383bf1bd192c6c3f1a492a9661947d9a9e6e",
+        "multiline": "0ffd4acaf7cb45010e0bed2407b3d6bfc08250e7",
+        "long_title": "db874677f5c9b32cfce93eac9388f2bdb1202912",
+        "wide": "7aa392fb36181a7861fe7419be01533f4d25ecaa",
     }
     CASES = {
         "default": (["ENTER"], dict(title="Delete", text="Remove 3 files?")),
@@ -68,11 +68,11 @@ class TestButtonsBox(unittest.TestCase):
                              self.GOLDEN[name], name)
 
     MSG_GOLDEN = {
-        "one": "2bb8e144d227b48d07aea0b282f2cfe434496ccc",
-        "two": "f4c753ddc7739a6adfff81205fcf9d00f81f27ff",
-        "multi": "a67fadfab4ff51f653070e611c9ce60902527fe5",
-        "wide": "67ea29f1d3402b294d1f4b38c698f600cd54b7f9",
-        "unk": "c8f7d91ee6325477af86bd06d88098ee2e28be55",
+        "one": "745acfeff1cdc36ad0b2c700ade6ee3adb0948f5",
+        "two": "cf7322de61fc728a981b8863793f6e4f77584e5a",
+        "multi": "fbf974bb61d02afc93331231521f162b6ec882a9",
+        "wide": "3c07e3e7db793677b12d5c7e210a8c1416e5107a",
+        "unk": "1b4d4b939ab3f652e9c8e55b15e8451b332d5b25",
     }
     MSG_CASES = {
         "one": (["ENTER"], ("info", "T", ["x"], None)),

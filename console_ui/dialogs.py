@@ -569,8 +569,9 @@ def buttons_box(app, title, lines, buttons, default=None, icon=None, role=None,
     win = _Win()
 
     def geom(scr):
+        extra = 1 if icon else 0
         w = max(display_width(str(title)) + 8,
-                *([display_width(l) + pad for l in lines] + [min_w]))
+                *([display_width(l) + pad + extra for l in lines] + [min_w]))
         return win.rect(scr, w, len(lines) + 5)
 
     def draw(scr):
@@ -578,13 +579,15 @@ def buttons_box(app, title, lines, buttons, default=None, icon=None, role=None,
         _frame(scr, x, y, w, h, title)
         if fill:
             scr.fill(x + 1, y + 1, w - 2, h - 2, " ", "text", "winBg")
+        # An icon may draw 2 columns wide: keep two cells between it and the text.
+        tx = x + (5 if icon else 4)
         if icon:
             scr.put(x + 2, y + 2, icon, role or "info", "winBg", BOLD)
         for i, l in enumerate(lines):
             if y + 2 + i >= y + h - 2:
                 break
-            scr.text(x + 4, y + 2 + i, l, "textDim", "winBg", 0,
-                     clip=w - 6, ellipsis=True)
+            scr.text(tx, y + 2 + i, l, "textDim", "winBg", 0,
+                     clip=w - (tx - x) - 2, ellipsis=True)
         _draw_buttons(scr, x, y + h - 2, w, buttons, state["btn"])
 
     def handle(ev):

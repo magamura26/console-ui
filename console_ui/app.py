@@ -2846,7 +2846,7 @@ class App:
         y = 0 if self.chrome == "none" else 1
         for text, role, _exp in self._toasts:
             icon = self._TOAST_ICONS.get(role, "•")
-            bw = min(display_width(text) + display_width(icon) + 5,
+            bw = min(display_width(text) + display_width(icon) + 6,
                      max(8, scr.cols - 2))
             if y + 3 > scr.rows:
                 break
@@ -2854,7 +2854,7 @@ class App:
             scr.shadow(bx, y, bw, 3)
             scr.box(bx, y, bw, 3, role, "winBg2", "single")
             scr.put(bx + 2, y + 1, icon, role, "winBg2", BOLD)
-            tx = bx + 2 + display_width(icon) + 1
+            tx = bx + 2 + display_width(icon) + 2  # icon may draw 2 columns wide
             scr.text(tx, y + 1, text, role, "winBg2", BOLD,
                      clip=max(0, bx + bw - 1 - tx), ellipsis=True)
             y += 3
