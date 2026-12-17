@@ -133,10 +133,10 @@ Every slot, with the role that paints it when a theme says nothing. The table is
 | Part | Slots (default role) |
 |---|---|
 | `menubar` | `bg` (`winBg2`), `fg` (`text`), `selBg` (`selBg`), `selFg` (`selFg`), `muted` (`textMuted`), `hint` (`textDim`) |
-| `menu` | `bg` (`winBg2`), `fg` (`text`), `border` (`accent`), `divider` (`border`), `selBg` (`selBg`), `selFg` (`selFg`), `disabled` (`disabled`), `muted` (`textMuted`) |
+| `menu` | `bg` (`winBg2`), `fg` (`text`), `border` (`accent`), `divider` (`accent`), `selBg` (`selBg`), `selFg` (`selFg`), `disabled` (`disabled`), `muted` (`textMuted`) |
 | `statusbar` | `bg` (`winBg2`), `fg` (`label`), `accent` (`accent`), `hint` (`textDim`), `muted` (`textMuted`) |
 | `hotkeybar` | `bg` (`winBg2`), `fg` (`text`), `key` (`hotkey`) |
-| `dialog` | `bg` (`winBg`), `fg` (`text`), `border` (`accent`), `titleBg` (`accent`), `titleFg` (`titleBarActiveFg`), `dim` (`textDim`), `muted` (`textMuted`), `label` (`label`), `accent` (`accent`), `hotkey` (`hotkey`), `divider` (`border`), `listBg` (`winBg2`), `selBg` (`selBg`), `selFg` (`selFg`) |
+| `dialog` | `bg` (`winBg`), `fg` (`text`), `border` (`accent`), `titleBg` (`accent`), `titleFg` (`titleBarActiveFg`), `dim` (`textDim`), `muted` (`textMuted`), `label` (`label`), `accent` (`accent`), `hotkey` (`hotkey`), `divider` (`accent`), `listBg` (`winBg2`), `selBg` (`selBg`), `selFg` (`selFg`) |
 | `tooltip` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`) |
 | `toast` | `bg` (`winBg2`) |
 | `loading` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `accent` (`accent`), `dim` (`textDim`) |

@@ -86,7 +86,7 @@ EXTRA_PIECES = {
 #: role name, not a colour.
 REFERENCE = {
     "choose": "1767d1cd5f37c7f7",
-    "command_palette": "12446ad5a192100d",
+    "command_palette": "a816d1f9518768ba",
     "confirm": "69bf769d6212d2ac",
     "desk_boxed": "63ba37d7e9b8a34f",
     "desk_focused": "31ce9320b459c0e0",
@@ -98,7 +98,7 @@ REFERENCE = {
     "loading": "077495707e726c55",
     "loading_tiny": "bbdc396d05ba65f7",
     "menu_on_demand": "e0d2b8c1a3f7efe7",
-    "menu_open": "f87ddaf4865cf685",
+    "menu_open": "ddf72d58dc8fb750",
     "menu_scroll": "8a3a8388d733a1f7",
     "message_box": "eb64be4f51678d6d",
     "none": "c9b8d87f7092a2fd",

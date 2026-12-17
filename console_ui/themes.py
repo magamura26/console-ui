@@ -85,7 +85,7 @@ PARTS = {
         "bg": "winBg2",
         "fg": "text",
         "border": "accent",     # the box and its scroll arrows
-        "divider": "border",    # a separator item
+        "divider": "accent",    # a separator item, in the frame's color
         "selBg": "selBg",
         "selFg": "selFg",
         "disabled": "disabled",
@@ -120,7 +120,7 @@ PARTS = {
         "label": "label",       # a field label
         "accent": "accent",     # a group heading, the key capture prompt
         "hotkey": "hotkey",     # the keys of the key bindings dialog
-        "divider": "border",    # a divider row
+        "divider": "accent",    # a divider row, in the frame's color
         "listBg": "winBg2",     # the list that fills choose
         "selBg": "selBg",
         "selFg": "selFg",
