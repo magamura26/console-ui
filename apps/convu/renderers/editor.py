@@ -29,6 +29,9 @@ class _Preferences:
 
 
 class _Editor(EditorView):
+    insert_caret = "underline"  # small caret for INS, block for OVR
+    trail = True                # a fading trail on cursor jumps
+
     def status_text(self):
         left, right = super().status_text()
         prefix = "EDIT *" if self.modified else "EDIT"

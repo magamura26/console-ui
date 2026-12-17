@@ -755,5 +755,86 @@ class ColourTests(unittest.TestCase):
         self.assertEqual(_cell(_draw(v, focused=False), 0, 0)[1], "text")
 
 
+# ---------------------------------------------------------------------------
+# caret shapes and the jump trail
+# ---------------------------------------------------------------------------
+class CaretTests(unittest.TestCase):
+    def _at(self, scr, r, col):
+        return scr.at[(VY + 1 + r) * scr.cols + VX + 1 + col]
+
+    def test_insert_caret_underline_and_overwrite_block(self):
+        from console_ui.screen import UNDERLINE
+        v = _ed(b"abc\n")
+        self.assertEqual(_cell(_draw(v), 0, 0)[2], "accent")     # block by default
+        v.insert_caret = "underline"
+        scr = _draw(v)
+        ch, fg, bg = _cell(scr, 0, 0)
+        self.assertEqual((ch, fg), ("a", "accent"))
+        self.assertNotEqual(bg, "accent")
+        self.assertTrue(self._at(scr, 0, 0) & UNDERLINE)
+        v.overwrite = True
+        self.assertEqual(_cell(_draw(v), 0, 0)[2], "accent")
+
+    def _trail_view(self):
+        data = b"".join(b"line %02d %s\n" % (i, b"x" * 40) for i in range(12))
+        v = _ed(data)
+        v.trail = True
+        now = [0.0]
+        v.clock = lambda: now[0]
+        _draw(v)
+        return v, data, now
+
+    def _glyphs(self, scr):
+        out = []
+        for r in range(VIS):
+            for col in range(IW):
+                ch = _cell(scr, r, col)[0]
+                if ch in "\u2588\u2593\u2592\u2591\u00b7":
+                    out.append((col, r, ch))
+        return out
+
+    def test_a_jump_draws_a_trail_that_ends(self):
+        v, data, now = self._trail_view()
+        self.assertFalse(v.animating)
+        v.goto_offset(data.index(b"line 08") + 30)
+        scr = _draw(v)
+        self.assertTrue(v.animating)
+        self.assertEqual(self._glyphs(scr), [(0, 0, "\u2588")])
+        now[0] = v.trail_time / 2
+        got = self._glyphs(_draw(v))
+        self.assertEqual([g for _c, _r, g in got if g == "\u2588"], ["\u2588"])
+        self.assertTrue(all(0 < c < 30 and 0 < r < 8 for c, r, _g in got))
+        now[0] = v.trail_time
+        self.assertEqual(self._glyphs(_draw(v)), [])
+        self.assertFalse(v.animating)
+
+    def test_short_moves_and_edits_draw_no_trail(self):
+        v, data, now = self._trail_view()
+        _keys(v, "DOWN")
+        _draw(v)
+        self.assertFalse(v.animating)
+        _keys(v, "END")                         # a jump along the row
+        _draw(v)
+        self.assertTrue(v.animating)
+        now[0] = 1.0
+        _draw(v)
+        _keys(v, "ENTER", "ENTER", "ENTER")     # an edit: no trail
+        _draw(v)
+        self.assertFalse(v.animating)
+
+    def test_no_trail_unless_asked_or_unfocused(self):
+        data = b"".join(b"line %02d\n" % i for i in range(12))
+        v = _ed(data)
+        _draw(v)
+        v.goto_offset(data.index(b"line 09"))
+        _draw(v)
+        self.assertFalse(v.animating)
+        v.trail = True
+        _draw(v, focused=False)
+        v.goto_offset(0)
+        _draw(v, focused=False)
+        self.assertFalse(v.animating)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -195,18 +195,29 @@ def draw_field(scr, x, y, w, focused, right=True, *, t=None, part="input"):
     return br
 
 
-def draw_caret(scr, x, y, ch=" ", fg=None, *, t=None, part="input"):
+def draw_caret(scr, x, y, ch=" ", fg=None, *, t=None, part="input", shape="block",
+               bg=None):
     """The caret cell of a focused text field: ``ch`` in the input background
     colour over an accent block. Also parks the hardware cursor there when
     the Screen has one (``Screen.cursor``), for IMEs and screen readers.
     While a blinking caret is in its off half (``Screen.caret_on`` False,
     see ``App.caret_blink``) the block is left out and the cell keeps the
     text the field drew there. ``fg`` None is the ``bg`` slot of the theme
-    part ``part`` under the palette ``t``; the block is its ``caret``."""
+    part ``part`` under the palette ``t``; the block is its ``caret``.
+
+    ``shape="underline"`` is the small caret (an editor's insert mode): the
+    cell keeps ``ch`` on ``bg`` (None: the part's ``bg``), underlined and
+    in the ``caret`` colour, so the character under it stays readable."""
     if getattr(scr, "caret_on", True):
-        if fg is None:
-            fg = _theme_part(t, part, "bg")
-        scr.put(x, y, ch, fg, _theme_part(t, part, "caret"))
+        caret = _theme_part(t, part, "caret")
+        if shape == "underline":
+            if bg is None:
+                bg = _theme_part(t, part, "bg")
+            scr.put(x, y, ch, caret, bg, UNDERLINE | BOLD)
+        else:
+            if fg is None:
+                fg = _theme_part(t, part, "bg")
+            scr.put(x, y, ch, fg, caret)
     if hasattr(scr, "cursor"):
         scr.cursor = (x, y)
 

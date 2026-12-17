@@ -904,6 +904,7 @@ class MarkdownView(TextView):
         self.on_region = self._follow
         self.links = []
         self.headings = []
+        self._blocks = []
 
     def set_text(self, text):
         self.text = "" if text is None else str(text)
@@ -943,12 +944,21 @@ class MarkdownView(TextView):
             self._regions = doc.regions or [[]]
             self._wrapped = [(i, markup.plain(row)) for i, row in enumerate(self._styled)]
             self.links, self.headings = doc.links, doc.headings
+            self._blocks = doc.blocks
             # hyperlinks for the terminal: the links to an address with a
             # scheme (not "#heading", not a relative path)
             urls = {str(k): u for k, u in enumerate(self.links) if _SCHEME.match(u)}
             self._links = ([[(urls[rid], a, b) for rid, a, b in row if rid in urls]
                             for row in self._regions] if urls else None)
         return self._wrapped
+
+    def row_of_line(self, line):
+        """The row (from the top of the text, not of the view) that shows
+        line ``line`` (0-based) of the Markdown source at the view's width:
+        exact at the start of a block and in code, an estimate inside a
+        wrapped paragraph. See ``markdown.Document.row_of_line``."""
+        rows = self._rows()
+        return markdown.row_of_line(self._blocks, len(rows), line)
 
     def marked_link(self):
         """The address of the marked link, or None."""

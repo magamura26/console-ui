@@ -112,6 +112,9 @@ class Document:
     ``syntax``    True when some fenced code was coloured (``render(...,
                   syntax=True)``): the colours then depend on the palette
                   the text was laid out for
+    ``blocks``    ``(line, row)`` where each top-level block starts: the
+                  0-based line of the source text and its first row, in
+                  order; ``row_of_line`` reads it
     """
 
     def __init__(self):
@@ -120,6 +123,41 @@ class Document:
         self.regions = []
         self.links = []
         self.headings = []
+        self.blocks = []
+
+    def row_of_line(self, line):
+        """The row that shows line ``line`` (0-based) of the source text.
+        Inside a block the rows are shared out evenly between its lines,
+        so a wrapped paragraph gives an estimate, a code block the exact
+        row."""
+        return row_of_line(self.blocks, len(self.rows), line)
+
+
+def row_of_line(blocks, nrows, line):
+    """``Document.row_of_line`` over a ``Document.blocks`` list and the
+    number of rows, for a caller that keeps only those two."""
+    if not blocks or nrows <= 0:
+        return 0
+    lo, hi = 0, len(blocks)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if blocks[mid][0] <= line:
+            lo = mid + 1
+        else:
+            hi = mid
+    if lo == 0:
+        return 0
+    l0, r0 = blocks[lo - 1]
+    if lo < len(blocks):
+        l1, r1 = blocks[lo]
+        last = r1 - 1
+    else:
+        l1, r1, last = None, nrows, nrows - 1
+    if l1 is None or l1 <= l0:
+        row = r0 + (line - l0)
+    else:
+        row = r0 + (line - l0) * (r1 - r0) // (l1 - l0)
+    return max(0, min(row, last, nrows - 1))
 
 
 def slug(text):
@@ -158,6 +196,8 @@ def render(text, width, syntax=False, palette=None):
         doc.regions.append(regions)
     doc.links = work.links
     doc.headings = work.headings
+    doc.blocks = [(work.origin[i], row) for i, row in work.marks
+                  if i < len(work.origin) and row < len(doc.rows)]
     return doc
 
 
@@ -421,13 +461,15 @@ class _Renderer:
         self.refs = {}
         self.links = []
         self.headings = []
+        self.origin = []            # the source line of each prepared line
+        self.marks = []             # (prepared line, row) of top-level blocks
 
     def prepare(self, text):
         """The lines of ``text``: line ends unified, tabs expanded, control
         characters dropped, ``[ref]: address`` lines taken out."""
         raw = str(text).replace("\r\n", "\n").replace("\r", "\n").split("\n")
         lines, fence = [], None
-        for line in raw:
+        for number, line in enumerate(raw):
             line = _CONTROL.sub("", line).expandtabs(4)
             if fence is None:
                 f = _fence(line)
@@ -442,6 +484,7 @@ class _Renderer:
             elif _closes(line, fence):
                 fence = None
             lines.append(line)
+            self.origin.append(number)
         return lines
 
     # ---- blocks ---------------------------------------------------------- #
@@ -471,6 +514,9 @@ class _Renderer:
             if not line.strip():
                 i += 1
                 continue
+            if top:
+                # where gap() puts the block's first row
+                self.marks.append((i, len(rows) + (1 if rows and not tight else 0)))
             if depth > MAX_NEST:                    # too deep: plain text
                 j = i
                 while j < n and lines[j].strip():

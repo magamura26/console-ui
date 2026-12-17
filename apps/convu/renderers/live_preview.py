@@ -13,6 +13,7 @@ class _Split(SplitPane):
 
     narrow_preview = False
     on_reflow = None
+    on_draw = None
     geometry = None
 
     @property
@@ -42,8 +43,10 @@ class _Split(SplitPane):
         return divider
 
     def draw(self, scr, t, app, focused):
+        self.layout()
+        if self.on_draw:
+            self.on_draw()
         if self.narrow:
-            self.layout()
             self.draw_children(scr, t, app, focused)
         else:
             super().draw(scr, t, app, focused)
@@ -72,6 +75,7 @@ class LivePreview(BaseRenderer):
         self.rendered = None
         self.paused = False
         self.anchor = (0, None)
+        self.synced = None
 
     def attach(self, doc, host):
         if (
@@ -89,6 +93,8 @@ class LivePreview(BaseRenderer):
         self.preview.frame = editor.frame
         self.split = _Split(*rect, first=editor, second=self.preview, min_size=16)
         self.split.on_reflow = self._reflow
+        self.split.on_draw = self.sync
+        self.synced = None
         doc.listeners.append(self.invalidate)
         self.rendered = None
         self.paused = False
@@ -153,6 +159,44 @@ class LivePreview(BaseRenderer):
         self.paused = bool(error)
         self.rendered = key[:3]
 
+    #: Share of the preview's height at its top and at its bottom where the
+    #: cursor's rendered line makes the preview move.
+    follow_margin = 0.10
+
+    def sync(self):
+        """Keep the editor's cursor line in view in the preview, lazily.
+        While that line is shown in the middle of the preview the preview
+        stays still. When it falls into the top or bottom ``follow_margin``
+        of the preview, the preview scrolls just enough to bring it back to
+        that edge. When it is off the preview (a page key, a jump, an edit
+        that moved the text), the preview scrolls so the line sits on the
+        same row as the cursor in the editor. Runs before each draw but looks only when
+        the cursor line, its row, the rendered text or the preview size
+        changed, so a wheel scroll of the preview stays until then."""
+        preview = self.preview
+        if not self.active or preview is None or self.paused or self.rendered is None:
+            return
+        line = self.editor.position()[0]
+        offset = self.editor.cursor_row()
+        if line is None or offset is None:
+            return
+        key = line, offset, self.rendered, preview.w, preview.h
+        if key == self.synced:
+            return
+        self.synced = key
+        target = preview.row_of_line(line - 1)
+        vis = max(1, preview.frame_inset()[3])
+        margin = max(1, int(vis * self.follow_margin))
+        pos = target - preview.top
+        if margin <= pos <= vis - 1 - margin:
+            return
+        if 0 <= pos < margin:
+            preview.scroll_to(max(0, target - margin))
+        elif vis - 1 - margin < pos < vis:
+            preview.scroll_to(max(0, target - (vis - 1 - margin)))
+        else:
+            preview.scroll_to(max(0, target - offset))
+
     def capture(self, doc):
         if self.preview and not self.paused:
             self.anchor = self.preview.anchor()
@@ -182,4 +226,5 @@ class LivePreview(BaseRenderer):
         if self.invalidate in self.doc.listeners:
             self.doc.listeners.remove(self.invalidate)
         self.split.on_reflow = None
-        self.doc = self.split = self.preview = None
+        self.split.on_draw = None
+        self.doc =self.split = self.preview = None

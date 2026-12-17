@@ -160,3 +160,72 @@ def test_limit_and_encoding(mount):
     assert not s.live.paused
     assert "caf\xe9" in s.harness.frame().text()
     assert "\x1b" not in s.preview.text
+
+
+def test_preview_follows_the_editor_cursor(mount):
+    doc = DocumentSession.new("draft.md")
+    text = b"".join(b"# H%d\n\npara %d\n\n" % (i, i) for i in range(60))
+    doc.buffer.edit(0, 0, text)
+    s = mount(doc)
+    s.harness.frame()
+    inset = s.preview.frame_inset()[1]
+    for n in (40, 1, 24):
+        s.editor.goto_offset(text.index(b"# H%d\n" % n))
+        frame = s.harness.frame().text().splitlines()
+        row = s.editor.cursor_row()
+        assert row is not None
+        y = s.preview.y + inset + row
+        shown = frame[y][s.preview.x:s.preview.x + s.preview.w]
+        assert ("H%d " % n) in shown + " "
+    # a wheel scroll of the preview stays until the cursor moves
+    s.app.mouse_at = (s.preview.x + 2, s.preview.y + 2)
+    top = s.preview.top
+    assert s.split.on_wheel(1, s.app)
+    s.harness.frame()
+    assert s.preview.top != top
+    moved = s.preview.top
+    s.harness.frame()
+    assert s.preview.top == moved
+    s.editor.goto_offset(text.index(b"# H30\n"))
+    s.harness.frame()
+    assert s.preview.top != moved
+
+
+def test_preview_follows_lazily(mount):
+    doc = DocumentSession.new("draft.md")
+    text = b"".join(b"# H%d\n\npara %d\n\n" % (i, i) for i in range(60))
+    doc.buffer.edit(0, 0, text)
+    s = mount(doc)
+    s.editor.goto_offset(0)
+    s.harness.frame()
+    assert s.preview.top == 0
+    vis = s.preview.frame_inset()[3]
+    margin = max(1, int(vis * s.live.follow_margin))
+
+    def pos():
+        line = s.editor.position()[0]
+        return s.preview.row_of_line(line - 1) - s.preview.top
+
+    # small moves in the middle of the preview leave it still
+    for _ in range(4):
+        s.editor.on_key("DOWN", s.app)
+        s.harness.frame()
+    assert s.preview.top == 0 and margin <= pos() <= vis - 1 - margin
+    # walking down: once the line reaches the bottom zone the preview
+    # scrolls just enough to keep it at the edge of that zone
+    tops = []
+    for _ in range(40):
+        s.editor.on_key("DOWN", s.app)
+        s.harness.frame()
+        assert 0 <= pos() <= vis - 1
+        tops.append(s.preview.top)
+    assert tops[-1] > 0
+    assert all(b - a <= 4 for a, b in zip(tops, tops[1:]))
+    # a page key takes the line off the preview: it lines up with the editor
+    s.editor.goto_offset(0)
+    s.harness.frame()
+    before = s.editor.position()[0]
+    s.editor.on_key("PGDN", s.app)
+    s.harness.frame()
+    assert s.editor.position()[0] > before
+    assert pos() == s.editor.cursor_row()

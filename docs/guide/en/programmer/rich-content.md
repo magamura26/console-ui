@@ -159,6 +159,7 @@ Every link is a region. `]` and `[` mark the next and previous link. Enter or a 
 | `marked_link()` | The address of the marked link, or None |
 | `headings` | `(level, text, row)` for every heading outside quotes and lists |
 | `scroll_to_heading(ref)` | Puts a heading on the top row. `ref` is an index into `headings`, the heading text or its anchor (`"#the-heading"`). False when there is no such heading |
+| `row_of_line(line)` | The row that shows line `line` (0-based) of the Markdown source at the current width. Exact where a block starts and inside code; an estimate inside a wrapped paragraph. Use it to keep a preview beside an editor |
 
 ### Untrusted text
 

@@ -261,6 +261,27 @@ v.show_whitespace = True
 v.selection = (120, 148)     # bytes 120 to 147 are highlighted
 ```
 
+## EditorView caret
+
+`EditorView` (`console_ui.widgets_edit`) paints its own caret; the terminal cursor stays hidden. These class attributes set how it looks. Set them on the instance or in a subclass. The defaults keep the plain block caret.
+
+| Attribute | Default | Effect |
+|---|---|---|
+| `insert_caret` | `"block"` | `"underline"` shows a small caret in insert mode: the character under it stays, underlined in the caret colour. Overwrite mode (Insert key) always shows the block |
+| `trail` | `False` | A fading trail runs along the straight line from the old caret cell to the new one when a move without an edit jumps two rows or more, or eight columns or more on its row. While it runs, `animating` is True and the app repaints |
+| `trail_glyphs` | `"█▓▒░·"` | The trail from head to tail. Its length is the trail's length |
+| `trail_time` | `0.08` | Seconds the head takes to reach the new caret |
+
+`App.caret_blink` makes either caret blink.
+
+```python
+from console_ui.widgets_edit import EditorView
+
+class Editor(EditorView):
+    insert_caret = "underline"
+    trail = True
+```
+
 ## Inspector
 
 `console_ui.devtools`, global action `devtools.inspector` on `Ctrl+F12` (`F12` and `Shift+F12` stay the FPS indicator and the uncapped toggle). The panel is drawn last, docked right (44 columns; the whole screen under 100 columns) and is never in `app.widgets`. While it is open it takes keys and mouse first; the quit keys, `F12` / `Shift+F12`, focus reports and resizes still reach the app. `Esc` or `Ctrl+F12` closes it.

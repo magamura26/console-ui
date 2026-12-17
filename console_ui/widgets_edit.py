@@ -104,7 +104,7 @@ from .bytesource import (PENDING, LINE_MAX, ByteSource, LocalSource, BytesSource
 from .editbuf import (EditBuffer, BufferSource, ReplaceAllJob, SaveJob, FileSink,
                       UNCOUNTED, sniff)
 from .screen import display_width
-from .widgets import Widget, draw_caret, draw_scrollbar, split_shift, word_left, word_right
+from .widgets import Widget, _theme_part, draw_caret, draw_scrollbar, split_shift, word_left, word_right
 from .widgets_view import (ENCODINGS, FileViewer, layout_line, _ENC_NAMES, _num,
                            _SyntaxLines, _char_styles, _pick_language)
 
@@ -135,7 +135,7 @@ class _ES(object):
                  "job_done", "job_timer", "gen", "rows_key", "rows", "progress_t",
                  "queue", "goal", "last_kind", "last_search", "last_repl", "owns", "sub",
                  "syn", "memo", "drawing", "deferred", "want_reveal",
-                 "retry", "fix_top", "rect", "version", "roles")
+                 "retry", "fix_top", "rect", "version", "roles", "caret_at", "trail")
 
     def __init__(self):
         self.reader = self.index = self.bsrc = None
@@ -163,6 +163,8 @@ class _ES(object):
         self.rect = None            # [anchor column, cursor column] of a block
         self.version = -1
         self.roles = {}             # (start, end) -> roles of a visible line
+        self.caret_at = None        # ((col, row), buffer version) of the last caret
+        self.trail = None           # (cells, start time) of a running jump trail
 
 
 class _Rows(object):
@@ -216,6 +218,19 @@ class EditorView(Widget):
     #: Files up to this size get their lines counted in the background
     #: when the status line needs a line number that is not known yet.
     auto_count = 64 << 20
+    #: Caret in insert mode: "block" (as in overwrite mode) or "underline"
+    #: (the small caret). Overwrite mode always shows the block.
+    insert_caret = "block"
+    #: Draw a fading trail along the straight line from where the caret was
+    #: to where it lands, when a jump with no edit moves it two rows or more,
+    #: or eight columns or more on its row.
+    trail = False
+    #: The trail from head to tail; its length is the number of glyphs.
+    trail_glyphs = "\u2588\u2593\u2592\u2591\u00b7"
+    #: Seconds the trail takes to run from the old caret to the new one.
+    trail_time = 0.08
+    #: The clock the trail is timed with.
+    clock = staticmethod(time.monotonic)
 
     def __init__(self, x, y, w, h, source=None, path=None, buffer=None, encoding=None,
                  read_only=False, tab_size=8, indent_size=4, use_tabs=None, syntax="auto",
@@ -2026,6 +2041,22 @@ class EditorView(Widget):
             st.memo = (key, res)
         return res
 
+    def cursor_row(self):
+        """The row of the cursor inside the text area (0 is its top row),
+        or None while the cursor is not on screen or not laid out yet."""
+        buf = self.buffer
+        if buf is None:
+            return None
+        c = buf.cursor
+        try:
+            rows = self._screen()
+        except _Pending:
+            return None
+        for r, (s, ce, _ns) in enumerate(rows.lines):
+            if s <= c <= ce:
+                return r
+        return None
+
     def status_text(self):
         st = self._st
         line, col = self.position()
@@ -2055,6 +2086,11 @@ class EditorView(Widget):
         return left, right
 
     # ---- draw ---------------------------------------------------------------
+    @property
+    def animating(self):
+        """True while a jump trail is running (``App`` repaints then)."""
+        return self._st.trail is not None
+
     def draw(self, scr, t, app, focused):
         st = self._st
         if app is not None:
@@ -2096,6 +2132,7 @@ class EditorView(Widget):
         buf = self.buffer
         if focused and buf is not None:
             c = buf.cursor
+            at = None
             for r, (s, ce, ns) in enumerate(rows.lines):
                 if s <= c <= ce:
                     try:
@@ -2104,10 +2141,23 @@ class EditorView(Widget):
                     except _Pending:
                         break
                     if 0 <= col < iw:
-                        cells = rows.rows[r][0]
-                        chh = cells[col] if col < len(cells) and cells[col] else " "
-                        draw_caret(scr, cx + col, cy + r, chh, "winBg2")
+                        at = (col, r)
                     break
+            self._draw_trail(scr, cx, cy, iw, vis, at, buf.version)
+            if at is not None:
+                col, r = at
+                cells, _fg, bgs = rows.rows[r][:3]
+                chh = cells[col] if col < len(cells) and cells[col] else " "
+                if self.overwrite or self.insert_caret != "underline":
+                    draw_caret(scr, cx + col, cy + r, chh, "winBg2")
+                else:
+                    if isinstance(bgs, (list, tuple)):
+                        cbg = bgs[col] if col < len(bgs) and bgs[col] else "winBg2"
+                    else:
+                        cbg = bgs or "winBg2"
+                    draw_caret(scr, cx + col, cy + r, chh, shape="underline", bg=cbg)
+        else:
+            self._st.caret_at = self._st.trail = None
         if ch >= 2:
             left, right = self.status_text()
             sy = cy + vis
@@ -2127,9 +2177,54 @@ class EditorView(Widget):
                        min(first, max(0, size - seen)), focused, t=t)
 
 
+    def _draw_trail(self, scr, cx, cy, iw, vis, at, version):
+        """Start a trail when the caret jumped since the last frame (see
+        ``trail``) and draw the running one: the head moves from the old
+        caret cell to ``at`` in ``trail_time`` seconds, the tail follows it
+        and runs into the caret."""
+        st = self._st
+        last, st.caret_at = st.caret_at, ((at, version) if at is not None else None)
+        if not self.trail:
+            st.trail = None
+            return
+        now = self.clock()
+        if at is not None and last is not None and last[1] == version and last[0] != at:
+            dx, dy = at[0] - last[0][0], at[1] - last[0][1]
+            if abs(dy) >= 2 or abs(dx) >= 8:
+                st.trail = (_line_cells(last[0], at), now)
+        if st.trail is None:
+            return
+        cells, t0 = st.trail
+        glyphs = self.trail_glyphs
+        p = (now - t0) / max(0.01, float(self.trail_time))
+        if p >= 1.0 or not glyphs:
+            st.trail = None
+            return
+        head = int(p * (len(cells) - 1 + len(glyphs)))
+        fg = _theme_part(getattr(st.app, "palette", None), "input", "caret")
+        last_i = len(cells) - 1                 # the caret's own cell
+        for k, g in enumerate(glyphs):
+            i = head - k
+            if 0 <= i < last_i:
+                x, y = cells[i]
+                if 0 <= x < iw and 0 <= y < vis:
+                    scr.put(cx + x, cy + y, g, fg, "winBg2")
+
+
 # ---------------------------------------------------------------------------
 # helpers
 # ---------------------------------------------------------------------------
+def _line_cells(a, b):
+    """The cells of the straight line from ``a`` to ``b`` (``(col, row)``,
+    both ends included), one per step along the longer axis."""
+    (x0, y0), (x1, y1) = a, b
+    n = max(abs(x1 - x0), abs(y1 - y0))
+    if n == 0:
+        return [a]
+    return [(x0 + round((x1 - x0) * i / n), y0 + round((y1 - y0) * i / n))
+            for i in range(n + 1)]
+
+
 def _bisect_lt(b, x):
     """Index of the last element of sorted ``b`` below ``x``, or -1."""
     lo, hi = 0, len(b)

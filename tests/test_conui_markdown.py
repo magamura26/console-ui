@@ -543,6 +543,40 @@ class TestMarkdownView(unittest.TestCase):
         self.assertEqual(view.region_ids(), [])
         self.assertFalse(view.on_key("]", None))
 
+    def test_row_of_line_follows_the_width(self):
+        view = self._view()
+        last = self.SRC.split("\n").index("## Last Part")
+        plain = [text for _, text in view._rows()]
+        self.assertEqual(plain[view.row_of_line(last)], "Last Part")
+        view.w = 13
+        plain = [text for _, text in view._rows()]
+        self.assertEqual(plain[view.row_of_line(last)], "Last Part")
+
+
+class TestSourceRows(unittest.TestCase):
+    def test_block_starts_map_to_their_first_row(self):
+        src = "# Title\n\npara one\n\n```\na\nb\nc\n```\n\n- x\n- y\n"
+        doc = markdown.render(src, 40)
+        text = [markup.plain(r) for r in doc.rows]
+        lines = src.split("\n")
+        self.assertEqual(text[doc.row_of_line(0)], "Title")
+        self.assertEqual(text[doc.row_of_line(2)].strip(), "para one")
+        self.assertEqual(text[doc.row_of_line(6)].strip(), "b")
+        self.assertIn("x", text[doc.row_of_line(lines.index("- x"))])
+
+    def test_reference_lines_keep_the_numbering(self):
+        src = "[a]: http://a\n\n# One\n\ntext\n\n[b]: http://b\n\n# Two\n"
+        doc = markdown.render(src, 40)
+        text = [markup.plain(r) for r in doc.rows]
+        self.assertEqual(text[doc.row_of_line(2)], "One")
+        self.assertEqual(text[doc.row_of_line(8)], "Two")
+
+    def test_out_of_range_lines_are_clamped(self):
+        doc = markdown.render("# A\n\nb\n", 20)
+        self.assertEqual(doc.row_of_line(-5), 0)
+        self.assertEqual(doc.row_of_line(999), len(doc.rows) - 1)
+        self.assertEqual(markdown.render("", 20).row_of_line(3), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
