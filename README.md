@@ -1,12 +1,4 @@
 # ConsoleUI — a text-mode UI framework for the terminal
-# Markdown headin 1
-## Heading 2
-### Headin 3
-
-```bash
-export test=123123
-
-```
 `console_ui` is a dependency-free Python framework for building real text-mode
 interfaces: the kind that run in a terminal or over SSH. Character-cell
 buffer, truecolor ANSI rendering, box-drawing widgets, keyboard- and
