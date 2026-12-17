@@ -6,7 +6,7 @@ run_demo.py: the consoleUI demo.
 
 Everything lives in the ``demo`` package beside this file; this launcher only
 calls ``demo.main()``. The file name carries the major and minor version the
-demo was made for.
+demo was made for. 
 """
 import sys
 from pathlib import Path

@@ -1,7 +1,27 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
+`console-ui` 1.1.0 and `console-ui-core` 1.1.0. `conmux` 0.2.0. New packages:
+`convu` 1.1.0 and `contheme` 0.1.0. `console-ui` 1.0.1 was not published to
+PyPI; its change is part of this release.
+
+| package | version | what it is |
+|---|---|---|
+| `console-ui` | 1.1.0 | the framework, pure Python, standard library only |
+| `console-ui-core` | 1.1.0 | optional Rust accelerator; same output byte for byte |
+| `conmux` | 0.2.0 | terminal multiplexer built on the framework (Linux only) |
+| `convu` | 1.1.0 | viewer, editor and file comparator |
+| `contheme` | 0.1.0 | theme builder |
+
+`CORE_ABI` is 6 in this release (5 in 1.0.0): `console-ui` 1.1.0 loads only
+`console-ui-core` 1.1.0, and runs in pure Python with an older one.
+
+- Added cell edges (`Screen.edges`, `EDGE_TOP`, `EDGE_BOTTOM`, `EDGE_LEFT`, `EDGE_RIGHT`) and the window frame `"edge"`.
+- Added `App.shell_window()`, a shell in a window, and `App.modal(handle, draw, *, finished=None)`.
+- ConMux 0.2.0: Shell in a window from the panes and from the file manager.
+- ConVU: Zen mode; the Markdown preview is offered for Markdown files only.
+- Fixed the scrollback compression on Python builds whose zlib is zlib-ng (Windows 3.14 among them): its level 1 hardly compressed text with little repetition, so the history passed its byte budget. The level is now chosen by library.
 - Added `App.set_hover(on)`, which switches pointer-motion reports while the program runs. Assigning `hover` after `run` started had no effect on the terminal, so a page that turned it on later got no tooltips. The demo's Dialogs page uses it.
 - Fixed the demo's Text page: the Diff tab was empty because its box had no size.
 - Added the product logos. `console_ui.logo` holds the four marks (ConsoleUI, CONMUX, CONTHEME, CONVU) at 16, 32 and 64 pixels, drawn with half blocks in their own colours: `logo.names()`, `logo.sizes()`, `logo.cells()`, `logo.fit()` and the widget `logo.Logo`. The About box shows the logo named by the class attribute `App.LOGO` (default `"ConsoleUI"`, `None` for none) beside `App.about_lines()`, at 32 pixels on a screen of 100 x 30 cells or more, else 16, and without it when the screen is too small; `buttons_box` takes it as the keyword `logo=`. ConMux, ConTheme and ConVU show their own. `message_box` is unchanged. New tab Logos on the demo page `pictures`.

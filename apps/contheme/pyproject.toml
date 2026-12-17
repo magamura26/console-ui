@@ -5,10 +5,29 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "contheme"
 version = "0.1.0"
-description = "ConsoleUI theme builder"
+description = "A theme builder for console-ui: change a colour and see real widgets follow."
+readme = "README.md"
 requires-python = ">=3.9"
-dependencies = ["console-ui>=1.0.1"]
 license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.LESSER"]
+dependencies = ["console-ui>=1.1.0"]
+authors = [{ name = "dprezzz" }]
+keywords = ["terminal", "theme", "colours", "tui"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: User Interfaces",
+]
+
+[project.urls]
+Homepage = "https://conui.csabagergely.hu"
+Source = "https://github.com/magamura26/console-ui"
+Changelog = "https://github.com/magamura26/console-ui/blob/main/CHANGELOG.md"
 
 [project.scripts]
 contheme = "contheme.__main__:main"

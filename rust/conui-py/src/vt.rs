@@ -105,6 +105,8 @@ struct Mods {
     array: Py<PyAny>,
     tc: &'static str,
     zlib: Py<PyAny>,
+    /// `console_ui.vt_history.LEVEL`: the zlib level of a history block.
+    level: i32,
     base64: Py<PyAny>,
     ascii: Vec<Py<PyAny>>,
 }
@@ -116,10 +118,18 @@ fn mods(py: Python<'_>) -> PyResult<&Mods> {
         let array = py.import("array")?.getattr("array")?;
         let tc = if array.call1(("I",))?.getattr("itemsize")?.extract::<usize>()? == 4 { "I" } else { "L" };
         let ascii = (0u32..128).map(|c| pystr(py, &[c]).unbind()).collect();
+        // The level the Python emulator uses (it depends on the zlib of the
+        // interpreter); 1 when the module is not there.
+        let level = py
+            .import("console_ui.vt_history")
+            .and_then(|m| m.getattr("LEVEL"))
+            .and_then(|v| v.extract::<i32>())
+            .unwrap_or(1);
         Ok(Mods {
             array: array.unbind(),
             tc,
             zlib: py.import("zlib")?.into_any().unbind(),
+            level,
             base64: py.import("base64")?.into_any().unbind(),
             ascii,
         })
@@ -156,7 +166,8 @@ impl Host for PyHost {
     }
     fn deflate(&mut self, raw: &[u8]) -> Vec<u8> {
         Python::attach(|py| -> PyResult<Vec<u8>> {
-            let z = mods(py)?.zlib.bind(py).call_method1("compress", (PyBytes::new(py, raw), 1))?;
+            let m = mods(py)?;
+            let z = m.zlib.bind(py).call_method1("compress", (PyBytes::new(py, raw), m.level))?;
             Ok(z.cast::<PyBytes>()?.as_bytes().to_vec())
         })
         .unwrap_or_default()

@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "conui-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "libc",
  "regex-automata",
@@ -21,7 +21,7 @@ dependencies = [
 
 [[package]]
 name = "conui-py"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "conui-core",
  "pyo3",

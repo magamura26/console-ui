@@ -62,8 +62,11 @@ ZIP = b"CVZ1"
 BLOCK_BYTES = 60000
 #: and never holds more rows than this
 BLOCK_ROWS = 4096
-#: zlib level: 1 is three times as fast as 6 and 10 % larger on terminal text
-LEVEL = 1
+#: zlib level: 1 is three times as fast as 6 and 10 % larger on terminal text.
+#: zlib-ng (the zlib of some Python builds, Windows 3.14 among them) has another
+#: level 1: quicker, but a third larger, and on text with little repetition
+#: hardly smaller than the raw block. Its level 2 is the like of zlib's 1.
+LEVEL = 2 if "zlib-ng" in getattr(zlib, "ZLIB_RUNTIME_VERSION", "") else 1
 #: a block that claims to unpack to more than this is refused
 MAX_RAW = 16 << 20
 #: a row of a block has at most this many cells: the widest pane there is

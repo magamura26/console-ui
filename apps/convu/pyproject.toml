@@ -5,11 +5,29 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "convu"
 version = "1.1.0"
-description = "ConsoleUI viewer, editor and comparator"
-requires-python = ">=3.9"
-dependencies = ["console-ui>=1.0.1"]
-license = "LGPL-3.0-or-later"
+description = "A viewer, editor and file comparator for the terminal, built on console-ui."
 readme = "README.md"
+requires-python = ">=3.9"
+license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.LESSER"]
+dependencies = ["console-ui>=1.1.0"]
+authors = [{ name = "dprezzz" }]
+keywords = ["terminal", "viewer", "editor", "diff", "markdown", "tui"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Text Editors",
+]
+
+[project.urls]
+Homepage = "https://conui.csabagergely.hu"
+Source = "https://github.com/magamura26/console-ui"
+Changelog = "https://github.com/magamura26/console-ui/blob/main/CHANGELOG.md"
 
 [project.scripts]
 convu = "convu.__main__:main"

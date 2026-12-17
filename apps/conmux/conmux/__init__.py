@@ -3,4 +3,4 @@
 Importing this package imports nothing else: no console_ui, no sockets.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

@@ -33,6 +33,10 @@ DEMO = os.path.join(REPO, "demo")
 #: Modules left out: the designer's widgets are its own internals (its
 #: preview pane), not part of the widget set an app builds with.
 SKIP_MODULES = {"console_ui.designer"}
+if os.name != "nt":
+    # the Windows pseudoconsole: it imports msvcrt, and shell_window imports
+    # it on Windows only
+    SKIP_MODULES.add("console_ui._conpty")
 
 #: Public widget names the demo need not show, each with its reason. Keep it
 #: to bases and abstract classes.
