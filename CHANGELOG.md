@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.1
+
+`console-ui` 1.1.1 and `convu` 1.1.1. `console-ui-core` stays 1.1.0
+(`CORE_ABI` 6, unchanged), as do `conmux` 0.2.0 and `contheme` 0.1.0.
+
+- Fixed the colour of separators in menus and dialogs: the parts `menu.divider` and `dialog.divider` now default to `accent`, the colour of the frame around them, so a separator line and its tee ends no longer stand out from the box. A theme can still set either part.
+- Added `markdown.Document.blocks` and `Document.row_of_line(line)`, and `MarkdownView.row_of_line(line)`: the rendered row that shows a line of the Markdown source, exact where a block starts and in code, an estimate inside a wrapped paragraph.
+- Added `EditorView.cursor_row()`, the cursor's row in the text area.
+- Added caret shapes to `EditorView`: `insert_caret = "underline"` draws a small caret in insert mode (overwrite keeps the block). `draw_caret` takes `shape="underline"` and `bg=`.
+- Added an opt-in jump trail to `EditorView` (`trail = True`): when the caret jumps two rows or more, or eight columns or more on its row, without an edit, a fading `█▓▒░·` line runs from the old cell to the new one in `trail_time` (0.08 s). The editor reports `animating` while it runs.
+- ConVU 1.1.1: the live Markdown preview follows the cursor. It stays still while the edited line is in the middle of the preview, scrolls along when the line reaches the top or bottom 10%, and lines the line up with the cursor after Page Up, Page Down or a jump. The editor shows the small caret in insert mode, the block in overwrite mode, and the jump trail.
+
 ## 1.1.0
 
 `console-ui` 1.1.0 and `console-ui-core` 1.1.0. `conmux` 0.2.0. New packages:

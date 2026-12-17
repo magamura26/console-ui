@@ -27,7 +27,7 @@ __all__ = ["App", "Screen", "BOX", "BOLD", "UNDERLINE", "ITALIC", "REVERSE",
            "DIM", "BLINK", "STRIKE", "hex_to_rgb",
            "themes", "widgets", "keyboard", "menus", "i18n", "transport",
            "core_backend"]
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 # Everything else resolves on first access (PEP 562, see ``_lazy``), so a
 # headless module (``console_ui.ptyproc``, ``vt``, ``cellcodec``,

@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "convu"
-version = "1.1.0"
+version = "1.1.1"
 description = "A viewer, editor and file comparator for the terminal, built on console-ui."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
-dependencies = ["console-ui>=1.1.0"]
+dependencies = ["console-ui>=1.1.1"]
 authors = [{ name = "dprezzz" }]
 keywords = ["terminal", "viewer", "editor", "diff", "markdown", "tui"]
 classifiers = [

@@ -2,7 +2,7 @@
 
 console_ui is a text-mode user interface framework for Python. It draws windows, panels, lists, tables, forms and dialogs in a terminal, takes keyboard and mouse input, and paints 24-bit colour. It uses only the standard library. It runs on Linux and on Windows 10 and newer consoles, locally or over SSH; macOS uses the same code as Linux and is not tested yet.
 
-This guide describes console_ui as of version 1.1.0 (`__version__` in `console_ui/__init__.py`).
+This guide describes console_ui as of version 1.1.1 (`__version__` in `console_ui/__init__.py`).
 
 ## Two parts
 
