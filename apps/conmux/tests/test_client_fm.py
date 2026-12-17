@@ -456,6 +456,21 @@ class Panels(unittest.TestCase):
         self.assertTrue(lst.selected_count())
         self.assertFalse([o for o in fake.other if o[0] in ("FM", "INPUT")])
 
+    def test_commands_menu_opens_a_separate_shell_in_the_panel_directory(self):
+        app, fake = fm_client(self, caps=P.CAP_FS | P.CAP_FLOATING)
+        calls = []
+        app.command = lambda name, args: calls.append((name, args))
+        commands = next(items for name, items in app.fm.menubar()
+                        if name.replace("&", "") == "Commands")
+        item = next(i for i in commands if i["command"] == "fm-shell-window")
+        item["action"](app)
+        self.assertEqual(calls, [("float", P.spawn_args(cwd="/data", window=app.layout.window_id,
+                                                       inherit=False))])
+        self.assertTrue(fake.model["panels"])
+        app.readonly = True
+        self.assertFalse(app.fm.run("fm-shell-window"))
+        self.assertEqual(len(calls), 1)
+
     def test_command_line_goes_to_the_companion_shell(self):
         app, fake = fm_client(self)
         fs = fake.fs

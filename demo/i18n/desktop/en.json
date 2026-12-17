@@ -1,7 +1,7 @@
 {
   "demo.desktop.title": "Floating windows",
   "demo.desktop.blurb": "Overlapping, draggable, resizable windows with live content",
-  "demo.desktop.lacks": "[hotkey::b]LAB[-] [text]No window class in the framework.[-] One container: z-order, shadow, clip.",
+  "demo.desktop.lacks": "[hotkey::b]F4[-] cycle active window frame · [hotkey::b]F6[-] next window",
   "demo.desktop.hint": "drag a title · drag ◢ · F1 keys",
   "demo.desktop.status": "F6: next window",
   "demo.desktop.win.chart": "Throughput",
@@ -15,5 +15,5 @@
   "demo.desktop.col.name": "NAME",
   "demo.desktop.col.cpu": "CPU %",
   "demo.desktop.col.mem": "MEM",
-  "demo.desktop.help": "Floating windows\n\nconsoleUI has no window class: widgets sit side by side and never overlap.\nThis page fakes a window manager with one container widget. It keeps a list\nof windows, draws them from the bottom up (shadow, box, title bar, then the\nchild clipped to the inside), and sends the mouse to the top window under\nthe pointer.\n\nMouse\n  drag a title bar     move the window\n  drag the ◢ corner    resize it\n  □ on the title       maximise / restore\n  × on the title       hide it\n  click anywhere       raise the window; the click goes on to what it holds\n  the bar at the bottom  show, raise or hide a window\n\nKeys\n  F6 / Shift+F6        next / previous window\n  1 .. 5               show, raise or hide that window\n  Ctrl+arrows          move the top window\n  Shift+arrows         resize it\n  F9                   maximise / restore\n  F8                   hide\n  other keys           go to what the top window holds (the table takes\n                       the arrows; elsewhere the arrows move the window)\n\nEvery window holds a live widget: a line chart, a table that re-sorts, a\nshader, a clock in block letters and an animated GIF."
+  "demo.desktop.help": "Floating windows\n\nF4 cycles the active window through cell edges, no frame, a title row, a titled box and the classic title bar. Cell edges and no frame give every cell to the content. Use the keyboard to move and resize these windows. Side lines depend on terminal support.\n\nMouse\n  drag a title bar     move the window\n  drag the ◢ corner    resize it\n  □ on the title       maximise / restore\n  × on the title       hide it\n  click anywhere       raise the window; the click goes on to what it holds\n  the bar at the bottom  show, raise or hide a window\n\nKeys\n  F6 / Shift+F6        next / previous window\n  1 .. 5               show, raise or hide that window\n  Ctrl+arrows          move the top window\n  Shift+arrows         resize it\n  F9                   maximise / restore\n  F8                   hide\n  other keys           go to what the top window holds (the table takes\n                       the arrows; elsewhere the arrows move the window)\n\nEvery window holds a live widget: a line chart, a table that re-sorts, a\nshader, a clock in block letters and an animated GIF."
 }

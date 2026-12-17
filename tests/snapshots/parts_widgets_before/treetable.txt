@@ -1,0 +1,57 @@
+                                                
+ Name              │Size ▲                      
+ ▸ setup.py        │               1▲           
+ ▸ docs            │               7▓           
+ ▾ src             │              40▓           
+     main.py       │              12▓           
+   ▾ lib           │              25▓           
+       a.py        │              20▓           
+                                    ▼           
+                                                
+                                                
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbcddddddbbbbbbbbbbaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaeaaaaaaaaaaa
+afffffffffffffffffffffffffffffffffffgaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaagaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaagaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaagaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaagaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaeaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhhhhhhhhh
+hjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkhhhhhhhhhhh
+hlllllllllllllllllllllllllllllllllllkhhhhhhhhhhh
+hjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkhhhhhhhhhhh
+hjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkhhhhhhhhhhh
+hjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkhhhhhhhhhhh
+hjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkhhhhhhhhhhh
+hjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+--- legend
+a text
+b label
+c border
+d accent
+e textDim
+f selFg
+g thumbFocus
+h bg
+i winBg
+j winBg2
+k troughBg
+l selBg

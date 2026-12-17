@@ -150,6 +150,7 @@ conmux desk -L work         # the sessions of server "work"
 | Part | What it does |
 |---|---|
 | Menu bar (row 0) | Session, Edit, Pane, Tab, Window, Desk. `F12`, a click on a label or on the `≡` at the left of the taskbar opens it. Everything the desk does is in these menus, so the mouse alone is enough |
+| Shell in a window | Choose **Pane → Shell in a window** to start a floating shell in the active session. Type `exit` to close it. |
 | Keys | Every key but `F12` goes to the active window, `Tab`, `Ctrl+C`, `F10` and `Alt` letters included. The conmux keys work there; Desk > Key bindings lists them as your config binds them |
 | Title bar | Drag to move, drag the `◢` corner to resize, double-click (or `□`) to maximize, `×` to close the window. Closing detaches: the session runs on |
 | Taskbar | One entry per window: a click raises it, or minimizes the active one. A dim entry (`·`) is a session without a window here; a click opens it |

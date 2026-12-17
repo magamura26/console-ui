@@ -1,0 +1,57 @@
+                                                
+   default            ► default ◄               
+ [ default ]          [ default ]               
+ default              default                   
+   primary            ► primary ◄               
+ [ primary ]          [ primary ]               
+ primary              primary                   
+   danger             ► danger ◄                
+ [ danger ]           [ danger ]                
+ danger               danger                    
+   off                  off                     
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbaaaaaaaaaacccccccccccaaaaaaaaaaaaaaa
+abbbbbbbbbbbaaaaaaaaaacccccccccccaaaaaaaaaaaaaaa
+abbbbbbbaaaaaaaaaaaaaacccccccaaaaaaaaaaaaaaaaaaa
+adddddddddddaaaaaaaaaacccccccccccaaaaaaaaaaaaaaa
+adddddddddddaaaaaaaaaacccccccccccaaaaaaaaaaaaaaa
+adddddddaaaaaaaaaaaaaacccccccaaaaaaaaaaaaaaaaaaa
+aeeeeeeeeeeaaaaaaaaaaaccccccccccaaaaaaaaaaaaaaaa
+aeeeeeeeeeeaaaaaaaaaaaccccccccccaaaaaaaaaaaaaaaa
+aeeeeeeaaaaaaaaaaaaaaaccccccaaaaaaaaaaaaaaaaaaaa
+afffffffaaaaaaaaaaaaaafffffffaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+ghhhhhhhhhhhggggggggggiiiiiiiiiiiggggggggggggggg
+ghhhhhhhhhhhggggggggggiiiiiiiiiiiggggggggggggggg
+ghhhhhhhggggggggggggggiiiiiiiggggggggggggggggggg
+gjjjjjjjjjjjggggggggggiiiiiiiiiiiggggggggggggggg
+gjjjjjjjjjjjggggggggggiiiiiiiiiiiggggggggggggggg
+gjjjjjjjggggggggggggggiiiiiiiggggggggggggggggggg
+gkkkkkkkkkkgggggggggggiiiiiiiiiigggggggggggggggg
+gkkkkkkkkkkgggggggggggiiiiiiiiiigggggggggggggggg
+gkkkkkkgggggggggggggggiiiiiigggggggggggggggggggg
+glllllllgggggggggggggglllllllggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+--- legend
+a text
+b btnFg
+c btnFocusFg
+d accentFg
+e #ffffff
+f disabled
+g bg
+h btnBg
+i btnFocusBg
+j accent
+k danger
+l winBg2

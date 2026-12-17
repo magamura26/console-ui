@@ -68,6 +68,7 @@ class LoadingOverlay(Widget):
     it covers its own rect; ``App.loading`` attaches it to a widget or the
     page and keeps the rect in step with it."""
     kind = "loading"
+    PART = "loading"
     stretch = "both"
     min_wh = (1, 1)
 
@@ -144,16 +145,18 @@ class LoadingOverlay(Widget):
         bh = rows + 2
         if bh > h:
             bh = h
+        bg, accent = self._part(t, "bg"), self._part(t, "accent")
         if bw < 4 or bh < 3:
             glyph = _FRAMES[self.frame % len(_FRAMES)]
-            scr.put(x, y, glyph, "accent", "winBg2", BOLD)
+            scr.put(x, y, glyph, accent, bg, BOLD)
             return
         bx, by = x + (w - bw) // 2, y + (h - bh) // 2
-        scr.box(bx, by, bw, bh, "border", "winBg2")
+        scr.box(bx, by, bw, bh, self._part(t, "border"), bg)
         iw = bw - 4
         ry = by + 1
-        scr.put(bx + 2, ry, _FRAMES[self.frame % len(_FRAMES)], "accent", "winBg2", BOLD)
-        scr.text(bx + 4, ry, _fit(text, iw - 2), "text", "winBg2")
+        dim = self._part(t, "dim")
+        scr.put(bx + 2, ry, _FRAMES[self.frame % len(_FRAMES)], accent, bg, BOLD)
+        scr.text(bx + 4, ry, _fit(text, iw - 2), self._part(t, "fg"), bg)
         ry += 1
         if p is not None and ry < by + bh - 1:
             frac = max(0.0, min(1.0, float(p)))
@@ -163,11 +166,11 @@ class LoadingOverlay(Widget):
             full, part = divmod(eighths, 8)
             bar = "█" * full + (_EIGHTHS[part] if part and full < n else "")
             bar += "░" * (n - len(bar))
-            scr.text(bx + 2, ry, bar, "accent", "winBg2")
-            scr.text(bx + 2 + n, ry, label, "textDim", "winBg2")
+            scr.text(bx + 2, ry, bar, accent, bg)
+            scr.text(bx + 2 + n, ry, label, dim, bg)
             ry += 1
         if hint and ry < by + bh - 1:
-            scr.text(bx + 2, ry, _fit(hint, iw), "textDim", "winBg2")
+            scr.text(bx + 2, ry, _fit(hint, iw), dim, bg)
 
     # ---- life cycle (loop thread) -------------------------------------------
     def _show(self, app):

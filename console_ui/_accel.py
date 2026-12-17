@@ -23,7 +23,7 @@ import sys
 
 #: Kernel interface version this console_ui expects; keep in step with
 #: ``CORE_ABI`` in ``rust/conui-core/src/lib.rs``.
-CORE_ABI = 5
+CORE_ABI = 6
 
 MODES = ("auto", "py", "rust")
 

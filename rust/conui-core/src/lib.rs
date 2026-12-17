@@ -16,4 +16,4 @@ pub mod wire;
 /// Version of the kernel interface that `console_ui/_accel.py` expects.
 /// Bump it whenever a kernel's signature or semantics change, together with
 /// `CORE_ABI` in `console_ui/_accel.py`.
-pub const CORE_ABI: u32 = 5;
+pub const CORE_ABI: u32 = 6;

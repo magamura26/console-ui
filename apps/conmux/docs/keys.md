@@ -125,7 +125,7 @@ Menus: Session, Window, Pane, Record, View, Help. "Pane menu" marks the commands
 | `help` | Key bindings | `Ctrl+B ?` |  |  |
 | `bind-key` | Bind a key... | `Ctrl+B b` |  |  |
 
-## File manager (117 commands)
+## File manager (118 commands)
 
 Keys are the Far Manager keys; none is behind the prefix. The menu "Panel" appears in both the Left and the Right menu of the F9 menu bar and acts on that side; "Viewer" and "Editor" are separate tables that act while the viewer or the editor is open.
 
@@ -215,6 +215,7 @@ Keys are the Far Manager keys; none is behind the prefix. The menu "Panel" appea
 | `fm-switch` | Other panel | `Tab` |  |
 | `fm-swap` | Swap panels | `Ctrl+U` |  |
 | `fm-toggle-panels` | Panels on/off (shell) | `Ctrl+O` |  |
+| `fm-shell-window` | Shell in a window | - |  |
 | `fm-mounts-left` | Mounts, left panel... | `Alt+F1` |  |
 | `fm-mounts-right` | Mounts, right panel... | `Alt+F2` |  |
 | `fm-cmdline-clear` | Clear the command line | `Escape` |  |

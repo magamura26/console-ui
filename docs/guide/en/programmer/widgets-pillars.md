@@ -137,7 +137,7 @@ assert Stepper(0, 0, 40, ["One", "Two", "Three"], current=1).steps == ["One", "T
 
 `Desk(wins=(), memory=None, taskbar=True)` is one container widget that adds overlapping windows to a layout that otherwise has none: a z-order list (bottom first, the last window is active), drag by the title bar, resize by the corner, maximise and close glyphs, a taskbar row (a press raises, reopens or hides a window; the digits `1` to `9` press an entry), geometry memory, and clamping to the work area on every layout, so a smaller terminal moves and shrinks what it must and a larger one gives it back. The desk is the one focus stop; it hands keys to the child of the top window, and an arrow the child has no use for moves the window. `children()` lists the children of the open windows, so the app's animation walk reaches them. `Desk.wallpaper(scr, t)` paints the plain desktop; a subclass overrides it to decorate (the Lab demo adds plasma, a clock and a GIF this way).
 
-`Window(key, title, child, spot=(0.5, 0.5, 0.4, 0.5), min_size=(14, 5), closable=True, resizable=True)`: until the first layout, `spot` is `(ax, ay, fw, fh)`, the size as a share of the work area (a whole number is that many cells) and the position as a share of the room left over. After that `x, y, w, h` hold the geometry in cells, relative to the work area, as the user left it. `memory` is a dict (a page's state) the geometry and z-order are kept in, so the windows are where they were after a remount. The child's `focusable` is set to False.
+`Window(key, title, child, spot=(0.5, 0.5, 0.4, 0.5), min_size=(14, 5), closable=True, resizable=True, raw=False, frame="classic")` uses the following geometry. Until the first layout, `spot` is `(ax, ay, fw, fh)`, the size as a share of the work area (a whole number is that many cells) and the position as a share of the room left over. After that `x, y, w, h` hold the geometry in cells, relative to the work area, as the user left it. `memory` is a dict (a page's state) the geometry and z-order are kept in, so the windows are where they were after a remount. The child's `focusable` is set to False.
 
 Actions of the desk (`window.*`): `cycle` (`F6`), `cycle_back` (`Shift+F6`), `close` (`F8`), `maximise` (`F9`), `move_left` / `right` / `up` / `down` (`Ctrl+arrows`, `Desk.STEP` = 2 columns, 1 row), `resize_left` / `right` / `up` / `down` (`Shift+arrows`).
 
@@ -157,6 +157,24 @@ assert desk.active().key == "log"
 app._dispatch("F8")                          # hide it
 assert not desk.find("log").open
 ```
+
+### Window frames
+
+Set `Window(..., frame="edge")` to draw lines on the outermost content cells. The window keeps its position and size when you change `win.frame`. Call `desk.layout()` to update the child immediately or let the next draw do it.
+
+| Frame | Content in a 32 × 9 window | Mouse controls |
+|---|---|---|
+| `classic` (default) | 30 × 7 | Solid title bar and resize corner |
+| `box` | 30 × 7 | Title in the top border and resize corner |
+| `rule` | 32 × 8 | Draggable title row |
+| `edge` | 32 × 9 | Every cell belongs to the child |
+| `none` | 32 × 9 | Every cell belongs to the child |
+
+In the Floating windows demo (`python run_demo.py --page desktop`), press F4 to cycle the active window through these styles. Use F6 to change windows, Ctrl+arrows to move and Shift+arrows to resize. In a raw window the child owns the keys, so keep a taskbar or provide another way to manage the window.
+
+For custom drawing, call `screen.edges(x, y, w, h)` after painting the contents. It preserves text, links and existing attributes. For a single cell, combine `EDGE_TOP`, `EDGE_BOTTOM`, `EDGE_LEFT` and `EDGE_RIGHT` with the usual flags, for example `screen.put(x, y, "A", at=BOLD | EDGE_TOP | EDGE_LEFT)`.
+
+The terminal determines which lines are visible. ANSI uses overline and underline where supported. Consoles that ignore overline may show only the bottom line. ConsoleUI adds transparent side lines automatically on terminals it recognizes as supporting Kitty graphics. Set `CONUI_EDGES=ansi` to disable graphics or `CONUI_EDGES=kitty` to request them explicitly. On a classic Windows console, `CONUI_EDGES=win32` enables native grid lines in full-screen mode. Windows may reduce the edge cells to its 16-colour palette. None of these settings changes the content area.
 
 ### Windows that change at run time
 

@@ -1,0 +1,56 @@
+                                                
+ ┌──────────────────────▲                       
+ │ item 0               █                       
+ │ item 1               █                       
+ │ item 2               ░                       
+ │ item 3               ░                       
+ │ item 4               ░                       
+ └──────────────────────▼                       
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbcaaaaaaaaaaaaaaaaaaaaaaa
+abaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaaaaaaaaaaaaaaaa
+abeeeffffeeeeeeeeeeeeeebdaaaaaaaaaaaaaaaaaaaaaaa
+abaaaaaaaaaaaaaaaaaaaaabgaaaaaaaaaaaaaaaaaaaaaaa
+abaaaaaaaaaaaaaaaaaaaaabgaaaaaaaaaaaaaaaaaaaaaaa
+abaaaaaaaaaaaaaaaaaaaaabgaaaaaaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbcaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhhhhhhhhhhhh
+hikkkkkkkkkkkkkkkkkkkkkijhhhhhhhhhhhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+--- legend
+a text
+b accent
+c textDim
+d thumbFocus
+e selFg
+f hotkey
+g thumb
+h bg
+i winBg2
+j troughBg
+k selBg

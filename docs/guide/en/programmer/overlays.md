@@ -92,7 +92,7 @@ The highlight starts on the last button. Esc returns the label of the first butt
 | Function | Signature |
 |---|---|
 | `input_box` | `input_box(app, title, prompt, value="", masked=False)` |
-| `buttons_box` | `buttons_box(app, title, lines, buttons, default=None, icon=None, role=None, hotkeys=None, escape=None, pad=8, min_w=28, fill=True)` |
+| `buttons_box` | `buttons_box(app, title, lines, buttons, default=None, icon=None, role=None, hotkeys=None, escape=None, pad=8, min_w=28, fill=True, *, logo=None)` |
 | `confirm` | `confirm(app, title, text, yes=None, no=None)` |
 | `choose` | `choose(app, title, items, sel=0, on_highlight=None)` |
 | `file_dialog` | `file_dialog(app, title, start=".", mode="open", filters=None)` |
@@ -116,8 +116,40 @@ Every dialog in `dialogs.py` opens centred, with a shadow and the title on the t
 | `escape` | The value returned on Esc, Ctrl+Q or Ctrl+C |
 | `pad`, `min_w` | The width rule: the largest of title width + 8, longest line + `pad`, and `min_w` |
 | `fill` | False skips the clear of the interior |
+| `logo` | Keyword only. A product logo (`logo.names()`) drawn left of the lines in place of the icon, see [The About box](#the-about-box). `None`, the default, draws none |
 
 It returns the index of the chosen button, or `escape` when dismissed. Left, Right, Up, Down, Tab and Shift+Tab move the highlight. Enter or Space activates it. A click on a button activates that button.
+
+### The About box
+
+`App.about()` opens the About box from the system menu (action `app.about`). It shows the lines of `about_lines()` beside the logo named by the class attribute `LOGO`:
+
+| Name | Default | Meaning |
+|---|---|---|
+| `App.LOGO` | `"ConsoleUI"` | The logo, one of `logo.names()`: `"ConsoleUI"`, `"CONMUX"`, `"CONTHEME"`, `"CONVU"`. `None` shows the info icon instead |
+| `App.about_lines()` | `["console_ui v<version>"]` | The text lines. Override it to show a program's own name and version |
+
+The logo is 32 pixels (32 by 16 cells) on a screen of 100 by 30 cells or more and 16 pixels (16 by 8 cells) below that. When even the small one would not fit, the box shows the icon and the lines as `message_box` does. Enter, Space or Esc closes the box. `message_box` itself never shows a logo.
+
+```python
+class Viewer(App):
+    LOGO = "CONVU"
+
+    def about_lines(self):
+        return ["Viewer 2.0", " made with console_ui v%s" % console_ui.__version__]
+```
+
+`console_ui.logo` holds the logos as pixel maps of 16, 32 and 64 pixels. Two pixels above each other share one cell (`▀`, `▄`, `█` or a blank), so a logo of `n` pixels is `n` columns by `n // 2` rows, in its own colours on its own dark tile under every theme:
+
+| Name | Meaning |
+|---|---|
+| `logo.names()` | The logo names |
+| `logo.sizes(name)` | The pixel sizes of one logo, smallest first |
+| `logo.cells(name, size=16)` | The rows of `(glyph, fg, bg)` cells, colours as `#rrggbb` |
+| `logo.fit(name, cols, rows)` | The largest size that fits that many cells, or `None` |
+| `logo.Logo(x, y, name, size=16)` | A widget that paints one logo. It takes no focus |
+
+An unknown name raises `KeyError`, a size the logo does not have `ValueError`.
 
 ### confirm
 
@@ -148,9 +180,11 @@ A file picker over one directory at a time: a list, an editable path field and, 
 |---|---|
 | `"open"` | Enter on a directory enters it. Enter on a file returns it. A typed path must be an existing file |
 | `"save"` | As `"open"`, but a typed name that does not exist yet is accepted when its parent directory exists |
-| `"dir"` | Files are not listed. Enter on a directory returns it; Right goes deeper |
+| `"dir"` | Enter or Select Folder returns the highlighted folder. Double-click or Right enters it. Left collapses a branch |
 
-`..` goes to the parent directory. Right or Space enters the highlighted directory in every mode. An unreadable directory lists as empty. Esc returns `None`.
+In Open and Save, double-click acts like Enter. Choose `..` to go up. Save keeps the typed filename while browsing. The caller handles overwrite confirmation and writing.
+
+The folder picker starts at the requested folder. Up adds one parent at a time. Use the arrows to expand or collapse a branch, Load more for the next page, and Retry after a read error. Stop scan or Esc interrupts an active scan. Esc while idle or Cancel dismisses the picker and returns `None`.
 
 ### command_palette
 

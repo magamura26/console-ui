@@ -515,6 +515,16 @@ class TestFileDialog(unittest.TestCase):
     def _run(self, keys, **kw):
         app = _app()
         kw.setdefault("start", self.tmp)
+        if kw.get("mode") == "dir":
+            # The simulated keyboard otherwise delivers Escape before the
+            # first timer tick. Wait for this tiny fixture only in the test.
+            modal = app.modal
+            def ready(handle, draw):
+                dlg = handle.__self__
+                dlg.tree.worker.join(2)
+                self.assertTrue(dlg.poll())
+                return modal(handle, draw)
+            app.modal = ready
         res, frames = _drive(app, keys, lambda: app.file_dialog("Open file", **kw))
         return app, res, frames
 
@@ -594,8 +604,7 @@ class TestFileDialog(unittest.TestCase):
         res, _ = _drive(app, ["TAB", "ENTER"],
                         lambda: app.file_dialog("Pick dir", start=self.tmp,
                                                 mode="dir"))
-        # ".." is highlighted first, so the path field holds the parent dir.
-        self.assertTrue(_same(res, os.path.dirname(os.path.abspath(self.tmp))))
+        self.assertTrue(_same(res, self.tmp))
 
     # ---- filters ----------------------------------------------------------
     FILTERS = [("Python files", "*.py"), ("All files", "*.*")]

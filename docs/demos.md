@@ -60,20 +60,21 @@ changes live as you use them.
 | Id | Page | Shows |
 |---|---|---|
 | `layout` | Layout | Flex and Grid playground: tracks, gaps, wrap, join and variants, live |
-| `containers` | Containers | Tabs, nested SplitPanes, ScrollView, accordion, Panel frames, Rules, alignment |
+| `containers` | Containers | Tabs, nested SplitPanes, ScrollView, accordion, Panel frames, Rules, cell edges (`Screen.edges`, `EDGE_*`), alignment |
 | `inputs` | Inputs | Every input widget, with a live mirror of every value |
 | `selectors` | Selectors | Every selection widget, all feeding one live sentence |
 | `forms` | Forms | FieldRow, HelpPane, validation; the same form built from JSON (`demo/forms_page.json`); `to_spec` |
 | `wizard` | Wizard | A three-step Wizard with validation and collected data, and a stand-alone Stepper |
 | `loading` | Loading overlay | `LoadingOverlay` through `app.loading()`: a spinner and progress over a list, or over the whole page with Esc to cancel |
+| `themeparts` | Theme parts | The same table, list, input, button and progress bar without and with theme parts, and a list with a part an application registered; where each slot of the focused widget's part comes from (`part_origin`); "Save as my theme" writes the right column into the user's theme folder (`save_theme`, `user_dir`, `refresh`); the theme builder is named by its command, `contheme`, and not started |
 | `datagrid` | Data grid | A million virtual rows, heat, sparkline cells, a live market with charts |
 | `charts` | Charts | Live line and bar charts, sparklines, gauges, progress bars, a canvas to draw on |
 | `text` | Text | Colour tags, ANSI, clickable regions, search, reveal effects, Markdown, hex |
 | `syntax` | Syntax highlighting | A language list, an editable TextArea with line numbers coloured per language, and fenced Markdown code in the theme's colours |
-| `pictures` | Pictures | PNG with alpha, JPEG, a live GIF, fits, cell modes, kitty and sixel, open any file |
-| `dialogs` | Dialogs | Message boxes, prompts, file dialogs, palette, popups, toasts, tooltips, a context menu |
+| `pictures` | Pictures | PNG with alpha, JPEG, a live GIF, fits, cell modes, kitty and sixel, open any file, the product logos |
+| `dialogs` | Dialogs | Message boxes, prompts, file dialogs, palette, popups, toasts, tooltips, a context menu, a custom `app.modal` that also closes by itself through `finished=` |
 | `chrome` | Effects and bars | Intro effects, page transitions, shadows, zebra rows, the desktop and the four menu and status bar layouts |
-| `system` | System | Suspend to an editor or a shell, the clipboard, macros, a key and mouse tester, `@key` strings |
+| `system` | System | Suspend to an editor or a shell, a shell in a window over the page (`app.shell_window`, F4), the clipboard, macros, a key and mouse tester, `@key` strings |
 
 ## Use cases
 
@@ -87,7 +88,7 @@ Small applications built from the same widgets.
 | `kanban` | Kanban board | Drag cards between columns with the mouse or move them with keys |
 | `fieldguide` | Field guide | A documentation reader with pictures inline in the text |
 | `guide` | Guide browser | This library's own guide: contents, links and full-text search |
-| `files` | File commander | Two panes over this repository, with a preview for every kind of file |
+| `files` | File commander | Two panes over this repository, with a preview for every kind of file; F3 opens a `FileViewer` with line numbers (`l`) and visible spaces (`s`) |
 | `sheet` | Spreadsheet | Cells edited in place, formulas, recalculation and a live chart |
 | `designer` | Page designer | The library's own page designer in one view, over a sign-up form that builds itself; `Ctrl+G` hands the keys back |
 | `slides` | Slide deck | A talk about console_ui given from the terminal: nine slides, a live chart, a small running program and a cut between slides |
@@ -98,7 +99,7 @@ Effects and experiments at the edge of what a terminal does.
 
 | Id | Page | Shows |
 |---|---|---|
-| `desktop` | Floating windows | Overlapping, draggable, resizable windows with live content |
+| `desktop` | Floating windows | Overlapping, draggable, resizable windows with live content; F4 cycles the active window through the frames classic, edge, none, rule and box |
 | `glass` | Glass | Translucent panels over a playing GIF and a live chart |
 | `inception` | Inception | The demo running inside itself, and one page in all 21 themes at once |
 | `morph` | Theme morph | Themes cross-fade into each other instead of switching |

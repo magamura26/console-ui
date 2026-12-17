@@ -926,5 +926,24 @@ class ImportTests(unittest.TestCase):
                                                   "console_ui.bytesource"])
 
 
+def test_fileviewer_optional_text_decorations():
+    from console_ui.app import App
+    from console_ui.bytesource import BytesSource
+    from console_ui.testing import Harness
+    from console_ui.widgets_view import FileViewer
+
+    app = App()
+    v = app.add(FileViewer(0, 1, 38, 9, source=BytesSource(b"one two\nthree")))
+    h = Harness(app)
+    assert "one two" in h.frame().text()
+    v.line_numbers = v.show_whitespace = True
+    v.selection = (0, 3)
+    frame = h.frame()
+    assert "1 one·two" in frame.text() and "2 three" in frame.text()
+    x, y = frame.find("one")
+    assert frame.cell(x, y)[2] != frame.cell(x + 4, y)[2]
+    v.close()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,20 +1,30 @@
 # ConsoleUI — a text-mode UI framework for the terminal
+# Markdown headin 1
+## Heading 2
+### Headin 3
 
+```bash
+export test=123123
+
+```
 `console_ui` is a dependency-free Python framework for building real text-mode
 interfaces: the kind that run in a terminal or over SSH. Character-cell
 buffer, truecolor ANSI rendering, box-drawing widgets, keyboard- and
 mouse-driven focus, dropdowns, modal dialogs, a page stack, a form layer,
-layout containers, syntax highlighting, a terminal emulator widget and file
-widgets that handle files of any size. Every glyph is a real character and
+layout containers, syntax highlighting, JSON themes that colour single parts
+of the screen (the menu bar, table heads, your own sidebar) beyond the 35 roles,
+a terminal emulator widget and file widgets that handle files of any size. Every glyph is a real character and
 every colour is a 24-bit ANSI escape; it works on a bare TTY.
 
-This repository holds three installable packages:
+This repository holds five installable packages:
 
 | package | directory | what it is |
 |---|---|---|
 | `console-ui` | [`console_ui/`](console_ui/) | the framework, pure Python, standard library only |
 | `console-ui-core` | [`rust/`](rust/) | optional Rust accelerator for the hot paths; same output byte for byte |
 | `conmux` | [`apps/conmux/`](apps/conmux/) | a tmux-class terminal multiplexer built on the framework (Linux only) |
+| `convu` | [`apps/convu/`](apps/convu/) | a tabbed viewer and text editor with live Markdown preview, hex inspection and comparisons |
+| `contheme` | [`apps/contheme/`](apps/contheme/) | a theme builder: edit a theme next to real widgets painted with it, check the colours, save it |
 
 ```sh
 python3 run_demo.py                # the demo: Features, Use cases and Lab pages, a tour
@@ -65,7 +75,8 @@ On Windows: `powershell -NoProfile -File tools\build-core.ps1`.
 
 Linux first: the terminal stack below was written and measured on WSL Oracle
 Linux 9.5 with Python 3.9.21 (the floor; `tests/test_python_floor.py` rejects
-anything newer). Windows runs everything that does not need a PTY.
+anything newer). Try a windowed shell on either platform with
+`python run_demo.py --page system` and **F4**. **F6** opens the full-screen shell.
 
 | Feature | Linux / POSIX | Windows 10+ |
 |---|---|---|
@@ -81,7 +92,8 @@ anything newer). Windows runs everything that does not need a PTY.
 | `TreeTable`, `DiffView`, `Wizard`, `Desk` | yes | yes |
 | OSC 8 hyperlinks | terminal permitting | Windows Terminal: yes; conhost shows plain text |
 | `keyenc`, `vt`, `cellcodec`, `TerminalView` | yes | yes |
-| `ptyproc`, `LocalTerminal` | yes | no (`OSError`; no ConPTY, none planned) |
+| `ptyproc`, `LocalTerminal` | yes | no (`OSError`) |
+| `App.shell_window()` | yes, via `LocalTerminal` | yes, via ConPTY |
 | `FileList`, `FilePanels`, `FileViewer`, `EditorView`, `bytesource`, `editbuf`, `syntax` | yes | yes (local files are read through `mmap` on both) |
 | `console_ui_core.pty_drain` (Rust core, used by conmux) | yes | no (Unix only; conmux's Python drain is the fallback) |
 | Modifier bits on mouse events (`MouseEvent.mods`) | POSIX input path | no (`keyboard_win` unchanged) |
@@ -102,7 +114,7 @@ console_ui/          the framework package (console-ui) — this is what you imp
   __init__.py        package exports + __version__
   screen.py          cell buffer -> diffed truecolor ANSI output
   themes.py          JSON theme loader + role validation
-  themes/*.json      21 bundled palettes
+  themes/*.json      21 bundled palettes with per-part colours
   keyboard.py        Unix raw mode + escape-sequence / SGR mouse parser
   keyboard_win.py    Windows: ReadConsoleInputW (+ msvcrt fallback)
   widgets*.py        the control set: input, data, layout, image, tree, diff,

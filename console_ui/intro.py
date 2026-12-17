@@ -391,6 +391,17 @@ class FadePalette:
         self.t = max(0.0, min(1.0, t))
         self._cache = {}
 
+    # The theme objects outside the 36 keys (``themes.Palette``) are those
+    # of the wrapped palette, so a part or a syntax colour resolves during a
+    # fade as it does after it; ``get`` then blends what they name.
+    @property
+    def parts(self):
+        return getattr(self.palette, "parts", None)
+
+    @property
+    def syntax(self):
+        return getattr(self.palette, "syntax", None)
+
     def get(self, role, default=None):
         s = self._cache.get(role)
         if s is None:

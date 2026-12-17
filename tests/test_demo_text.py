@@ -96,5 +96,28 @@ class TextPageTests(unittest.TestCase):
         self.assertGreater(md.top, 0)
 
 
+class DiffTabTests(unittest.TestCase):
+    """The Diff tab shows both files: its box takes the tab's area."""
+
+    def setUp(self):
+        i18n.reset()
+        self.app, self.page = _build()
+
+    def test_the_diff_tab_draws_both_sides(self):
+        last = len(self.page.tabs.pages) - 1
+        self.page.tabs.select(last, self.app)
+        text = Harness(self.app, size=SIZE).frame().dump()
+        for want in ("old.txt", "new.txt", "def total(items):", "def total(items, tax=0):",
+                     "print(len(items))"):
+            self.assertIn(want, text)
+
+    def test_every_tab_draws_something_inside_its_frame(self):
+        for idx in range(len(self.page.tabs.pages)):
+            self.page.tabs.select(idx, self.app)
+            rows = Harness(self.app, size=SIZE).frame().dump().splitlines()
+            inner = "".join(r[2:-2] for r in rows[3:-3])
+            self.assertTrue(inner.strip(), "tab %d is empty" % idx)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -19,7 +19,7 @@ from _thread import get_ident as _get_ident
 from collections import deque
 
 from .screen import Screen, BOLD, UNDERLINE, display_width
-from .themes import THEMES, ordered as ordered_themes
+from .themes import THEMES, ordered as ordered_themes, part as _part
 from . import keyboard
 from . import keyboard_win   # hover switch; imports cleanly on every platform
 from .widgets import parse_hotkey, draw_hot, paint, Widget
@@ -625,6 +625,22 @@ class App:
     # where motion reports cost the link most. True and False mean what
     # they always meant.
     hover = False
+
+    def set_hover(self, on):
+        """Change ``hover`` while the program runs. Assigning ``hover`` alone
+        takes effect only at the next ``run``: the terminal is told which
+        mouse reports to send when it is entered. ``on`` is True, False or
+        ``"auto"``. Before ``run`` this only stores the value."""
+        self.hover = on
+        if not self._in_run:
+            return
+        flag = self._hover_on()
+        keyboard_win.set_hover(flag)
+        fn = getattr(self.transport, "set_hover", None)
+        if fn is not None:
+            fn(flag)
+        if not flag:
+            self._hide_tooltip()
 
     def _hover_on(self):
         """``hover`` as a bool, with ``"auto"`` resolved (see ``hover``)."""
@@ -1730,7 +1746,8 @@ class App:
         ``right_x``; returns its start column."""
         txt = self._fps_text = self.fps_text()
         x = right_x - display_width(txt) - 2
-        scr.text(x, y, txt, "textMuted", "winBg2")
+        pal = self.palette
+        scr.text(x, y, txt, _part(pal, "menubar", "muted"), _part(pal, "menubar", "bg"))
         return x
 
     def _tick_fps(self):
@@ -1799,11 +1816,25 @@ class App:
         except Exception:  # noqa: BLE001 — a preference is never worth a crash
             pass
 
-    def about(self):
-        """The About box: library version."""
+    #: The product logo of the About box (``console_ui.logo.names()``);
+    #: None: the About box shows the info icon and no logo.
+    LOGO = "ConsoleUI"
+
+    def about_lines(self):
+        """The text lines of the About box: the library version. Override
+        to show a program's own name and version."""
         from . import __version__
-        self.message_box("info", i18n.t("menu.about.title"),
-                         ["console_ui v%s" % __version__])
+        return ["console_ui v%s" % __version__]
+
+    def about(self):
+        """The About box: ``about_lines()`` beside the logo ``LOGO``, at 32
+        pixels on a screen of 100 x 30 cells or more, else 16, and without
+        it when the screen is too small (``dialogs.buttons_box``). Enter,
+        Space or Esc closes it."""
+        from . import dialogs
+        dialogs.buttons_box(self, i18n.t("menu.about.title"), self.about_lines(),
+                            (i18n.t("dialog.ok"),), 0, dialogs.ICONS["info"], "info",
+                            escape=0, pad=6, min_w=24, fill=False, logo=self.LOGO)
 
     # ---- context help --------------------------------------------------------
     def _help_lines(self, src, w):
@@ -2168,8 +2199,12 @@ class App:
         return changed
 
     @staticmethod
-    def _status_hint(w):
+    def _status_hint(w, default="textDim"):
         """``(text, role)`` for the focused widget's status-bar line.
+
+        ``default`` is the role of a line whose widget names none: the bar
+        that shows it passes its part's ``hint`` slot (``textDim`` unless
+        the theme says otherwise).
 
         A widget may publish its own ``status_hint`` (and optionally
         ``status_role``) — that is how ``forms.FieldRow`` surfaces a validation
@@ -2183,21 +2218,21 @@ class App:
         skipped here — the status bar is redrawn every frame and a callback
         must not be run per frame; F1 / hover resolve callables instead."""
         if w is None:
-            return "", "textDim"
+            return "", default
         hint = getattr(w, "status_hint", None)
         if hint:
-            return str(hint), getattr(w, "status_role", "textDim")
+            return str(hint), getattr(w, "status_role", default)
         key = getattr(w, "hint", "") or HINTS.get(w.kind, "")
         if key:
-            return i18n.t(key), "textDim"
+            return i18n.t(key), default
         tip = getattr(w, "tooltip", None)
         if tip and not callable(tip):
             if isinstance(tip, (list, tuple)):
                 tip = tip[0] if tip else ""
             first = str(tip).splitlines()
             if first and first[0].strip():
-                return first[0], "textDim"
-        return "", "textDim"
+                return first[0], default
+        return "", default
 
     # ---- tooltips -----------------------------------------------------------
     def _tooltip_lines(self, w):
@@ -2314,9 +2349,11 @@ class App:
                 by = ay - bh
             elif ax - bw >= 0:
                 bx = ax - bw
-        scr.box(bx, by, bw, bh, "border", "winBg2", "single")
+        pal = self.palette
+        bg, fg = _part(pal, "tooltip", "bg"), _part(pal, "tooltip", "fg")
+        scr.box(bx, by, bw, bh, _part(pal, "tooltip", "border"), bg, "single")
         for i, ln in enumerate(lines[:bh - 2]):
-            scr.text(bx + 2, by + 1 + i, ln, "text", "winBg2", 0,
+            scr.text(bx + 2, by + 1 + i, ln, fg, bg, 0,
                      clip=bw - 4, ellipsis=True)
 
     # ---- toasts (E4) --------------------------------------------------------
@@ -2844,6 +2881,7 @@ class App:
         when ``chrome="none"``). A toast that would not fit vertically is
         simply not drawn this frame."""
         y = 0 if self.chrome == "none" else 1
+        bg = _part(self.palette, "toast", "bg")
         for text, role, _exp in self._toasts:
             icon = self._TOAST_ICONS.get(role, "•")
             bw = min(display_width(text) + display_width(icon) + 6,
@@ -2852,10 +2890,10 @@ class App:
                 break
             bx = max(0, scr.cols - bw - 1)
             scr.shadow(bx, y, bw, 3)
-            scr.box(bx, y, bw, 3, role, "winBg2", "single")
-            scr.put(bx + 2, y + 1, icon, role, "winBg2", BOLD)
+            scr.box(bx, y, bw, 3, role, bg, "single")
+            scr.put(bx + 2, y + 1, icon, role, bg, BOLD)
             tx = bx + 2 + display_width(icon) + 2  # icon may draw 2 columns wide
-            scr.text(tx, y + 1, text, role, "winBg2", BOLD,
+            scr.text(tx, y + 1, text, role, bg, BOLD,
                      clip=max(0, bx + bw - 1 - tx), ellipsis=True)
             y += 3
 
@@ -2877,21 +2915,26 @@ class App:
         label of the open menu, drawn selected (the on-demand bar)."""
         cx = 2
         self._menu_x = []
+        pal = self.palette
+        fg, bg = _part(pal, "menubar", "fg"), _part(pal, "menubar", "bg")
+        sel_fg, sel_bg = _part(pal, "menubar", "selFg"), _part(pal, "menubar", "selBg")
         for i, (label, _) in enumerate(self.menus()):
             text, hi, _ = parse_hotkey(label)
             self._menu_x.append((cx, cx + display_width(text)))
             if i == open_index:
-                scr.fill(cx - 1, y, display_width(text) + 2, 1, " ", "selFg", "selBg")
-                draw_hot(scr, cx, y, text, hi, "selFg", "selBg")
+                scr.fill(cx - 1, y, display_width(text) + 2, 1, " ", sel_fg, sel_bg)
+                draw_hot(scr, cx, y, text, hi, sel_fg, sel_bg)
             else:
-                draw_hot(scr, cx, y, text, hi, "text", "winBg2")
+                draw_hot(scr, cx, y, text, hi, fg, bg)
             cx += display_width(text) + 3
         return cx
 
     def _draw_bar_overlay(self, scr):
         """The menu bar drawn on demand (``open_menubar`` with no menu row
         in the chrome): row 0 over the page, under the open dropdown."""
-        scr.fill(0, 0, scr.cols, 1, " ", "text", "winBg2")
+        pal = self.palette
+        scr.fill(0, 0, scr.cols, 1, " ", _part(pal, "menubar", "fg"),
+                 _part(pal, "menubar", "bg"))
         self._draw_menu_labels(scr, 0, self._bar_open)
 
     def _draw_menubar(self, scr):
@@ -2904,13 +2947,15 @@ class App:
         if not self.menus():
             self._menu_x = []          # no labels: no click targets on row 0
             return
-        scr.fill(0, 0, scr.cols, 1, " ", "text", "winBg2")
+        pal = self.palette
+        bg = _part(pal, "menubar", "bg")
+        scr.fill(0, 0, scr.cols, 1, " ", _part(pal, "menubar", "fg"), bg)
         self._draw_menu_labels(scr, 0)
         rx = scr.cols - 2
         if self.show_size:
             right = f"{self.cols}×{self.rows}"
             rx -= display_width(right)
-            scr.text(rx, 0, right, "textMuted", "winBg2")
+            scr.text(rx, 0, right, _part(pal, "menubar", "muted"), bg)
         if self.show_fps:
             self._draw_fps(scr, 0, rx)
 
@@ -2926,25 +2971,28 @@ class App:
         ordering row 0 has always had — so a widget placed on row 0 still wins.
         The last row is never touched, which is the row this mode buys back."""
         y = 0
-        scr.fill(0, y, scr.cols, 1, " ", "text", "winBg2")
+        pal = self.palette
+        bg, muted = _part(pal, "menubar", "bg"), _part(pal, "menubar", "muted")
+        scr.fill(0, y, scr.cols, 1, " ", _part(pal, "menubar", "fg"), bg)
         cx = self._draw_menu_labels(scr, y) if self.menus() else 1
         keys = self.ONE_ROW_KEYS
         rx = scr.cols - display_width(keys) - 1
-        scr.text(rx, y, keys, "textMuted", "winBg2")
+        scr.text(rx, y, keys, muted, bg)
         if self.show_size:
             size = f"{self.cols}×{self.rows}"
             rx -= display_width(size) + 2
-            scr.text(rx, y, size, "textMuted", "winBg2")
+            scr.text(rx, y, size, muted, bg)
         if self.show_fps:
             rx = self._draw_fps(scr, y, rx)
         w = self.focused()
-        hint, role = self._status_hint(w)
+        hint_fg = _part(pal, "menubar", "hint")
+        hint, role = self._status_hint(w, hint_fg)
         mid = self._flash or hint
         if self._flash:
-            role = "textDim"
+            role = hint_fg
         avail = rx - cx - 2
         if mid and avail > 0:
-            scr.text(cx + 1, y, mid, role, "winBg2", 0, clip=avail, ellipsis=True)
+            scr.text(cx + 1, y, mid, role, bg, 0, clip=avail, ellipsis=True)
 
     def _draw_hotkeys(self, scr):
         """Paint the ``chrome="hotkeys"`` F-key bar on the last row.
@@ -2964,6 +3012,7 @@ class App:
             else:
                 bar = HotkeyBar(0, bar)
         bar.y = scr.rows - 1
+        bar.palette = self.palette      # its colours left None follow the part
         bar.draw(scr)
 
     def _draw_status(self, scr):
@@ -2973,17 +3022,21 @@ class App:
         if self.chrome != "two-row":
             return          # one-row draws everything in _draw_one_row; none draws nothing
         y = scr.rows - 1
-        scr.fill(0, y, scr.cols, 1, " ", "label", "winBg2")
+        pal = self.palette
+        bg = _part(pal, "statusbar", "bg")
+        scr.fill(0, y, scr.cols, 1, " ", _part(pal, "statusbar", "fg"), bg)
         w = self.focused()
-        hint, role = self._status_hint(w)
+        hint_fg = _part(pal, "statusbar", "hint")
+        hint, role = self._status_hint(w, hint_fg)
         left = self._flash or hint
         if self._flash:
-            role = "textDim"
+            role = hint_fg
         kind = (w.kind.upper() if w else "")
-        scr.text(1, y, kind, "accent", "winBg2", BOLD)
-        scr.text(2 + display_width(kind), y, left, role, "winBg2")
+        scr.text(1, y, kind, _part(pal, "statusbar", "accent"), bg, BOLD)
+        scr.text(2 + display_width(kind), y, left, role, bg)
         keys = i18n.t("app.status.keys") if self.STATUS_KEYS is None else self.STATUS_KEYS
-        scr.text(scr.cols - display_width(keys) - 2, y, keys, "textMuted", "winBg2")
+        scr.text(scr.cols - display_width(keys) - 2, y, keys,
+                 _part(pal, "statusbar", "muted"), bg)
 
     def _compose(self, scr, trace=None):
         """Draw every layer into ``scr`` and settle its dirty state.
@@ -3193,7 +3246,9 @@ class App:
                 taken.append((x0, y0, x1, y1) if hook is None
                              else (0, 0, cols, rows))
                 continue
-            env = (focused, pal)
+            # a palette equals another with the same roles: its parts, which
+            # the cells may hold, are compared too
+            env = (focused, pal, getattr(pal, "parts", None))
             c = w._wc
             if (c is not None and not w._inv and c[0] == env
                     and c[1] == (x0, y0, x1, y1)
@@ -3273,9 +3328,16 @@ class App:
                     int(time.time() * 1000), (t1 - t0) * 1000.0,
                     (t2 - t1) * 1000.0, len(out.encode("utf-8"))))
         self._emit(out)
+        if out and scr.edge_protocol == "win32":
+            self._paint_console_edges(scr)
         self._last_paint = time.monotonic()
         self._needs_paint = False
         self._frame_sent = bool(out)
+
+    def _paint_console_edges(self, scr):
+        paint_edges = getattr(self.transport, "paint_edges", None)
+        if paint_edges is not None:
+            paint_edges(scr)
 
     def _emit(self, s):
         """The one place frame bytes leave the runtime: ``transport.write``
@@ -3375,6 +3437,12 @@ class App:
     def _settle_intro(self, scr):
         scr._dirty = bytearray(len(scr.ch))
         scr._prev = True
+        # Masked passes paint only text. Settle the overlay once, including
+        # when this is a static window and no subsequent repaint is due.
+        if scr.edge_protocol == "win32":
+            self._paint_console_edges(scr)
+        elif scr.edge_protocol == "kitty" and (scr._edge_ids or scr.edge_cells()):
+            self._emit(scr.render(self.palette))
         self._last_paint = time.monotonic()
         self._needs_paint = False
 
@@ -4778,7 +4846,14 @@ class App:
     def _in_box(x, y, bx, by, bw, bh):
         return bx <= x < bx + bw and by <= y < by + bh
 
-    def modal(self, handle, draw):
+    def shell_window(self, argv=None, *, title="Shell", cwd=None):
+        """Run an interactive shell over this screen. F11 maximises or
+        restores, F12 closes. Return the exit status or None on dismissal.
+        Raises OSError if the program or terminal cannot start."""
+        from .shell_window import shell_window
+        return shell_window(self, argv, title=title, cwd=cwd)
+
+    def modal(self, handle, draw, *, finished=None):
         """Public entry point for a modal overlay: the ``_modal_loop`` (A3)
         template every built-in popup writes out by hand.
 
@@ -4795,6 +4870,9 @@ class App:
 
             app.modal(handle, draw)
 
+        An optional ``finished()`` lets a reader or posted callback end the
+        dialog without a keyboard event. The modal then returns None.
+
         The overlay is set before the loop and the *previous* one restored
         afterwards, so a dialog opened from inside a dialog leaves the outer
         one painting (the built-in popups go through here too). ``draw=None`` runs the loop without claiming
@@ -4805,12 +4883,15 @@ class App:
         modal: ``popup_list``, ``message_box`` and this are the whole public
         overlay surface.
         """
+        # Without the callback the loop is called as before, so a subclass or
+        # a test that replaces _modal_loop(handle) keeps working.
+        args = (handle,) if finished is None else (handle, finished)
         if draw is None:
-            return self._modal_loop(handle)
+            return self._modal_loop(*args)
         prev = self.overlay
         self.overlay = draw
         try:
-            return self._modal_loop(handle)
+            return self._modal_loop(*args)
         finally:
             self.overlay = prev
 
@@ -4827,7 +4908,7 @@ class App:
             return ev
         return self.key_capture(self, ev)
 
-    def _modal_loop(self, handle):
+    def _modal_loop(self, handle, finished=None):
         """Run a modal overlay's event loop; the caller has already set
         ``self.overlay`` and restores it in its own ``finally``.
 
@@ -4851,11 +4932,13 @@ class App:
             return None                 # opened after the quit, before run() ended
         self._present_if_needed(force=True)
         while True:
-            if live and not self._running:
+            if (live and not self._running) or (finished is not None and finished()):
                 return None
             if not pending:
                 self._pump()
                 if self._stdin_gone or (live and not self._running):
+                    return None
+                if finished is not None and finished():
                     return None
             acted = bool(pending)
             while pending:
@@ -4921,8 +5004,11 @@ class App:
 
         def draw(scr):
             bx, by, bw, bh = geom(scr)
+            pal = self.palette
+            m_bg, m_fg = _part(pal, "menu", "bg"), _part(pal, "menu", "fg")
+            s_bg, s_fg = _part(pal, "menu", "selBg"), _part(pal, "menu", "selFg")
             scr.shadow(bx, by, bw, bh)
-            scr.box(bx, by, bw, bh, "accent", "winBg2", "single")
+            scr.box(bx, by, bw, bh, _part(pal, "menu", "border"), m_bg, "single")
             vis = bh - 2
             if state["sel"] < state["top"]:
                 state["top"] = state["sel"]
@@ -4933,7 +5019,7 @@ class App:
                 if idx >= len(items):
                     break
                 on = idx == state["sel"]
-                bg, fg = ("selBg", "selFg") if on else ("winBg2", "text")
+                bg, fg = (s_bg, s_fg) if on else (m_bg, m_fg)
                 scr.fill(bx + 1, by + 1 + r, bw - 2, 1, " ", fg, bg)
                 scr.text(bx + 1, by + 1 + r, self._fit(" " + str(items[idx]), bw - 2),
                          fg, bg, BOLD if on else 0)
@@ -5136,26 +5222,31 @@ class App:
         def draw(scr):
             top, rows = view(scr)
             h = rows + 2
+            pal = self.palette          # a theme item previews another one
+            m_bg, m_fg = _part(pal, "menu", "bg"), _part(pal, "menu", "fg")
+            s_bg, s_fg = _part(pal, "menu", "selBg"), _part(pal, "menu", "selFg")
+            border, off = _part(pal, "menu", "border"), _part(pal, "menu", "disabled")
+            muted = _part(pal, "menu", "muted")
             scr.shadow(x, y, w, h)
-            scr.box(x, y, w, h, "accent", "winBg2", "single")
+            scr.box(x, y, w, h, border, m_bg, "single")
             for i, it in enumerate(items[top:top + rows], top):
                 yy = y + 1 + i - top
                 if it.get("sep"):
-                    scr.box_divider(x, yy, w, "border", "winBg2", "single")
+                    scr.box_divider(x, yy, w, _part(pal, "menu", "divider"), m_bg, "single")
                     continue
                 on = i == state["sel"]
-                fg = "disabled" if it.get("disabled") else ("selFg" if on else "text")
-                bg = "selBg" if on else "winBg2"
+                fg = off if it.get("disabled") else (s_fg if on else m_fg)
+                bg = s_bg if on else m_bg
                 scr.fill(x + 1, yy, w - 2, 1, " ", fg, bg)
                 text, hi, _ = parse_hotkey(it["label"])
                 draw_hot(scr, x + 2, yy, text, hi, fg, bg, BOLD if on else 0)
                 if it.get("hint"):
                     scr.text(x + w - 1 - display_width(it["hint"]), yy, it["hint"],
-                             "disabled" if it.get("disabled") else ("selFg" if on else "textMuted"), bg)
+                             off if it.get("disabled") else (s_fg if on else muted), bg)
             if top > 0:
-                scr.put(x + w - 2, y, "▲", "accent", "winBg2")
+                scr.put(x + w - 2, y, "▲", border, m_bg)
             if top + rows < len(items):
-                scr.put(x + w - 2, y + h - 1, "▼", "accent", "winBg2")
+                scr.put(x + w - 2, y + h - 1, "▼", border, m_bg)
 
         from .dialogs import list_id
 

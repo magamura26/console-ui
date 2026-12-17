@@ -269,11 +269,11 @@ class FloatClient(object):
         lay = self.layout
         return self.active_pane if lay is not None and self.active_pane in lay.float_rects else 0
 
-    def cmd_float_new(self):
+    def cmd_float_new(self, cwd=None):
         lay = self.layout
         if lay is None:
             return
-        self.command("float", P.spawn_args(window=lay.window_id, inherit=True))
+        self.command("float", P.spawn_args(cwd=cwd, window=lay.window_id, inherit=cwd is None))
 
     def _popup(self, keep):
         lay = self.layout

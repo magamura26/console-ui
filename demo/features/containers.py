@@ -12,8 +12,11 @@ The page is a ``Tabs`` with four pages:
 * **Frames.** ``Panel`` in its three frame modes (``box``, ``rule``,
   ``none``), ``Rule`` with no caption, a caption left, centred and right,
   and a vertical one, a ``Segmented`` that moves this page's own tab strip
-  through every ``position`` value ``Tabs`` takes, and a small ``Tabs`` with
-  its strip at the bottom.
+  through every ``position`` value ``Tabs`` takes, a small ``Tabs`` with
+  its strip at the bottom, and cell edges: ``Screen.edges`` around a box and
+  one word per edge flag (``EDGE_TOP``, ``EDGE_BOTTOM``, ``EDGE_LEFT``,
+  ``EDGE_RIGHT``). Edges take no cell; the side lines need a terminal that
+  draws them.
 * **Align.** The alignment matrix: nine boxes, each a
   ``Flex(orientation="v", justify=<row>, align=<column>)`` holding one chip,
   so all nine start / center / end combinations show at once.
@@ -23,8 +26,8 @@ State (``self.state``): ``tab``, ``position``, ``split_a``, ``split_b``
 first row).
 """
 from console_ui import i18n
-from console_ui.screen import display_width
-from console_ui.widgets import Badge, Checkbox, Label, Panel, ProgressBar, Slider
+from console_ui.screen import EDGE_BOTTOM, EDGE_LEFT, EDGE_RIGHT, EDGE_TOP, display_width
+from console_ui.widgets import Badge, Checkbox, Label, Panel, ProgressBar, Slider, Widget
 from console_ui.widgets_data import KeyValue
 from console_ui.widgets_ext import TextView
 from console_ui.widgets_input import TextInput
@@ -53,6 +56,43 @@ _STATES = (("ok", "success"), ("ok", "success"), ("warn", "warning"), ("ok", "su
            ("down", "danger"), ("ok", "success"), ("idle", "info"))
 
 
+class EdgeSample(Widget):
+    """Cells with edges. The text is painted first; ``scr.edges`` then marks
+    the perimeter of the whole rect, and one word per flag carries that flag
+    on its cells (left and right on the first and the last cell only)."""
+
+    kind = "edgesample"
+    stretch = "both"
+    min_wh = (12, 3)
+
+    #: (word, flag, cells of the word that carry it: "all", "first" or "last").
+    WORDS = (("top", EDGE_TOP, "all"), ("bottom", EDGE_BOTTOM, "all"),
+             ("left", EDGE_LEFT, "first"), ("right", EDGE_RIGHT, "last"))
+
+    def __init__(self):
+        super().__init__(0, 0, 20, 4, focusable=False)
+
+    def draw(self, scr, t, app, focused):
+        x, y, w, h = self.x, self.y, self.w, self.h
+        if w < 1 or h < 1:
+            return
+        scr.fill(x, y, w, h, " ", "text", "winBg", 0)
+        scr.text(x + 1, y, "scr.edges(x, y, w, h)", "accent", "winBg", 0, clip=max(0, w - 2))
+        if h >= 3:
+            scr.text(x + 1, y + 1, i18n.t("demo.containers.edges.text"), "textDim", "winBg", 0,
+                     clip=max(0, w - 2), ellipsis=True)
+        cx, row = x + 1, y + min(h - 1, 2)
+        for word, flag, where in self.WORDS:
+            if cx + len(word) > x + w - 1:
+                break
+            scr.text(cx, row, word, "text", "winBg", 0)
+            cells = {"all": range(len(word)), "first": (0,), "last": (len(word) - 1,)}[where]
+            for i in cells:
+                scr.put(cx + i, row, word[i], "text", "winBg", flag)
+            cx += len(word) + 2
+        scr.edges(x, y, w, h)
+
+
 def _view(title, lines):
     view = TextView(0, 0, 10, 4, title=title, wrap=True)
     view.set_lines([keep_indent(ln) for ln in lines])
@@ -69,7 +109,7 @@ class ContainersPage(DemoPage):
     tick_interval = 0.1
 
     app = None
-    tabs = outer = inner = scroll = scroll_note = None
+    tabs = outer = inner = scroll = scroll_note = edge_sample = None
     panes = ()
     folds = ()
 
@@ -230,10 +270,12 @@ class ContainersPage(DemoPage):
             (t("demo.containers.small.three"), [Flex(orientation="v", fill=True, pad=(0, 1), children=[
                 Label(0, 0, t("demo.containers.small.three.text"), role="textDim")])])])
         small.tooltip = t("demo.containers.tip.small")
+        self.edge_sample = EdgeSample()
         return Grid(fill=True, pad=(0, 1), gap=(1, 2),
                     columns=["1fr", "1fr", 28], rows=[6, 4, "1fr"], min_row=5,
-                    children=panels + [rules, mover, upright, small],
-                    cells=[[0, 0], [0, 1], [0, 2], [1, 0, 1, 2], [1, 2], [2, 0], [2, 1, 1, 2]])
+                    children=panels + [rules, mover, upright, self.edge_sample, small],
+                    cells=[[0, 0], [0, 1], [0, 2], [1, 0, 1, 2], [1, 2], [2, 0], [2, 1],
+                           [2, 2]])
 
     def _position(self, index, app):
         value = POSITIONS[index]

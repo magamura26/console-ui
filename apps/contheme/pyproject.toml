@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "contheme"
+version = "0.1.0"
+description = "ConsoleUI theme builder"
+requires-python = ">=3.9"
+dependencies = ["console-ui>=1.0.1"]
+license = "LGPL-3.0-or-later"
+
+[project.scripts]
+contheme = "contheme.__main__:main"
+
+[tool.setuptools]
+packages = ["contheme"]
+package-dir = {contheme = "."}

@@ -13,7 +13,7 @@ The `≡` at the right end of the menu bar holds the items every console_ui appl
 | Help | Shows help for the focused control, as F1 does |
 | Theme… | Opens the theme picker. See [Themes and language](themes-language.md) |
 | Language… | Opens the language list. Choosing a language repaints the screen in it |
-| About | Shows the console_ui version |
+| About | Shows the program's name and version, or the console_ui version, beside its logo when the screen has room |
 | Quit | Quits the application |
 
 ## Theme picker

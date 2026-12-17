@@ -16,7 +16,7 @@ from . import i18n
 from . import markup
 from . import textfx
 from .screen import BOLD, REVERSE, UNDERLINE, Screen, display_width
-from .themes import contrast
+from .themes import contrast, part as _theme_part
 
 
 #: Default seconds per row for each reveal effect (TextView, Label).
@@ -68,18 +68,25 @@ def scrollbar_thumb(h, total, visible, top):
     return track, th, ty
 
 
-def draw_scrollbar(scr, x, y, h, total, visible, top, focused=False):
+def draw_scrollbar(scr, x, y, h, total, visible, top, focused=False, *, t=None,
+                   part="scrollbar"):
     """Vertical scrollbar in column ``x``, rows ``y .. y + h - 1``. The thumb
     is clamped to the track whatever ``top`` says, so a stale scroll position
-    (model shrank, view not yet re-clamped) never paints outside the span."""
-    scr.put(x, y, "▲", "textDim", "troughBg")
-    scr.put(x, y + h - 1, "▼", "textDim", "troughBg")
+    (model shrank, view not yet re-clamped) never paints outside the span.
+
+    ``t`` is the palette whose theme part ``part`` (``themes.PARTS``)
+    colours the bar; without it the bar takes the part's default roles."""
+    bg = _theme_part(t, part, "bg")
+    arrow = _theme_part(t, part, "arrow")
+    scr.put(x, y, "▲", arrow, bg)
+    scr.put(x, y + h - 1, "▼", arrow, bg)
     track, th, ty = scrollbar_thumb(h, total, visible, top)
     if track <= 0:
         return
-    scr.vline(x, y + 1, track, "░", "thumb", "troughBg")
+    scr.vline(x, y + 1, track, "░", _theme_part(t, part, "track"), bg)
     glyph = "▓" if total <= visible else "█"
-    scr.vline(x, y + 1 + ty, th, glyph, "thumbFocus" if focused else "thumb", "troughBg")
+    scr.vline(x, y + 1 + ty, th, glyph,
+              _theme_part(t, part, "thumbFocus" if focused else "thumb"), bg)
 
 
 def scrollbar_hit(lx, ly, sx, sy, sh, total, visible, top):
@@ -172,28 +179,34 @@ def is_typeahead_key(key):
 
 
 # ---- one-row field chrome and text-column helpers --------------------------
-def draw_field(scr, x, y, w, focused, right=True):
+def draw_field(scr, x, y, w, focused, right=True, *, t=None, part="input"):
     """The chrome every one-row input field shares: the row filled in the
     input colours, ``▏`` on the left edge and, unless ``right`` is False
     (the fields whose last column stays blank), ``▕`` on the right. Returns
-    the edge role — ``"accent"`` while focused — for the caller's own glyphs."""
-    br = "accent" if focused else "border"
-    scr.fill(x, y, w, 1, " ", "inputFg", "inputBg")
-    scr.put(x, y, "▏", br, "inputBg")
+    the edge role — ``"accent"`` while focused — for the caller's own glyphs.
+    ``t`` is the palette whose theme part ``part`` colours the field;
+    without it the field takes the part's default roles."""
+    br = _theme_part(t, part, "focus" if focused else "border")
+    bg = _theme_part(t, part, "bg")
+    scr.fill(x, y, w, 1, " ", _theme_part(t, part, "fg"), bg)
+    scr.put(x, y, "▏", br, bg)
     if right:
-        scr.put(x + w - 1, y, "▕", br, "inputBg")
+        scr.put(x + w - 1, y, "▕", br, bg)
     return br
 
 
-def draw_caret(scr, x, y, ch=" ", fg="inputBg"):
+def draw_caret(scr, x, y, ch=" ", fg=None, *, t=None, part="input"):
     """The caret cell of a focused text field: ``ch`` in the input background
     colour over an accent block. Also parks the hardware cursor there when
     the Screen has one (``Screen.cursor``), for IMEs and screen readers.
     While a blinking caret is in its off half (``Screen.caret_on`` False,
     see ``App.caret_blink``) the block is left out and the cell keeps the
-    text the field drew there."""
+    text the field drew there. ``fg`` None is the ``bg`` slot of the theme
+    part ``part`` under the palette ``t``; the block is its ``caret``."""
     if getattr(scr, "caret_on", True):
-        scr.put(x, y, ch, fg, "accent")
+        if fg is None:
+            fg = _theme_part(t, part, "bg")
+        scr.put(x, y, ch, fg, _theme_part(t, part, "caret"))
     if hasattr(scr, "cursor"):
         scr.cursor = (x, y)
 
@@ -465,6 +478,7 @@ class Widget:
     ``"list[str]"`` a sequence (list items, radio options, table rows)
     ``"dict"``      a mapping (``forms.FieldRow.spec``)
     ``"role"``      a theme role name from ``themes.ROLE_KEYS`` (or literal hex)
+    ``"part"``      a theme part name from ``themes.part_names()``
     ``"callable"``  a callback (``on_activate``, ``on_select``, …)
     ``"widgets"``   child widgets
     ==============  ==========================================================
@@ -490,9 +504,22 @@ class Widget:
     :meth:`from_spec` builds one back from it; :data:`REGISTRY` maps a
     ``kind`` string to its class and :data:`ACTIONS` names the callbacks a
     spec may refer to. Nothing in the runtime calls any of it.
+
+    Theme parts
+    -----------
+    ``PART`` names the part of ``themes.PARTS`` a class paints with (None:
+    none). An instance's ``part`` (None by default; ``"part"`` in a spec)
+    names another one, for example a part an application registered with
+    ``themes.register_part("sidebar", like="list")``. :meth:`_part` gives
+    the colour of one slot of whichever applies.
     """
 
     kind = "widget"
+    # The theme part of this class (``themes.PARTS``); None = none. The
+    # attribute ``part`` overrides it per widget: None (this class default)
+    # until it is set on the instance or given as "part" in a spec.
+    PART = None
+    part = None
     # i18n key of the status-bar hint for this class ("" = none). Looked up
     # through the MRO, so a subclass inherits its parent's hint unless it sets
     # its own; ``app.HINTS[kind]`` is the fallback for kinds registered
@@ -574,7 +601,8 @@ class Widget:
     #: assigns these after construction so identity and chrome survive a
     #: round trip. Plain attributes only: nothing derived from them is
     #: computed in a constructor.
-    SPEC_STATE = ("name", "tooltip", "help", "frame", "hidden", "focusable", "disabled")
+    SPEC_STATE = ("name", "tooltip", "help", "frame", "hidden", "focusable", "disabled",
+                  "part")
 
     #: prop -> ``"@key"`` source, set by ``from_spec`` only (per instance, by
     #: rebinding; this class-level default is never mutated). ``to_spec``
@@ -686,9 +714,20 @@ class Widget:
         # mouse hit-test ignores it, App.add() keeps it out of focus_list, and
         # _widget_hotkey_match refuses its ALT accelerator.
         self.hidden = hidden
+        # ``self.part`` (the theme part this widget paints with instead of its
+        # class's ``PART``) is not assigned here: the class default None is
+        # every widget's until it is set as an attribute or as "part" in a
+        # spec, so the attributes of a widget that has none stay as they were.
         # (row, top) at the MOUSE_DOWN that grabbed the scrollbar thumb, while
         # a thumb drag is in progress; None otherwise. See scroll_click().
         self._sb_drag = None
+
+    # ---- theme part ---------------------------------------------------------
+    def _part(self, t, slot):
+        """The colour of ``slot`` of this widget's theme part under the
+        palette ``t`` (a role name or ``"#rrggbb"``):
+        ``themes.part(t, self.part or self.PART, slot)``."""
+        return _theme_part(t, self.part or self.PART, slot)
 
     # ---- frame chrome -------------------------------------------------------
     # The three modes: "box", "rule" (one titled rule line above) and "none"
@@ -705,8 +744,19 @@ class Widget:
             return 0, 1, self.w, self.h - 1
         return 1, 1, self.w - 2, self.h - 2
 
-    def draw_frame(self, scr, title=None, fg="border", bg="winBg",
-                   style="single", title_fg="title", title_at=BOLD):
+    def _frame_part(self, t, slot):
+        """The colour of ``slot`` of the frame's theme part: this widget's
+        own part when its class paints with ``"panel"`` (an instance
+        ``part`` first, when it has the slot), else ``"panel"``."""
+        if self.PART == "panel" and self.part is not None:
+            try:
+                return _theme_part(t, self.part, slot)
+            except KeyError:
+                pass
+        return _theme_part(t, "panel", slot)
+
+    def draw_frame(self, scr, title=None, fg=None, bg=None,
+                   style="single", title_fg=None, title_at=BOLD, *, t=None):
         """Draw this widget's chrome. ``"box"`` is the historical full border
         with the caption on the top line, ``"rule"`` a single titled rule row
         above the content, ``"none"`` no chrome at all.
@@ -714,7 +764,17 @@ class Widget:
         All three lay down the widget's background across its whole rect
         first — ``box()`` always did, and a widget owns its footprint in every
         mode, so a rule/none widget must not let the desktop show through
-        between its content rows either."""
+        between its content rows either.
+
+        ``fg``, ``bg`` and ``title_fg`` None are the slots ``border``,
+        ``bg`` and ``title`` of the theme part ``"panel"`` under the palette
+        ``t`` (see :meth:`_frame_part`); a given colour wins."""
+        if fg is None:
+            fg = self._frame_part(t, "border")
+        if bg is None:
+            bg = self._frame_part(t, "bg")
+        if title_fg is None:
+            title_fg = self._frame_part(t, "title")
         f = self.frame
         if f != "box":
             scr.fill(self.x, self.y, self.w, self.h, " ", fg, bg, 0)
@@ -728,15 +788,22 @@ class Widget:
             scr.text(self.x + 2, self.y, " " + str(title) + " ", title_fg, bg,
                      title_at, clip=max(0, self.w - 4), ellipsis=True)
 
-    def draw_frame_around(self, scr, x0, y0, cw, nrows, title=None, fg="border",
-                          bg="winBg", style="single", title_fg="title",
-                          title_at=BOLD, frame=None):
+    def draw_frame_around(self, scr, x0, y0, cw, nrows, title=None, fg=None,
+                          bg=None, style="single", title_fg=None,
+                          title_at=BOLD, frame=None, *, t=None):
         """``draw_frame`` for a widget about to repaint every cell of the
         ``nrows``-row, ``cw``-wide block at ``(x0, y0)``: the background goes
         only on the cells outside that block, then the chrome. The cells end
         up identical to ``draw_frame`` plus the block repaint, without
         painting a full list's interior twice. ``frame`` overrides
-        ``self.frame`` for widgets that always draw a box."""
+        ``self.frame`` for widgets that always draw a box. A colour left
+        None is taken as in :meth:`draw_frame`."""
+        if fg is None:
+            fg = self._frame_part(t, "border")
+        if bg is None:
+            bg = self._frame_part(t, "bg")
+        if title_fg is None:
+            title_fg = self._frame_part(t, "title")
         x, y, w, h = self.x, self.y, self.w, self.h
         f = self.frame if frame is None else frame
         if f == "box" and (w < 2 or h < 2):
@@ -867,6 +934,8 @@ class Widget:
         ``_i18n_keys``) is written back as that key, and any other string
         that starts with ``@`` is escaped as ``"@@..."`` so it reloads as the
         same literal.
+
+        The widget's theme ``part`` is written as ``"part"`` when it is set.
         """
         d = {"kind": self.kind, "name": self.name}
         keys = self._i18n_keys
@@ -880,6 +949,8 @@ class Widget:
                 if isinstance(encoded, str) and encoded.startswith("@"):
                     encoded = "@" + encoded
                 d[pname] = encoded
+        if self.part is not None and "part" not in d:
+            d["part"] = self.part
         return d
 
     def _spec_value(self, pname, ptype, value):
@@ -1326,6 +1397,7 @@ class Button(Widget):
     ==============  =========================================================
     """
     kind = "button"
+    PART = "button"
     cache_draw = True
 
     PROPS = Widget.PROPS + (
@@ -1352,15 +1424,18 @@ class Button(Widget):
                 + (0 if self.style == "flat" else 4), self.y + 1)
 
     def draw(self, scr, t, app, focused):
-        bg, fg, at = "btnBg", "btnFg", 0
-        if self.variant == "primary":
-            bg, fg = "accent", "accentFg"
-        elif self.variant == "danger":
-            bg, fg = "danger", "#ffffff"
+        p = self._part
+        at = 0
         if self.disabled:
-            bg, fg = "winBg2", "disabled"
+            bg, fg = p(t, "disabledBg"), p(t, "disabledFg")
         elif focused:
-            bg, fg, at = "btnFocusBg", "btnFocusFg", BOLD
+            bg, fg, at = p(t, "focusBg"), p(t, "focusFg"), BOLD
+        elif self.variant == "primary":
+            bg, fg = p(t, "primaryBg"), p(t, "primaryFg")
+        elif self.variant == "danger":
+            bg, fg = p(t, "dangerBg"), "#ffffff"
+        else:
+            bg, fg = p(t, "bg"), p(t, "fg")
         if self.style == "flat":
             # No decoration glyphs at all: focus is carried by REVERSE, which
             # costs zero cells (density rule 5).
@@ -1585,6 +1660,7 @@ class TextInput(Widget):
     caret and the right edge where they belong.
     """
     kind = "input"
+    PART = "input"
     watched = ("value",)
     stretch = "w"
     min_wh = (2, 1)
@@ -1696,25 +1772,30 @@ class TextInput(Widget):
     # -- draw ---------------------------------------------------------------
     def draw(self, scr, t, app, focused):
         fx, fw = self._field_x(), self._field_w()
+        p = self._part
         if self.label:
-            scr.fill(self.x, self.y, self._label_w(), 1, " ", "label", "winBg")
-            scr.text(self.x, self.y, self.label, "accent" if focused else "label",
+            lfg = p(t, "label")
+            scr.fill(self.x, self.y, self._label_w(), 1, " ", lfg, "winBg")
+            scr.text(self.x, self.y, self.label, p(t, "focus") if focused else lfg,
                      "winBg", BOLD if focused else 0,
                      clip=self._label_w() - 1, ellipsis=True)
-        draw_field(scr, fx, self.y, fw, focused)
-        self._draw_body(scr, fx + 1, fw - 2, focused)
+        draw_field(scr, fx, self.y, fw, focused, t=t, part=self.part or self.PART)
+        self._draw_body(scr, fx + 1, fw - 2, focused, t=t)
 
-    def _draw_body(self, scr, x0, inner, focused, at=0, ellipsis=False):
+    def _draw_body(self, scr, x0, inner, focused, at=0, ellipsis=False, *, t=None):
         """Text, selection and caret in the ``inner`` columns from ``x0``.
-        With ``ellipsis`` the tail past the window is marked ``…``."""
+        With ``ellipsis`` the tail past the window is marked ``…``. ``t`` is
+        the palette for the theme part (None: the part's default roles)."""
+        p = self._part
         shown = self._shown()
         start = self._start(shown, inner)
+        bg = p(t, "bg")
         if not self.value and self.placeholder and not focused:
-            scr.text(x0, self.y, self.placeholder, "textMuted", "inputBg",
+            scr.text(x0, self.y, self.placeholder, p(t, "muted"), bg,
                      clip=inner, ellipsis=True)
             return
         vis = slice_cols(shown, start, None if ellipsis else inner)
-        scr.text(x0, self.y, vis, "inputFg", "inputBg", at, clip=inner,
+        scr.text(x0, self.y, vis, p(t, "fg"), bg, at, clip=inner,
                  ellipsis=ellipsis)
         r = self.selection()
         if r:
@@ -1722,11 +1803,11 @@ class TextInput(Widget):
             c1 = min(start + inner, col_of(shown, r[1]))
             if c1 > c0:
                 scr.text(x0 + c0 - start, self.y, slice_cols(shown, c0, c1 - c0),
-                         "selFg", "selBg", at, clip=c1 - c0)
+                         p(t, "selFg"), p(t, "selBg"), at, clip=c1 - c0)
         if focused:
             cp = x0 + (col_of(shown, self.caret) - start)
             cch = shown[self.caret] if self.caret < len(shown) else " "
-            draw_caret(scr, cp, self.y, cch)
+            draw_caret(scr, cp, self.y, cch, t=t, part=self.part or self.PART)
 
     # -- keys ---------------------------------------------------------------
     def _move(self, base):
@@ -1884,6 +1965,7 @@ class TextInput(Widget):
 @register
 class Select(Widget):
     kind = "select"
+    PART = "input"
     watched = ("sel",)
     stretch = "w"
     min_wh = (2, 1)
@@ -1908,10 +1990,13 @@ class Select(Widget):
         return self.options[self.sel]
 
     def draw(self, scr, t, app, focused):
-        draw_field(scr, self.x, self.y, self.w, focused, right=False)
-        scr.text(self.x + 1, self.y, self._current(), "inputFg", "inputBg",
+        p = self._part
+        bg = p(t, "bg")
+        draw_field(scr, self.x, self.y, self.w, focused, right=False, t=t,
+                   part=self.part or self.PART)
+        scr.text(self.x + 1, self.y, self._current(), p(t, "fg"), bg,
                  BOLD if focused else 0, clip=self.w - 4, ellipsis=True)
-        scr.text(self.x + self.w - 2, self.y, "▾", "accent" if focused else "textDim", "inputBg")
+        scr.text(self.x + self.w - 2, self.y, "▾", p(t, "focus" if focused else "arrow"), bg)
 
     def open(self, app):
         """Offer the options in a popup; nothing to offer is a no-op."""
@@ -1961,6 +2046,7 @@ class DatePicker(Widget):
       when ``end_of_day`` is True. Returns None when no date is set.
     """
     kind = "datepicker"
+    PART = "input"
     watched = ("date",)
     stretch = "w"
     min_wh = (2, 1)
@@ -2025,12 +2111,15 @@ class DatePicker(Widget):
         return str(self.value)
 
     def draw(self, scr, t, app, focused):
-        draw_field(scr, self.x, self.y, self.w, focused, right=False)
-        fg = "textMuted" if self.date is None else "inputFg"
+        p = self._part
+        bg = p(t, "bg")
+        draw_field(scr, self.x, self.y, self.w, focused, right=False, t=t,
+                   part=self.part or self.PART)
+        fg = p(t, "muted") if self.date is None else p(t, "fg")
         at = 0 if self.date is None else (BOLD if focused else 0)
-        scr.text(self.x + 1, self.y, self._display(), fg, "inputBg", at,
+        scr.text(self.x + 1, self.y, self._display(), fg, bg, at,
                  clip=self.w - 4, ellipsis=True)
-        scr.text(self.x + self.w - 2, self.y, "▾", "accent" if focused else "textDim", "inputBg")
+        scr.text(self.x + self.w - 2, self.y, "▾", p(t, "focus" if focused else "arrow"), bg)
 
     def open(self, app):
         # Guard so headless FakeApp tests can stub popup_calendar (or omit it).
@@ -2060,6 +2149,7 @@ class DatePicker(Widget):
 @register
 class ListBox(_ListNav):
     kind = "listbox"
+    PART = "list"
     watched = ("sel",)
     stretch = "both"
     min_wh = (3, 3)
@@ -2091,24 +2181,27 @@ class ListBox(_ListNav):
         self.sel, self.top = _clamp_view(self.sel, self.top, len(self.items), self._vis())
 
     def draw(self, scr, t, app, focused):
-        br = "accent" if focused else "border"
+        p = self._part
+        br = p(t, "borderFocus" if focused else "border")
+        lbg, lfg = p(t, "bg"), p(t, "fg")
+        sbg, sfg = p(t, "selBg"), p(t, "selFg")
         self._ensure()
         cx, cy, iw = self._content()
         v = self._vis()
         n = min(v, len(self.items) - self.top)
-        self.draw_frame_around(scr, cx, cy, iw, n, None, br, "winBg2", "single")
+        self.draw_frame_around(scr, cx, cy, iw, n, None, br, lbg, "single")
         for r in range(max(0, n)):
             idx = self.top + r
             if idx >= len(self.items):
                 break
             on = idx == self.sel
-            bg, fg = ("selBg", "selFg") if on else ("winBg2", "text")
+            bg, fg = (sbg, sfg) if on else (lbg, lfg)
             scr.fill(cx, cy + r, iw, 1, " ", fg, bg)
             # clip to the inner width so long items don't bleed past the box
             scr.text(cx, cy + r, " " + str(self.items[idx]), fg, bg,
                      BOLD if on else 0, clip=iw, ellipsis=True)
         sx, sy, sh = self.scrollbar_span()
-        draw_scrollbar(scr, sx, sy, sh, len(self.items), v, self.top, focused)
+        draw_scrollbar(scr, sx, sy, sh, len(self.items), v, self.top, focused, t=t)
 
     def _list_move(self, key, app):
         before = self.sel
@@ -2259,6 +2352,7 @@ class ProgressBar(Widget):
         Custom label instead of the percentage.
     """
     kind = "progress"
+    PART = "progress"
     stretch = "w"
     min_wh = (5, 1)
     cache_draw = True
@@ -2297,6 +2391,11 @@ class ProgressBar(Widget):
         return self.x, self.y, end, self.y + 1
 
     def draw(self, scr, t, app, focused):
+        p = self._part
+        bg, trough = p(t, "bg"), p(t, "trough")
+        # The constructor's default role "accent" is the part's fill; any
+        # other role was given by the caller and wins.
+        fill = p(t, "fill") if self.role == "accent" else self.role
         barw = self._bar_w()
         frac = max(0.0, min(1.0, self.value / 100.0))
         if self.style == "eighth":
@@ -2308,11 +2407,11 @@ class ProgressBar(Widget):
             # filled cells, the partial one, the trough: one row write each
             full = min(full, barw)
             part = 1 if (rem and full < barw) else 0
-            scr.text(self.x, self.y, "█" * full, self.role, "winBg", 0)
+            scr.text(self.x, self.y, "█" * full, fill, bg, 0)
             if part:
-                scr.text(self.x + full, self.y, self._EIGHTHS[rem - 1], self.role, "winBg", 0)
+                scr.text(self.x + full, self.y, self._EIGHTHS[rem - 1], fill, bg, 0)
             scr.text(self.x + full + part, self.y, "░" * (barw - full - part),
-                     "border", "winBg", 0)
+                     trough, bg, 0)
         if not self.show_pct:
             return
         txt = self._label_text()
@@ -2325,10 +2424,10 @@ class ProgressBar(Widget):
                 i = tx + k - self.x
                 if not 0 <= i < barw:
                     continue
-                fg = self.role if i < full or (i == full and rem) else "border"
-                scr.put(tx + k, self.y, c, fg, "winBg", REVERSE)
+                fg = fill if i < full or (i == full and rem) else trough
+                scr.put(tx + k, self.y, c, fg, bg, REVERSE)
             return
-        scr.text(self.x + barw + 1, self.y, txt, "textDim", "winBg")
+        scr.text(self.x + barw + 1, self.y, txt, p(t, "dim"), bg)
 
 
 _NUMBER_RE = re.compile(r"\s*[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)\s*")
@@ -2413,6 +2512,36 @@ def _takes_plan(fn):
     return code.co_argcount >= 7 or bool(code.co_flags & 0x04)     # *args
 
 
+class _TableColors(object):
+    """The colours of one table draw: the slots of the theme parts
+    ``tableHead`` (``head*``) and ``table`` (the body part, a table's
+    ``part`` when it is set), resolved once per draw so no row or cell looks
+    a part up."""
+
+    __slots__ = ("headBg", "headFg", "headSort", "headSep", "headTitle",
+                 "bg", "fg", "rowBg", "altBg", "border", "borderFocus", "sep",
+                 "selBg", "selFg", "dim")
+
+    def __init__(self, t=None, part="table"):
+        for slot in ("bg", "fg", "sort", "sep", "title"):
+            setattr(self, "head" + slot[0].upper() + slot[1:],
+                    _theme_part(t, "tableHead", slot))
+        for slot in ("bg", "fg", "rowBg", "altBg", "border", "borderFocus", "sep",
+                     "selBg", "selFg", "dim"):
+            setattr(self, slot, _theme_part(t, part, slot))
+
+
+#: The colours of a table drawn without a palette (the parts' defaults).
+_TABLE_DEFAULT = _TableColors()
+
+
+class _RowPlan(list):
+    """``Table._row_plan``'s list, carrying the draw's ``_TableColors`` to
+    ``_row_runs`` (``pc``)."""
+
+    __slots__ = ("pc",)
+
+
 @register
 class Table(_ListNav):
     """Text-mode table widget.
@@ -2481,6 +2610,7 @@ class Table(_ListNav):
     A source is not data: ``to_spec()`` writes ``rows`` as ``[]`` for one.
     """
     kind = "table"
+    PART = "table"
     stretch = "both"
 
     PROPS = Widget.PROPS + (
@@ -2723,11 +2853,13 @@ class Table(_ListNav):
         self.sel_col = max(0, min(self.sel_col, len(self.cols) - 1))
 
     # ---- drawing ------------------------------------------------------------
-    def _draw_clip_marks(self, scr, lay, inner):
+    def _draw_clip_marks(self, scr, lay, inner, *, pc=None):
         """DataTable's ‹ › horizontal-scroll indicators; nothing for Table."""
 
-    def _draw_border_header(self, scr, lay, inner, cx0):
-        """Column titles written onto the top frame line, ``┬`` between them."""
+    def _draw_border_header(self, scr, lay, inner, cx0, *, pc=None):
+        """Column titles written onto the top frame line, ``┬`` between them.
+        ``pc`` the draw's ``_TableColors`` (None: the parts' defaults)."""
+        pc = pc or _TABLE_DEFAULT
         side = self._chrome()[0]
         for c, col, off, cw in lay:
             # The pad before a title separates it from the frame glyph on its
@@ -2740,48 +2872,53 @@ class Table(_ListNav):
             # sort marker must not be traded for an ellipsis (and the existing
             # row-header rendering is byte-identical to this).
             scr.text(cx0 + off, self.y, label,
-                     "accent" if self.sort_col == c else "title", "winBg2",
+                     pc.headSort if self.sort_col == c else pc.headTitle, pc.bg,
                      BOLD, clip=cw)
             sx = off + col["w"]
             if self.separators and self._sep_visible(c, sx, inner):
-                scr.put(cx0 + sx, self.y, "┬", "border", "winBg2")
+                scr.put(cx0 + sx, self.y, "┬", pc.headSep, pc.bg)
 
-    def _draw_header_row(self, scr, lay, inner, cx0, br, hdr):
+    def _draw_header_row(self, scr, lay, inner, cx0, br, hdr, *, pc=None):
+        pc = pc or _TABLE_DEFAULT
         hy = self._header_y()
-        scr.fill(cx0, hy, inner, 1, " ", "label", "winBg", BOLD)
+        hbg, hfg, hsort = pc.headBg, pc.headFg, pc.headSort
+        scr.fill(cx0, hy, inner, 1, " ", hfg, hbg, BOLD)
         for c, col, off, cw in lay:
             title = self._header_title(c) + self._sort_mark(c)
             scr.text(cx0 + off, hy, title,
-                     "accent" if self.sort_col == c else "label", "winBg", BOLD,
+                     hsort if self.sort_col == c else hfg, hbg, BOLD,
                      clip=cw)
             sx = off + col["w"]
             if self.separators and self._sep_visible(c, sx, inner):
-                scr.put(cx0 + sx, hy, "│", "border", "winBg")
+                scr.put(cx0 + sx, hy, "│", pc.headSep, hbg)
         if hdr < 2:
             return
         dy = hy + 1
         if self.frame == "box":
-            scr.box_divider(self.x, dy, self.w, br, "winBg2", "single")
+            scr.box_divider(self.x, dy, self.w, br, pc.bg, "single")
         else:
-            scr.hline(self.x, dy, self.w, "─", br, "winBg2")
+            scr.hline(self.x, dy, self.w, "─", br, pc.bg)
         for c, col, off, cw in lay:
             sx = off + col["w"]
             if self.separators and self._sep_visible(c, sx, inner):
-                scr.put(cx0 + sx, dy, "┼", "border", "winBg2")
+                scr.put(cx0 + sx, dy, "┼", pc.headSep, pc.bg)
 
-    def _draw_footer(self, scr, br):
+    def _draw_footer(self, scr, br, *, pc=None):
+        pc = pc or _TABLE_DEFAULT
         fy = self.y + self.h - 1
         if self.frame == "rule":
-            scr.rule(self.x, fy, self.w, None, br, "winBg2", "single")
+            scr.rule(self.x, fy, self.w, None, br, pc.bg, "single")
         elif self.frame == "none":
-            scr.fill(self.x, fy, self.w, 1, " ", "textDim", "winBg2")
+            scr.fill(self.x, fy, self.w, 1, " ", pc.dim, pc.bg)
         txt = self._footer_text()
         if txt:
-            scr.text(self.x + 2, fy, " %s " % txt, "textDim", "winBg2", 0,
+            scr.text(self.x + 2, fy, " %s " % txt, pc.dim, pc.bg, 0,
                      clip=max(0, self.w - 4), ellipsis=True)
 
     def draw(self, scr, t, app, focused):
-        br = "accent" if focused else "border"
+        # Every colour of this draw, looked up once (not per row or cell).
+        pc = _TableColors(t, self.part or self.PART)
+        br = pc.borderFocus if focused else pc.border
         side, top, bot, hdr = self._chrome()
         inner, cx0, lay = self._inner(), self.x + side, self._layout()
         rows = self._visible_rows()
@@ -2789,17 +2926,21 @@ class Table(_ListNav):
         dy0 = self._data_y()
         nrows = min(self._vis(), len(rows) - self.top)
         # Background only where the data rows below will not paint anyway.
-        self.draw_frame_around(scr, cx0, dy0, inner, nrows, None, br, "winBg2",
+        self.draw_frame_around(scr, cx0, dy0, inner, nrows, None, br, pc.bg,
                                "single")
         if hdr == 0:
-            self._draw_border_header(scr, lay, inner, cx0)
+            self._draw_border_header(scr, lay, inner, cx0, pc=pc)
         else:
-            self._draw_header_row(scr, lay, inner, cx0, br, hdr)
-        self._draw_clip_marks(scr, lay, inner)
+            self._draw_header_row(scr, lay, inner, cx0, br, hdr, pc=pc)
+        self._draw_clip_marks(scr, lay, inner, pc=pc)
         zebra = getattr(app, "zebra", True)
         fmts = [self._col_fmt(c) for c, _col, _off, _cw in lay]
         mode = self.select
-        plan = self._row_plan(lay, inner)
+        if type(self)._row_plan is Table._row_plan:
+            plan = self._row_plan(lay, inner, pc=pc)
+        else:                           # an override with the old signature
+            plan = self._row_plan(lay, inner)
+        selbg, rowbg, altbg = pc.selBg, pc.rowBg, pc.altBg
         # A subclass that overrides _row_runs with the signature of before
         # (no ``plan``) is called as before.
         takes_plan = _ROW_RUNS_PLAN.get(type(self))
@@ -2815,7 +2956,7 @@ class Table(_ListNav):
                 break
             row = rows[idx]                 # read once: it may be fetched
             yy, on = dy0 + r, idx == self.sel and mode == "row"
-            rbg = "selBg" if on else (("winBg2" if (zebra and idx % 2) else "winBg"))
+            rbg = selbg if on else (altbg if (zebra and idx % 2) else rowbg)
             runs = (self._row_runs(row, lay, fmts, inner, on, plan) if takes_plan
                     else self._row_runs(row, lay, fmts, inner, on))
             if cached:
@@ -2824,13 +2965,13 @@ class Table(_ListNav):
                 for x, run, fg, at in runs:
                     scr.text(cx0 + x, yy, run, fg, rbg, at)
             if mode == "column" or (mode == "cell" and idx == self.sel):
-                self._draw_marked_cell(scr, cx0, yy, row, lay, fmts)
+                self._draw_marked_cell(scr, cx0, yy, row, lay, fmts, pc=pc)
         if cached:
             object.__setattr__(self, "_rows_drawn", new)
         if self.footer is not None:
-            self._draw_footer(scr, br)
+            self._draw_footer(scr, br, pc=pc)
         sx, sy, sh = self._scroll_span()
-        draw_scrollbar(scr, sx, sy, sh, len(rows), self._vis(), self.top, focused)
+        draw_scrollbar(scr, sx, sy, sh, len(rows), self._vis(), self.top, focused, t=t)
 
     #: Keep the cells each data row drew and write them back, as slices,
     #: when the row's runs come out the same again (at any screen row, so
@@ -2883,28 +3024,34 @@ class Table(_ListNav):
                 scr.text(cx0 + x, yy, run, fg, rbg, at)
         new[key] = hit
 
-    def _draw_marked_cell(self, scr, cx0, yy, row, lay, fmts):
+    def _draw_marked_cell(self, scr, cx0, yy, row, lay, fmts, *, pc=None):
         """Draw the cell of ``row`` in the marked column selected, over what
         the row drew there; nothing when that column is scrolled away."""
+        pc = pc or _TABLE_DEFAULT
         for k, (c, col, off, cw) in enumerate(lay):
             if c != self.sel_col:
                 continue
             val = str(fmts[k](self._cell(row, c)))
             pad = max(0, cw - display_width(val)) if col.get("align") == "right" else 0
-            scr.fill(cx0 + off, yy, cw, 1, " ", "selFg", "selBg")
+            scr.fill(cx0 + off, yy, cw, 1, " ", pc.selFg, pc.selBg)
             scr.text(cx0 + off + pad, yy, Screen.fit(val, cw, ellipsis=True),
-                     "selFg", "selBg", BOLD)
+                     pc.selFg, pc.selBg, BOLD)
             return
 
-    def _row_plan(self, lay, inner):
+    def _row_plan(self, lay, inner, *, pc=None):
         """What ``_row_runs`` needs per visible column that does not depend
         on the row: ``(k, c, off, cw, sx, right, role, sep)``, built once
-        per draw instead of once per row."""
-        plan = []
+        per draw instead of once per row. ``pc`` (the draw's
+        ``_TableColors``, None: the parts' defaults) rides along as the
+        list's ``pc``; a column without a ``role`` takes its ``fg``."""
+        pc = pc or _TABLE_DEFAULT
+        fg = pc.fg
+        plan = _RowPlan()
+        plan.pc = pc
         for k, (c, col, off, cw) in enumerate(lay):
             sx = off + col["w"]
             plan.append((k, c, off, cw, sx, col.get("align") == "right",
-                         col.get("role", "text"), self._sep_visible(c, sx, inner)))
+                         col.get("role", fg), self._sep_visible(c, sx, inner)))
         return plan
 
     def _row_runs(self, row, lay, fmts, inner, on, plan=None):
@@ -2919,7 +3066,9 @@ class Table(_ListNav):
         ``_row_plan(lay, inner)`` when the caller has it already."""
         if plan is None:
             plan = self._row_plan(lay, inner)
-        rfg = "selFg" if on else "text"
+        pc = getattr(plan, "pc", None) or _TABLE_DEFAULT
+        rfg = pc.selFg if on else pc.fg
+        sfg, sepfg = pc.selFg, pc.sep
         tat = BOLD if on else 0
         seps = self.separators and not on
         fit = Screen.fit
@@ -2945,7 +3094,7 @@ class Table(_ListNav):
             val = str(fmts[k](raw))
             asc = val.isascii()
             if on:
-                role = "selFg"
+                role = sfg
             elif callable(role):
                 role = role(raw, row)
             if right:
@@ -2992,12 +3141,12 @@ class Table(_ListNav):
                             if pt is not None:
                                 runs.append((px, pt, pf, pa))
                             px, pt, pf, pa = pos, " " * (end - pos), rfg, 0
-                if pt is not None and pf == "border" and pa == 0 and px + len(pt) == sx:
+                if pt is not None and pf == sepfg and pa == 0 and px + len(pt) == sx:
                     pt += "│"
                 else:
                     if pt is not None:
                         runs.append((px, pt, pf, pa))
-                    px, pt, pf, pa = sx, "│", "border", 0
+                    px, pt, pf, pa = sx, "│", sepfg, 0
                 pos = sx + 1
         if pos < inner:
             if pt is not None and pf == rfg and pa == 0 and px + len(pt) == pos:
@@ -3269,12 +3418,13 @@ class DataTable(Table):
                 return m
         return max(0, len(self.cols) - 1)
 
-    def _draw_clip_marks(self, scr, lay, inner):
+    def _draw_clip_marks(self, scr, lay, inner, *, pc=None):
+        pc = pc or _TABLE_DEFAULT
         hy = self._header_y()
         if self.col_off > 0:
-            scr.put(self.x, hy, "‹", "textDim", "winBg2")
+            scr.put(self.x, hy, "‹", pc.dim, pc.bg)
         if lay and (lay[-1][0] < len(self.cols) - 1 or lay[-1][3] < lay[-1][1]["w"]):
-            scr.put(self.x + self.w - 1, hy, "›", "textDim", "winBg2")
+            scr.put(self.x + self.w - 1, hy, "›", pc.dim, pc.bg)
 
     def _col_step(self, d, app):
         """LEFT / RIGHT: move the marked cell (``select`` "cell" / "column"),
@@ -3507,6 +3657,7 @@ class CheckTable(DataTable):
 class Panel(Widget):
     """Decorative frame with a titled top border and house left-accent."""
     kind = "panel"
+    PART = "panel"
     stretch = "both"
     min_wh = (3, 3)
     cache_draw = True
@@ -3522,17 +3673,21 @@ class Panel(Widget):
         self.panel = True
 
     def draw(self, scr, t, app, focused):
+        p = self._part
+        bg, border, title = p(t, "bg"), p(t, "border"), p(t, "title")
+        # The constructor's default role "accent" is the part's rail; any
+        # other role was given by the caller and wins.
+        accent = p(t, "accent") if self.accent == "accent" else self.accent
         if self.frame != "box":
             # "rule": one titled rule row over the panel's own background;
             # "none": the background alone. Either way the rest of the rect
             # belongs to whatever the page lays out inside it.
-            self.draw_frame(scr, self.title, self.accent, "winBg", "single",
-                            "title")
+            self.draw_frame(scr, self.title, accent, bg, "single", title)
             return
-        scr.box(self.x, self.y, self.w, self.h, "border", "winBg", "single")
-        scr.vline(self.x, self.y + 1, self.h - 2, "│", self.accent, "winBg")
-        scr.put(self.x, self.y, "┌", self.accent, "winBg")
-        scr.put(self.x, self.y + self.h - 1, "└", self.accent, "winBg")
+        scr.box(self.x, self.y, self.w, self.h, border, bg, "single")
+        scr.vline(self.x, self.y + 1, self.h - 2, "│", accent, bg)
+        scr.put(self.x, self.y, "┌", accent, bg)
+        scr.put(self.x, self.y + self.h - 1, "└", accent, bg)
         # ┌─┤ title ├┐ : the caption sits between two brackets, one line
         # cell in from the left corner. A panel too narrow for all of it
         # clips the caption; one too narrow for any of it draws the plain box.
@@ -3540,10 +3695,10 @@ class Panel(Widget):
         room = self.w - 5
         if room >= 1:
             tw = min(display_width(tt), room)
-            scr.put(self.x + 2, self.y, "┤", "border", "winBg")
-            scr.text(self.x + 3, self.y, tt, "title", "winBg", BOLD,
+            scr.put(self.x + 2, self.y, "┤", border, bg)
+            scr.text(self.x + 3, self.y, tt, title, bg, BOLD,
                      clip=tw, ellipsis=True)
-            scr.put(self.x + 3 + tw, self.y, "├", "border", "winBg")
+            scr.put(self.x + 3 + tw, self.y, "├", border, bg)
 
 
 # Stdlib modules this file used to import at the top. They load on first use

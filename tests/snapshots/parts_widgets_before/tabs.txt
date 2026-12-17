@@ -1,0 +1,52 @@
+                                                
+ ┌ Files ┬ Search ┬ Log ────────────┐           
+ │                                  │           
+ │ page one                         │           
+ │                                  │           
+ │                                  │           
+ └──────────────────────────────────┘           
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abcccccccbddddddddbdddddbbbbbbbbbbbbbaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaa
+abbeeeeeeeebbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+ffffffffffffffffffffffffffffffffffffffffffffffff
+fggggggggggggggggggggggggggggggggggggfffffffffff
+fggggggggggggggggggggggggggggggggggggfffffffffff
+fggggggggggggggggggggggggggggggggggggfffffffffff
+fggggggggggggggggggggggggggggggggggggfffffffffff
+fggggggggggggggggggggggggggggggggggggfffffffffff
+fggggggggggggggggggggggggggggggggggggfffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+--- legend
+a text
+b border
+c title
+d textDim
+e label
+f bg
+g winBg

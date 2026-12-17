@@ -1,7 +1,7 @@
 {
   "demo.desktop.title": "Lebegő ablakok",
   "demo.desktop.blurb": "Egymást fedő, mozgatható és átméretezhető ablakok élő tartalommal",
-  "demo.desktop.lacks": "[hotkey::b]LAB[-] [text]A keretrendszerben nincs ablakosztály.[-] Egy konténer kezeli a rétegsorrendet, az árnyékokat és a vágást.",
+  "demo.desktop.lacks": "[hotkey::b]F4[-] aktív ablak keretének váltása · [hotkey::b]F6[-] következő ablak",
   "demo.desktop.hint": "húzd a címsort · húzd a ◢ sarkot · F1 súgó",
   "demo.desktop.status": "F6: következő ablak",
   "demo.desktop.win.chart": "Adatátvitel",
@@ -15,5 +15,5 @@
   "demo.desktop.col.name": "NÉV",
   "demo.desktop.col.cpu": "CPU %",
   "demo.desktop.col.mem": "MEM",
-  "demo.desktop.help": "Lebegő ablakok\n\nA consoleUI vezérlői egymás mellett helyezkednek el, így az oldalon egy tárolóelem utánozza az ablakkezelőt. Listában tárolja az ablakokat, hátulról előre rajzolja őket (árnyék, keret, címsor, majd a keretbe vágott vezérlő), és a mutató alatti legfelső ablakhoz küldi az egéreseményeket.\n\nEgér\n  címsor húzása        az ablak mozgatása\n  ◢ sarok húzása       átméretezés\n  □ a címsoron         maximalizálás / visszaállítás\n  × a címsoron         elrejtés\n  kattintás            előre hozza az ablakot, majd továbbadja a kattintást\n  alsó sáv             megjelenítés, előrehozás vagy elrejtés\n\nBillentyűk\n  F6 / Shift+F6        következő / előző ablak\n  1 .. 5               az adott ablak megjelenítése, előrehozása vagy elrejtése\n  Ctrl+nyilak          a legfelső ablak mozgatása\n  Shift+nyilak         átméretezés\n  F9                   maximalizálás / visszaállítás\n  F8                   elrejtés\n  egyéb billentyűk     a legfelső ablak tartalmához kerülnek. A nyilakat a táblázat kezeli, máshol az ablakot mozgatják.\n\nMinden ablak élő elemet tartalmaz: vonaldiagramot, újrarendeződő táblázatot, shadert, óriásbetűs órát vagy animált GIF-et."
+  "demo.desktop.help": "Lebegő ablakok\n\nAz F4 az aktív ablak keretét váltja. A sorrend cellaszegély, keret nélküli nézet, címsor, feliratos keret, majd klasszikus címsor. Az első két nézetben minden cella a tartalomé. Mozgatáshoz és átméretezéshez használd a billentyűzetet. Az oldalsó vonalak megjelenése a termináltól függ.\n\nEgér\n  címsor húzása        az ablak mozgatása\n  ◢ sarok húzása       átméretezés\n  □ a címsoron         maximalizálás / visszaállítás\n  × a címsoron         elrejtés\n  kattintás            előre hozza az ablakot, majd továbbadja a kattintást\n  alsó sáv             megjelenítés, előrehozás vagy elrejtés\n\nBillentyűk\n  F6 / Shift+F6        következő / előző ablak\n  1 .. 5               az adott ablak megjelenítése, előrehozása vagy elrejtése\n  Ctrl+nyilak          a legfelső ablak mozgatása\n  Shift+nyilak         átméretezés\n  F9                   maximalizálás / visszaállítás\n  F8                   elrejtés\n  egyéb billentyűk     a legfelső ablak tartalmához kerülnek. A nyilakat a táblázat kezeli, máshol az ablakot mozgatják.\n\nMinden ablak élő elemet tartalmaz: vonaldiagramot, újrarendeződő táblázatot, shadert, óriásbetűs órát vagy animált GIF-et."
 }

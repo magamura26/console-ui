@@ -85,7 +85,7 @@ class Tree(ItemsBase):
         for want in ("Select text (copy mode)", "Copy selection", "Paste",
                      "Paste an earlier copy...", "Find in all panes..."):
             self.assertIn(want, items["Edit"])
-        for want in ("Split left/right", "Split top/bottom", "Next pane", "Zoom pane",
+        for want in ("Split left/right", "Split top/bottom", "Shell in a window", "Next pane", "Zoom pane",
                      "Kill pane..."):
             self.assertIn(want, items["Pane"])
         for want in ("New tab", "Rename tab...", "Next tab", "Previous tab", "Choose tab...",
@@ -114,6 +114,25 @@ class Tree(ItemsBase):
 
 
 class Panes(ItemsBase):
+    def test_shell_window_belongs_to_the_active_session(self):
+        self.session("alpha")
+        self.session("beta")
+        dk, tp = self.make()
+
+        def script():
+            yield self.ready(dk, {"alpha": 1, "beta": 1})
+            yield self.raise_window(dk, "beta")
+            yield from self.menu(dk, tp, "Pane", "Shell in a window")
+            yield lambda: len(self.panes_of("beta")) == 2
+            self.assertEqual(len(self.panes_of("alpha")), 1)
+            tp.feed(*"echo floating-$((7*6))", "ENTER")
+            yield lambda: "floating-42" in self.desk_text(dk)
+            tp.feed(*"exit", "ENTER")
+            yield lambda: len(self.panes_of("beta")) == 1
+
+        self.drive(dk, script())
+        self.assert_clients_gone()
+
     def test_split_zoom_and_kill_pane_act_on_the_active_session_only(self):
         self.session("alpha")
         self.session("beta")

@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- Added `App.set_hover(on)`, which switches pointer-motion reports while the program runs. Assigning `hover` after `run` started had no effect on the terminal, so a page that turned it on later got no tooltips. The demo's Dialogs page uses it.
+- Fixed the demo's Text page: the Diff tab was empty because its box had no size.
+- Added the product logos. `console_ui.logo` holds the four marks (ConsoleUI, CONMUX, CONTHEME, CONVU) at 16, 32 and 64 pixels, drawn with half blocks in their own colours: `logo.names()`, `logo.sizes()`, `logo.cells()`, `logo.fit()` and the widget `logo.Logo`. The About box shows the logo named by the class attribute `App.LOGO` (default `"ConsoleUI"`, `None` for none) beside `App.about_lines()`, at 32 pixels on a screen of 100 x 30 cells or more, else 16, and without it when the screen is too small; `buttons_box` takes it as the keyword `logo=`. ConMux, ConTheme and ConVU show their own. `message_box` is unchanged. New tab Logos on the demo page `pictures`.
+- Added the user's theme folder. `themes.user_dir()` is `$CONUI_THEMES_DIR`, else the folder `themes` beside the config file; it is scanned when it exists, and a machine without it behaves as before. New functions: `themes.dump_theme()`, `themes.save_theme()` (writes a file and reads it back before it replaces the old one), `themes.refresh()` and `themes.part_origin()`.
+- Added ConTheme (`contheme`), a theme builder that shows real widgets painted with the draft, checks contrast, and saves to the bundled folder, the user's folder or a folder you name. "Use as default" writes the key `theme` of the config file.
+- Added theme parts. A theme file may carry the optional key `"parts"`, which colours one piece of the screen apart from the rest (`{"menubar": {"bg": "accent"}}`); a value is a role of the theme or a hex colour. The catalogue `themes.PARTS` lists 23 parts and their slots, each with the role that paints it today, and `themes.part()` resolves a slot: the theme's own part, then the part it is like, then the catalogue. `themes.register_part(name, like=)` adds an application's own part, a widget takes it through its `part` attribute or `"part"` in a spec, and a colour given to a widget still wins. A theme without `"parts"` paints cell for cell as before. The bundled themes now carry parts for the menu bar, status bar, hotkey row and table heads. `CORE_ABI` did not change. New demo page `themeparts`.
+- Added ConVU 1.1 Viewer & Editor with reusable document panes, tabbed editing, live Markdown preview, guarded saves and comparisons of unsaved changes.
+- Added double-click navigation to Open and Save and a cancellable, paged tree to the folder picker.
+- Added optional line numbers, visible spaces and byte-range highlighting to `FileViewer`.
+
+## 1.0.1
+
+`console-ui` 1.0.1. `console-ui-core` 1.0.0 and `conmux` 0.1.0 are unchanged.
+
+- Toasts and dialog boxes leave two cells between an icon and its text, so an
+  icon that the terminal draws two columns wide no longer touches it.
+
 ## 1.0.0: first public release
 
 The first published version of the three packages in this repository.

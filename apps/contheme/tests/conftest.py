@@ -1,0 +1,13 @@
+"""Keep the builder's tests away from the developer's own theme folder: the
+themes are read from ``console_ui.themes.user_dir()``, which is
+``$CONUI_THEMES_DIR`` or the folder ``themes`` beside the config file. The
+session gets an empty temporary folder instead, set before any test module
+imports ``console_ui``. A test writes only under ``tmp_path``."""
+import atexit
+import os
+import shutil
+import tempfile
+
+_THEMES_DIR = tempfile.mkdtemp(prefix="contheme-test-themes-")
+os.environ["CONUI_THEMES_DIR"] = _THEMES_DIR
+atexit.register(shutil.rmtree, _THEMES_DIR, True)

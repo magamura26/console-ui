@@ -39,9 +39,9 @@ class DialogsPageTests(unittest.TestCase):
         self.opened = []
         real = self.app.modal
 
-        def spy(handle, draw):
+        def spy(handle, draw, **kw):
             self.opened.append(draw is not None)
-            return real(handle, draw)
+            return real(handle, draw, **kw)
         self.app.modal = spy
 
     def open(self, key, *batches):
@@ -145,6 +145,27 @@ class DialogsPageTests(unittest.TestCase):
         nav.home(app)
         self.assertFalse(app.hover)
         self.assertIs(app.mouse_capture, before)
+
+    def test_a_running_program_tells_the_terminal_when_the_page_opens(self):
+        """``hover`` is read when the terminal is entered: the page opens
+        later, so it must use ``set_hover`` or no motion report ever comes."""
+        app = demo.build(*SIZE, static=True, page="home")
+        told = []
+        app.transport.set_hover = told.append
+        app._in_run = True
+        try:
+            app.pm.goto(app.page("dialogs"))
+            self.assertEqual(told, [True])
+            page = app.pm.current
+            page.hover.on = False
+            page.tick(app, 0)
+            self.assertEqual(told, [True, False])
+            page.hover.on = True
+            page.tick(app, 0)
+            nav.home(app)
+            self.assertEqual(told, [True, False, True, False])
+        finally:
+            app._in_run = False
 
 
 if __name__ == "__main__":

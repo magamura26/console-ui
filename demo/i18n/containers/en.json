@@ -1,7 +1,7 @@
 {
   "demo.containers.title": "Containers",
   "demo.containers.blurb": "Tabs, nested SplitPanes, ScrollView, accordion, Panel frames, Rules, alignment",
-  "demo.containers.help": "Containers: widgets that hold widgets\n\n  Split           three panes from two nested SplitPanes; drag a divider\n                  with the mouse, each pane prints its size and ratio\n  Scroll & fold   a ScrollView over forty rows (wheel, PgUp/PgDn, or Tab\n                  into a row and the view follows) and an accordion of\n                  Collapsible sections: Enter or Space opens one, which\n                  closes the others\n  Frames          Panel in its three frame modes, Rule in every form, and\n                  a Segmented that moves this page's own tab strip\n  Align           Flex justify (rows) against align (columns): all nine\n                  start / center / end combinations\n\n  ← →            switch tabs while the strip has the focus\n  Tab            walk into the page",
+  "demo.containers.help": "Containers: widgets that hold widgets\n\n  Split           three panes from two nested SplitPanes; drag a divider\n                  with the mouse, each pane prints its size and ratio\n  Scroll & fold   a ScrollView over forty rows (wheel, PgUp/PgDn, or Tab\n                  into a row and the view follows) and an accordion of\n                  Collapsible sections: Enter or Space opens one, which\n                  closes the others\n  Frames          Panel in its three frame modes, Rule in every form, a Segmented\n                  that moves this page's own tab strip, and cell edges\n                  (Screen.edges, EDGE_TOP / BOTTOM / LEFT / RIGHT): lines\n                  on the cells, no cell taken; the side lines need a\n                  terminal that draws them\n  Align           Flex justify (rows) against align (columns): all nine\n                  start / center / end combinations\n\n  ← →            switch tabs while the strip has the focus\n  Tab            walk into the page",
   "demo.containers.tab.split": "Split",
   "demo.containers.tab.scroll": "Scroll & fold",
   "demo.containers.tab.frames": "Frames",
@@ -60,5 +60,6 @@
   "demo.containers.small.two.text": "Only the active page is drawn.",
   "demo.containers.small.three.text": "Hidden pages leave the focus ring.",
   "demo.containers.tip.small": "←/→ switch pages; the strip sits on the bottom border",
-  "demo.containers.align.note": "Each box is Flex(orientation=\"v\", justify=<row>, align=<column>) with one chip in it."
+  "demo.containers.align.note": "Each box is Flex(orientation=\"v\", justify=<row>, align=<column>) with one chip in it.",
+  "demo.containers.edges.text": "lines on cells, no cell taken"
 }

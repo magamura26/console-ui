@@ -250,6 +250,34 @@ class FileManagerEndToEnd(unittest.TestCase):
         b.wait_fm(fm, sides__1__rows="made-elsewhere.txt")
         c.wait_fm(fm, sides__1__rows="made-elsewhere.txt")
 
+    def test_windowed_shell_starts_in_selected_folder_and_preserves_panels(self):
+        a = self.driver(["new", "-L", NAME, "-s", "work"])
+        fm = self.open_fm(a)
+        a.keys("ALT_a")
+        a.wait_fm(fm, sides__0__cursor="alpha")
+        a.keys("ESCAPE", "ENTER")
+        a.wait_fm(fm, sides__0__shown=self.tree + "/alpha")
+        a.keys("F9")
+        a.call("wait_frame", timeout=0.5)
+        a.keys("RIGHT", "RIGHT", "s")             # Commands > Shell in a window
+        # wait_panes counts tiled rectangles only. Wait for the float
+        # to take focus and then for the panels to get it back.
+        def wait_switch(previous):
+            end = time.monotonic() + TIMEOUT
+            while time.monotonic() < end:
+                active = a.call("dump")["layout"]["active"]
+                if active != previous:
+                    return active
+                a.call("wait_frame", timeout=0.3)
+            self.fail("focus stayed on pane %d" % previous)
+
+        shell = wait_switch(fm)
+        a.type("echo dir-${PWD##*/}\r")
+        a.ok("wait_text", pane=shell, needle="dir-alpha")
+        a.type("exit\r")
+        self.assertEqual(wait_switch(shell), fm)
+        a.wait_fm(fm, panels=True, sides__0__shown=self.tree + "/alpha")
+
     def test_command_line_and_shell_follow_each_other(self):
         a = self.driver(["new", "-L", NAME, "-s", "sh"])
         fm = self.open_fm(a)

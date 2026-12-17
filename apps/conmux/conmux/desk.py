@@ -117,6 +117,7 @@ class DeskApp(App):
 
     chrome = "one-row"
     show_size = False
+    LOGO = "CONMUX"
     tick_interval = None
     idle_repaint = "auto"
     fps = 60

@@ -4,7 +4,7 @@ system.py: the app and the world around it.
 Terminal: hand the terminal to an editor (``App.run_external``) or a shell
 (``with App.suspend():``) and take it back; what came back is logged and
 the edited scratch file is shown again. F5 and F6 do the same from the
-keyboard.
+keyboard. F4 opens a shell over the page without suspending the app.
 
 Keys and mouse: a capture on the demo's key chain (``nav.push_capture``)
 and ``App.mouse_capture`` see every event first, show it by name, and let
@@ -166,17 +166,21 @@ class SystemPage(DemoPage):
 
         edit = Button(0, 0, _t("edit"), "primary", self.edit)
         edit.tooltip = "app.run_external(editor_argv(path))"
-        shell = Button(0, 0, _t("shell"), on_activate=self.shell)
+        shell = Button(0, 0, "F6 " + _t("shell"), on_activate=self.shell)
         shell.tooltip = "with app.suspend(): subprocess.call(shell_argv())"
+        window = Button(0, 0, "F4 " + _t("shell.window"), on_activate=self.window_shell,
+                        disabled=not app.live)
+        window.tooltip = "app.shell_window(shell_argv())"
         reload_ = Button(0, 0, _t("reload"), on_activate=lambda a: self.reload(a))
         self.view = TextView(0, 0, 30, 4, lines=st.get("lines") or _t("scratch").split("\n"),
                              wrap=False)
         self.view.frame = "none"
         name = os.path.basename(st["path"]) if st.get("path") else "scratch.txt"
         terminal = Flex(orientation="v", frame="box", pad=(0, 1), title=_t("box.terminal"),
-                        children=[Flex(orientation="h", gap=1, children=[edit, shell, reload_]),
+                        children=[Flex(orientation="h", gap=1, children=[edit, reload_]),
+                                  Flex(orientation="h", gap=1, children=[shell, window]),
                                   Rule(0, 0, 10, title=name), self.view],
-                        sizes=[1, 1, "1fr"])
+                        sizes=[1, 1, 1, "1fr"])
 
         self.key = Line(role="accent")
         self.before = Line(role="text")
@@ -309,6 +313,22 @@ class SystemPage(DemoPage):
         self._result("shell", argv, code)
         return code
 
+    def window_shell(self, app):
+        """A child terminal over the page. Tours and snapshots never launch it."""
+        if not app.live:
+            return None
+        argv = shell_argv()
+        try:
+            code = app.shell_window(argv, title=_t("shell.title"))
+        except OSError as exc:
+            self._failed("shell", argv, exc)
+            return None
+        if code is None:
+            self.log.append("info", _t("shell.closed"))
+        else:
+            self._result("shell", argv, code)
+        return code
+
     # ---- keys and mouse -------------------------------------------------------
     def _key(self, app, key):
         st = self.state
@@ -317,6 +337,9 @@ class SystemPage(DemoPage):
         del keys[:-HISTORY]
         st["counts"][0] += 1
         self._show_events()
+        if key == "F4":
+            self.window_shell(app)
+            return None
         if key == "F5":
             self.edit(app)
             return None

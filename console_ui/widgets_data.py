@@ -46,6 +46,7 @@ Nothing in ``forms.py`` is modified by this phase; this note exists so the
 intent is not lost.
 """
 from .screen import BOLD, display_width
+from .themes import part as _theme_part
 import math
 import time
 
@@ -172,6 +173,7 @@ class Tree(_ListNav):
     """
 
     kind = "tree"
+    PART = "tree"
     stretch = "both"
     hint = "hint.tree"
 
@@ -326,24 +328,26 @@ class Tree(_ListNav):
         iw = max(1, cw - 1)              # the last column is the scrollbar
         v = self._vis()
         n = max(0, min(v, len(rows) - self.top))
+        p = self._part
+        tbg, tfg, sbg, sfg = p(t, "bg"), p(t, "fg"), p(t, "selBg"), p(t, "selFg")
         if self.frame != "none":
-            self.draw_frame(scr, None, "accent" if focused else "border", "winBg2")
+            self.draw_frame(scr, None, p(t, "borderFocus" if focused else "border"), tbg)
         # Background below the last row only; the rows repaint their own cells.
-        scr.fill(cx, cy + n, iw, ch - n, " ", "text", "winBg2")
+        scr.fill(cx, cy + n, iw, ch - n, " ", tfg, tbg)
         for r in range(n):
             idx = self.top + r
             if idx >= len(rows):
                 break
             node, depth, mark = rows[idx]
             on = idx == self.sel
-            fg, bg = ("selFg", "selBg") if on else ("text", "winBg2")
+            fg, bg = (sfg, sbg) if on else (tfg, tbg)
             yy = cy + r
             scr.fill(cx, yy, iw, 1, " ", fg, bg)
             line = "%s%s %s" % ("  " * depth, mark, self._text_of(node))
             scr.text(cx, yy, line, fg, bg, BOLD if on else 0,
                      clip=iw, ellipsis=True)
         sx, sy, sh = self.scrollbar_span()
-        draw_scrollbar(scr, sx, sy, sh, len(rows), v, self.top, focused)
+        draw_scrollbar(scr, sx, sy, sh, len(rows), v, self.top, focused, t=t)
 
     # -- input -------------------------------------------------------------
     def _move(self, new, rows, app):
@@ -505,6 +509,7 @@ class PropertyGrid(_ListNav):
     """
 
     kind = "propgrid"
+    PART = "propertyGrid"
     stretch = "both"
     hint = "hint.propgrid"
 
@@ -669,34 +674,39 @@ class PropertyGrid(_ListNav):
         vw = max(1, iw - kw)
         v = self._vis()
         n = max(0, min(v, len(self.items) - self.top))
+        p = self._part
+        gbg, gfg, gkey = p(t, "bg"), p(t, "fg"), p(t, "key")
+        sbg, sfg = p(t, "selBg"), p(t, "selFg")
         if self.frame != "none":
-            self.draw_frame(scr, None, "accent" if focused else "border", "winBg2")
-        scr.fill(cx, cy + n, iw, ch - n, " ", "text", "winBg2")
+            self.draw_frame(scr, None, p(t, "borderFocus" if focused else "border"), gbg)
+        scr.fill(cx, cy + n, iw, ch - n, " ", gfg, gbg)
         for r in range(n):
             idx = self.top + r
             if idx >= len(self.items):
                 break
             key, value, spec = self.items[idx]
             on = idx == self.sel
-            fg, bg = ("selFg", "selBg") if on else ("label", "winBg2")
+            fg, bg = (sfg, sbg) if on else (gkey, gbg)
             yy = cy + r
             scr.fill(cx, yy, iw, 1, " ", fg, bg)
             scr.text(cx, yy, str(key), fg, bg, BOLD if on else 0,
                      clip=kw, ellipsis=True)
             if on and self.editing:
+                # The value being edited is the part "input".
                 shown = self._buf
-                scr.fill(cx + kw, yy, vw, 1, " ", "inputFg", "inputBg")
-                scr.text(cx + kw, yy, shown, "inputFg", "inputBg", 0,
+                ifg, ibg = _theme_part(t, "input", "fg"), _theme_part(t, "input", "bg")
+                scr.fill(cx + kw, yy, vw, 1, " ", ifg, ibg)
+                scr.text(cx + kw, yy, shown, ifg, ibg, 0,
                          clip=vw, ellipsis=True)
                 cp = cx + kw + min(self._caret, vw - 1)
                 cch = shown[self._caret] if self._caret < len(shown) else " "
-                draw_caret(scr, cp, yy, cch)
+                draw_caret(scr, cp, yy, cch, t=t)
             else:
-                vfg = "selFg" if on else "text"
+                vfg = sfg if on else gfg
                 scr.text(cx + kw, yy, self._display(idx), vfg, bg,
                          BOLD if on else 0, clip=vw, ellipsis=True)
         sx, sy, sh = self.scrollbar_span()
-        draw_scrollbar(scr, sx, sy, sh, len(self.items), v, self.top, focused)
+        draw_scrollbar(scr, sx, sy, sh, len(self.items), v, self.top, focused, t=t)
 
     # -- input -------------------------------------------------------------
     def _list_on(self, app):
@@ -1491,7 +1501,7 @@ class HexView(_ListNav):
             scr.text(cx + ax, yy, text[ax:], "textMuted", "winBg2", 0,
                      clip=max(0, iw - ax), ellipsis=False)
         sx, sy, sh = self.scrollbar_span()
-        draw_scrollbar(scr, sx, sy, sh, self.total_rows(), v, self.top, focused)
+        draw_scrollbar(scr, sx, sy, sh, self.total_rows(), v, self.top, focused, t=t)
 
     def _list_pos(self):
         n, v = self.total_rows(), self._vis()

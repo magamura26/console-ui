@@ -1,0 +1,57 @@
+                                                
+ ┌─ file.txt ───────────────────────────────▲   
+ │00000000  6C 69 6E 65  line               █   
+ │00000004  20 30 20 6F   0 o               ░   
+ │00000008  66 20 74 68  f th               ░   
+ │0000000C  65 20 66 69  e fi               ░   
+ │00000010  6C 65 0A 6C  le.l               ░   
+ │00000014  69 6E 65 20  ine                ░   
+ │00000018  31 20 6F 66  1 of               ░   
+ │0 / 590  4%  UTF-8  hex                   ░   
+ └──────────────────────────────────────────▼   
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbdaaa
+abddddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaeaaa
+abddddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaeaaa
+abddddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaeaaa
+abddddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaeaaa
+abddddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaeaaa
+abddddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaeaaa
+abddddddddaaaaaffaffaffaaafffaaaaaaaaaaaaaaaeaaa
+abggggggggggggggggggggggggggggggggggggggggggeaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbdaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhh
+hiiiiiiiiiiiiiikkikkikkiiikkkiiiiiiiiiiiiiiijhhh
+hilllllllllllllllllllllllllllllllllllllllllljhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+--- legend
+a text
+b border
+c title
+d textDim
+e thumb
+f selFg
+g textMuted
+h bg
+i winBg2
+j troughBg
+k selBg
+l winBg

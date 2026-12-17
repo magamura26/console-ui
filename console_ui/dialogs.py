@@ -37,10 +37,13 @@ No ``HINTS`` registration and no ``PROPS``: nothing here is a ``Widget`` with
 a ``kind`` — ``HotkeyBar`` is chrome, the rest are functions.
 """
 import os
+import time
+from .folder_tree import FolderTree
 
 from . import i18n
 from .actions import DEFAULT_KEYMAP, widget_action
 from .screen import BOLD, BOX, Screen, display_width
+from .themes import part as _tpart
 from .widgets import ListBox, Select, TextInput, Widget, _nav
 from .widgets_ext import HighlightListBox, SearchInput
 
@@ -195,8 +198,12 @@ class HotkeyBar:
                     ("F10", "hotkey.quit"))
     GAP = 2
 
-    def __init__(self, y, keys=None, bg="winBg2", key_fg="hotkey",
-                 label_fg="text"):
+    #: The palette whose part "hotkeybar" colours ``bg``, ``key_fg`` and
+    #: ``label_fg`` when they are None; ``App`` sets it before each draw.
+    #: None paints the part's defaults (``winBg2``, ``hotkey``, ``text``).
+    palette = None
+
+    def __init__(self, y, keys=None, bg=None, key_fg=None, label_fg=None):
         self.y = y
         if keys:
             self.keys = [tuple(k) for k in keys]
@@ -275,13 +282,19 @@ class HotkeyBar:
                 return key
         return None
 
-    def draw(self, scr, y=None):
-        """Paint the bar across row ``y`` (default: ``self.y``)."""
+    def draw(self, scr, y=None, palette=None):
+        """Paint the bar across row ``y`` (default: ``self.y``). A colour
+        given to the constructor wins; one left None is the slot of the part
+        "hotkeybar" under ``palette`` (default: ``self.palette``)."""
         yy = self.y if y is None else y
-        scr.fill(0, yy, scr.cols, 1, " ", self.label_fg, self.bg)
+        pal = self.palette if palette is None else palette
+        bg = _tpart(pal, "hotkeybar", "bg") if self.bg is None else self.bg
+        key_fg = _tpart(pal, "hotkeybar", "key") if self.key_fg is None else self.key_fg
+        label_fg = _tpart(pal, "hotkeybar", "fg") if self.label_fg is None else self.label_fg
+        scr.fill(0, yy, scr.cols, 1, " ", label_fg, bg)
         for x0, _x1, key, label in self.spans(scr.cols):
-            scr.text(x0, yy, key, self.key_fg, self.bg, BOLD)
-            scr.text(x0 + display_width(key) + 1, yy, label, self.label_fg, self.bg)
+            scr.text(x0, yy, key, key_fg, bg, BOLD)
+            scr.text(x0 + display_width(key) + 1, yy, label, label_fg, bg)
 
 
 # ---------------------------------------------------------------------------
@@ -350,7 +363,6 @@ def _list_nav(app, ev, sel, n, page):
     return _nav(LIST_KEY[aid], sel, n, page)
 
 
-
 def _center(scr, w, h):
     """Centre a ``w`` × ``h`` box on ``scr``, shrunk to fit it."""
     w = max(6, min(int(w), scr.cols))
@@ -414,18 +426,27 @@ class _Win:
         return False
 
 
-def _frame(scr, x, y, w, h, title, bg="winBg"):
-    """Shadowed box with ``title`` on the top border — message_box's chrome."""
+def _frame(scr, x, y, w, h, title, bg=None, pal=None):
+    """Shadowed box with ``title`` on the top border — message_box's chrome.
+    Colours are the part "dialog" under the palette ``pal``; ``bg`` None is
+    its ``bg`` slot."""
+    if bg is None:
+        bg = _tpart(pal, "dialog", "bg")
+    border = _tpart(pal, "dialog", "border")
     scr.shadow(x, y, w, h)
-    scr.box(x, y, w, h, "accent", bg, "single")
+    scr.box(x, y, w, h, border, bg, "single")
     if title:
-        scr.fill(x + 1, y, w - 2, 1, BOX["single"]["h"], "accent", bg)
+        scr.fill(x + 1, y, w - 2, 1, BOX["single"]["h"], border, bg)
         scr.text_center(x, y, w, " " + Screen.fit(str(title), max(0, w - 4)) + " ",
-                        "titleBarActiveFg", "accent", BOLD)
+                        _tpart(pal, "dialog", "titleFg"), _tpart(pal, "dialog", "titleBg"),
+                        BOLD)
 
 
-def _hint(scr, x, y, w, text, bg="winBg"):
-    scr.text_center(x, y, w, text, "textMuted", bg, 0, clip=w - 2, ellipsis=True)
+def _hint(scr, x, y, w, text, bg=None, pal=None):
+    if bg is None:
+        bg = _tpart(pal, "dialog", "bg")
+    scr.text_center(x, y, w, text, _tpart(pal, "dialog", "muted"), bg, 0,
+                    clip=w - 2, ellipsis=True)
 
 
 def _button_rects(x, by, w, buttons):
@@ -445,20 +466,23 @@ def _button_rects(x, by, w, buttons):
     return rects
 
 
-def _draw_buttons(scr, x, by, w, buttons, sel):
-    """message_box's button row, drawn centred on row ``by``.
+def _draw_buttons(scr, x, by, w, buttons, sel, pal=None):
+    """message_box's button row, drawn centred on row ``by``, in the colours
+    of the part "button" under the palette ``pal``.
 
     Returns the same rects ``_button_rects`` computes. Copied from
     ``message_box`` rather than shared with it: that method is load-bearing
     for consumers and stays untouched.
     """
     rects = _button_rects(x, by, w, buttons)
+    fg, bg = _tpart(pal, "button", "fg"), _tpart(pal, "button", "bg")
+    on_fg, on_bg = _tpart(pal, "button", "focusFg"), _tpart(pal, "button", "focusBg")
     for x0, _x1, _y, bi in rects:
         on = bi == sel
         b = buttons[bi]
         lab = ("►" if on else " ") + " " + str(b) + " " + ("◄" if on else " ")
-        scr.text(x0, by, lab, "btnFocusFg" if on else "btnFg",
-                 "btnFocusBg" if on else "btnBg", BOLD if on else 0)
+        scr.text(x0, by, lab, on_fg if on else fg,
+                 on_bg if on else bg, BOLD if on else 0)
     return rects
 
 
@@ -511,13 +535,15 @@ def input_box(app, title, prompt, value="", masked=False):
 
     def draw(scr):
         x, y, w, h = geom(scr)
-        _frame(scr, x, y, w, h, title)
-        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", "text", "winBg")
-        scr.text(x + 2, y + 1, str(prompt), "textDim", "winBg", 0,
+        pal = app.palette
+        bg = _tpart(pal, "dialog", "bg")
+        _frame(scr, x, y, w, h, title, pal=pal)
+        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", _tpart(pal, "dialog", "fg"), bg)
+        scr.text(x + 2, y + 1, str(prompt), _tpart(pal, "dialog", "dim"), bg, 0,
                  clip=w - 4, ellipsis=True)
         ti.x, ti.y, ti.w = field(scr)
         ti.draw(scr, app.palette, app, True)
-        _hint(scr, x, y + h - 2, w, hint)
+        _hint(scr, x, y + h - 2, w, hint, pal=pal)
 
     def handle(ev):
         if isinstance(ev, tuple):
@@ -543,7 +569,7 @@ def input_box(app, title, prompt, value="", masked=False):
 # buttons_box — the message-box template, and confirm on top of it
 # ---------------------------------------------------------------------------
 def buttons_box(app, title, lines, buttons, default=None, icon=None, role=None,
-                hotkeys=None, escape=None, pad=8, min_w=28, fill=True):
+                hotkeys=None, escape=None, pad=8, min_w=28, fill=True, *, logo=None):
     """Modal message box with a button row. Returns the chosen button's
     **index**, or ``escape`` (default ``None``) when dismissed with ESC.
 
@@ -560,6 +586,13 @@ def buttons_box(app, title, lines, buttons, default=None, icon=None, role=None,
     line + pad, min_w)`` — so a caller can keep an existing geometry.
     ``fill=False`` skips the interior clear, leaving the frame's own blank
     cells (what ``App.message_box`` always painted).
+
+    ``logo`` names a product logo (``console_ui.logo.names()``) to paint
+    left of the lines in place of the icon, the lines centred beside it.
+    Its size follows the screen: 32 pixels on a screen of
+    100 x 30 cells or more, else 16, and none (the box as without a logo)
+    when the box with even the small one would not fit. None, the default,
+    draws no logo.
     """
     lines = _lines_of(lines)
     buttons = tuple(str(b) for b in buttons)
@@ -569,6 +602,10 @@ def buttons_box(app, title, lines, buttons, default=None, icon=None, role=None,
     win = _Win()
 
     def geom(scr):
+        size = _logo_size(logo, scr.cols, scr.rows, title, lines, min_w) if logo else None
+        if size:
+            w, h = _logo_box(size, title, lines, min_w)
+            return win.rect(scr, w, h)
         extra = 1 if icon else 0
         w = max(display_width(str(title)) + 8,
                 *([display_width(l) + pad + extra for l in lines] + [min_w]))
@@ -576,19 +613,30 @@ def buttons_box(app, title, lines, buttons, default=None, icon=None, role=None,
 
     def draw(scr):
         x, y, w, h = geom(scr)
-        _frame(scr, x, y, w, h, title)
+        pal = app.palette
+        bg = _tpart(pal, "dialog", "bg")
+        _frame(scr, x, y, w, h, title, pal=pal)
         if fill:
-            scr.fill(x + 1, y + 1, w - 2, h - 2, " ", "text", "winBg")
-        # An icon may draw 2 columns wide: keep two cells between it and the text.
-        tx = x + (5 if icon else 4)
-        if icon:
-            scr.put(x + 2, y + 2, icon, role or "info", "winBg", BOLD)
+            scr.fill(x + 1, y + 1, w - 2, h - 2, " ", _tpart(pal, "dialog", "fg"), bg)
+        size = _logo_size(logo, scr.cols, scr.rows, title, lines, min_w) if logo else None
+        ty = y + 2
+        if size:
+            from . import logo as _logo
+            _logo._paint(scr, x + 3, y + 2, _logo.cells(logo, size))
+            tx = x + 3 + size + 3
+            ty = y + 2 + max(0, (size // 2 - len(lines)) // 2)
+        else:
+            # An icon may draw 2 columns wide: keep two cells between it and the text.
+            tx = x + (5 if icon else 4)
+            if icon:
+                scr.put(x + 2, y + 2, icon, role or "info", bg, BOLD)
+        dim = _tpart(pal, "dialog", "dim")
         for i, l in enumerate(lines):
-            if y + 2 + i >= y + h - 2:
+            if ty + i >= y + h - 2:
                 break
-            scr.text(tx, y + 2 + i, l, "textDim", "winBg", 0,
+            scr.text(tx, ty + i, l, dim, bg, 0,
                      clip=w - (tx - x) - 2, ellipsis=True)
-        _draw_buttons(scr, x, y + h - 2, w, buttons, state["btn"])
+        _draw_buttons(scr, x, y + h - 2, w, buttons, state["btn"], pal)
 
     def handle(ev):
         if isinstance(ev, tuple):
@@ -613,6 +661,36 @@ def buttons_box(app, title, lines, buttons, default=None, icon=None, role=None,
         return app._CONTINUE
 
     return app.modal(handle, draw)
+
+
+#: Screen size from which an About box shows the 32-pixel logo.
+_LOGO_BIG_SCREEN = (100, 30)
+
+
+def _logo_box(size, title, lines, min_w):
+    """``(w, h)`` of a ``buttons_box`` with a logo of ``size`` pixels: two
+    blank cells and the logo, three blank cells, the longest line and two
+    blank cells across; the taller of logo and lines plus the frame, a
+    blank row above and below and the button row down."""
+    text_w = max([display_width(l) for l in lines] + [0])
+    w = max(display_width(str(title)) + 8, 3 + size + 3 + text_w + 3, min_w)
+    return w, max(size // 2, len(lines)) + 5
+
+
+def _logo_size(name, cols, rows, title, lines, min_w):
+    """The pixel size of logo ``name`` for a ``buttons_box`` on a screen of
+    ``cols`` x ``rows`` cells: 32 from ``_LOGO_BIG_SCREEN`` (columns, rows)
+    up, else 16; the smaller one when the larger does not fit, None when no
+    size fits (the box and its shadow must stay on the screen)."""
+    from . import logo as _logo
+    cap = 32 if (cols >= _LOGO_BIG_SCREEN[0] and rows >= _LOGO_BIG_SCREEN[1]) else 16
+    for size in sorted(_logo.sizes(name), reverse=True):
+        if size > cap:
+            continue
+        w, h = _logo_box(size, title, lines, min_w)
+        if w + 2 <= cols and h + 1 <= rows:
+            return size
+    return None
 
 
 def confirm(app, title, text, yes=None, no=None):
@@ -685,8 +763,11 @@ def choose(app, title, items, sel=0, on_highlight=None):
 
     def draw(scr):
         x, y, w, h = geom(scr)
-        _frame(scr, x, y, w, h, title)
-        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", "text", "winBg2")
+        pal = app.palette
+        fg, list_bg = _tpart(pal, "dialog", "fg"), _tpart(pal, "dialog", "listBg")
+        sel_fg, sel_bg = _tpart(pal, "dialog", "selFg"), _tpart(pal, "dialog", "selBg")
+        _frame(scr, x, y, w, h, title, pal=pal)
+        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", fg, list_bg)
         vis = h - 4
         if state["sel"] < state["top"]:
             state["top"] = state["sel"]
@@ -697,11 +778,11 @@ def choose(app, title, items, sel=0, on_highlight=None):
             if idx >= len(items):
                 break
             on = idx == state["sel"]
-            fg, bg = ("selFg", "selBg") if on else ("text", "winBg2")
-            scr.fill(x + 1, y + 1 + r, w - 2, 1, " ", fg, bg)
-            scr.text(x + 1, y + 1 + r, " " + str(items[idx]), fg, bg,
+            rfg, rbg = (sel_fg, sel_bg) if on else (fg, list_bg)
+            scr.fill(x + 1, y + 1 + r, w - 2, 1, " ", rfg, rbg)
+            scr.text(x + 1, y + 1 + r, " " + str(items[idx]), rfg, rbg,
                      BOLD if on else 0, clip=w - 2, ellipsis=True)
-        _hint(scr, x, y + h - 2, w, hint, "winBg2")
+        _hint(scr, x, y + h - 2, w, hint, list_bg, pal)
 
     def handle(ev):
         vis = vis_rows(app.screen)
@@ -740,38 +821,10 @@ def choose(app, title, items, sel=0, on_highlight=None):
 def file_dialog(app, title, start=".", mode="open", filters=None):
     """Modal file picker. Returns the chosen path, or None if cancelled.
 
-    Why a flat per-directory ``ListBox`` and not ``widgets_data.Tree``: a file
-    dialog browses *one* directory at a time. ``Tree`` earns its keep when a
-    hierarchy is displayed at once (lazy ``children(node)`` callables, expand
-    state per node, guide lines); here that machinery would be carried to show
-    a single level plus ``".."``, so the dialog uses a plain ``ListBox`` — the
-    NC/MC model — and re-scans on navigation.
-
-    Three widgets, all real ones from ``widgets.py``: the ``ListBox`` listing,
-    a path ``TextInput`` that follows the selection and is editable, and (when
-    ``filters`` is given) a ``Select`` showing the current filter. Tab /
-    Shift-Tab cycle between them; the focused one gets the keys.
-
-    ``filters`` is ``[(label, pattern), …]`` e.g.
-    ``[("Python files", "*.py"), ("Any file", "*.*")]``; patterns follow
-    ``match_filter``. ←/→ on the filter field cycles it, ENTER/Space opens the
-    familiar dropdown (``app.popup_list``, with this dialog's overlay restored
-    afterwards). Changing the filter re-scans.
-
-    Interaction, by mode:
-
-    * ``".."`` always goes to the parent directory; ``→`` (or Space) enters
-      the highlighted directory in every mode.
-    * ``"open"``/``"save"``: ENTER on a directory enters it, ENTER on a file
-      returns it.
-    * ``"dir"``: files are not listed at all, and ENTER on a directory
-      *returns* it (``→`` is how you go deeper).
-    * ENTER in the path field commits what is typed: an existing directory is
-      entered instead (or returned, in ``"dir"`` mode); ``"open"`` requires an
-      existing file; ``"save"`` accepts a name that does not exist yet as long
-      as its parent directory does. Anything else leaves the dialog open.
-
-    ESC returns None. Unreadable directories list as empty rather than raising.
+    Double-click to enter a folder or accept a file. In directory mode
+    Enter accepts the candidate. Double-click browses the lazy tree.
+    Escape stops a running scan before dismissing the dialog.
+    Filters are (label, glob pattern) pairs. No files are created.
     """
     return _FileDialog(app, title, start, mode, filters).run()
 
@@ -789,6 +842,8 @@ class _FileModel:
         self.cwd = os.path.abspath(os.path.expanduser(str(start) or "."))
         if not os.path.isdir(self.cwd):
             self.cwd = os.path.abspath(os.path.dirname(self.cwd) or ".")
+            if not os.path.isdir(self.cwd):
+                self.cwd = os.getcwd()
         self.rows = []
 
     def scan(self):
@@ -826,7 +881,7 @@ class _FileModel:
         p = str(p).strip()
         if not p:
             return None
-        p = os.path.abspath(os.path.expanduser(p))
+        p = os.path.abspath(os.path.join(self.cwd, os.path.expanduser(p)))
         if os.path.isdir(p):
             return ("done", p) if self.mode == "dir" else ("enter", p)
         if self.mode == "dir":
@@ -837,13 +892,15 @@ class _FileModel:
 
     def activate(self, i):
         """ENTER on row ``i``: same result shape as :meth:`commit`."""
-        if not self.rows:
+        if not 0 <= i < len(self.rows):
             return None
         _label, name, isd = self.rows[i]
         target = self.entry_path(i)
         if name == "..":
             return ("enter", target)
         if isd:
+            if not os.path.isdir(target):
+                return None
             return ("done", target) if self.mode == "dir" else ("enter", target)
         return self.commit(target)
 
@@ -857,54 +914,175 @@ class _FileDialog:
         self.title = title
         self.m = _FileModel(start, mode, filters)
         self.filters = filters
-        self.focus = 0                      # 0 list, 1 path, 2 filter
+        self.focus = 0  # 0 list, 1 path, 2 filter
         self.nfields = 3 if filters else 2
         self.lb = ListBox(0, 0, [], w=10, h=3)
         self.lb.frame = "none"
         self.pi = TextInput(0, 0, w=10, value="", label=i18n.t("file.path"))
         self.fs = Select(0, 0, self.m.labels or [i18n.t("file.all")], 0, w=10)
-        self.hint = i18n.t("file.hint", action=i18n.t("file.action." + self.m.mode))
         self.win = _Win(min_size=(30, 9))
-        self.rescan()
+        if self.m.mode == "dir":
+            self.filters = None
+            self.nfields = 2
+        self.tree = FolderTree(self.m.cwd) if self.m.mode == "dir" else None
+        self.last = self.size = None
+        self.leaf = ""
+        self.generation = 0
+        self.nodes = []
+        self.poll_timer = None
+        self.running = False
+        self.buttons = ["up", "stop", "select", "cancel"] if self.tree else [self.m.mode, "cancel"]
+        self.first_button = self.nfields
+        self.nfields += len(self.buttons)
+        if self.tree:
+            self.tree.expand(self.tree.root)
+            self.project()
+        else:
+            self.rescan()
 
     def run(self):
-        return self.app.modal(self.handle, self.draw)
+        self.running = True
+        self.schedule_poll()
+        try:
+            return self.app.modal(self.handle, self.draw)
+        finally:
+            self.running = False
+            if self.poll_timer:
+                self.poll_timer.cancel()
+            if self.tree:
+                self.tree.stop()
 
-    # ---- model glue -------------------------------------------------------
+    def schedule_poll(self):
+        if (
+            self.running
+            and self.tree
+            and self.tree.active
+            and self.tree.active.state == "loading"
+            and self.poll_timer is None
+        ):
+            self.poll_timer = self.app.call_later(0.05, self.poll)
+
+    def poll(self):
+        self.poll_timer = None
+        if self.tree.poll():
+            self.project()
+            return True
+        self.schedule_poll()
+        return False
+
+    def project(self, target=None):
+        self.schedule_poll()
+        self.last = None
+        self.generation += 1
+        lb = self.lb
+        old = lb.sel - lb.top
+        if target is None:
+            target = self.nodes[lb.sel][0] if self.nodes else self.tree.current
+        self.nodes = list(self.tree.rows())
+        lb.items = []
+        self.m.cwd = self.tree.current.path
+        for i, (node, depth, action) in enumerate(self.nodes):
+            if action:
+                label = i18n.t("file.retry" if node.error else "file.more") + " " + node.error
+            else:
+                if node is target:
+                    lb.sel = i
+                name = os.path.basename(node.path) or node.path
+                label = ("▾ " if node.expanded else "▸ ") + name.rstrip("/") + "/"
+                if node.state == "loading":
+                    label += " " + i18n.t("file.loading")
+            lb.items.append("  " * min(depth, 10) + label)
+        lb.top = max(0, lb.sel - old)
+        if self.focus != 1:
+            self.sync_path()
+
     def sync_path(self):
-        """Mirror the highlighted row into the path field."""
         m = self.m
-        self.pi.value = m.entry_path(self.lb.sel) if m.rows else m.cwd
-        self.pi.caret = len(self.pi.value)
+        if self.tree:
+            path = self.nodes[self.lb.sel][0].path
+        elif m.mode == "save" and (not m.rows or m.rows[self.lb.sel][2]):
+            path = os.path.join(m.cwd, self.leaf)
+        else:
+            path = m.entry_path(self.lb.sel) if m.rows else m.cwd
+            if m.mode == "save":
+                self.leaf = os.path.basename(path)
+        self.pi.value = path
+        self.pi.caret = len(path)
 
     def rescan(self, keep=None):
+        self.last = None
+        self.generation += 1
         rows = self.m.scan()
         self.lb.items = [r[0] for r in rows]
         self.lb.sel, self.lb.top = 0, 0
         if keep:
-            i = self.m.index_of(keep)
-            if i is not None:
-                self.lb.sel = i
+            self.lb.sel = self.m.index_of(keep) or 0
         self.sync_path()
 
     def enter_dir(self, path):
-        self.rescan(keep=self.m.enter_dir(path))
+        if os.path.isdir(path):
+            self.rescan(keep=self.m.enter_dir(path))
 
     def finish(self, res):
-        """Apply a ``commit``/``activate`` result; the modal's return value."""
-        if res is None:
-            return self.app._CONTINUE
-        what, path = res
-        if what == "done":
-            return path
-        self.enter_dir(path)
+        if res is not None:
+            what, path = res
+            if what == "done":
+                return path
+            self.enter_dir(path)
         return self.app._CONTINUE
+
+    def browse(self, toggle=False):
+        node, depth, action = self.nodes[self.lb.sel]
+        if action:
+            self.tree.expand(node)
+        elif toggle:
+            if node.expanded:
+                self.tree.collapse(node)
+            else:
+                self.tree.expand(node)
+        else:
+            self.tree.enter(node)
+        self.project(node)
+        return self.app._CONTINUE
+
+    def press(self, key, mouse=False):
+        self.last = None
+        if key == "cancel":
+            return None
+        if key == "up":
+            now = time.monotonic()
+            if mouse and now - getattr(self, "up_at", -1.0) <= self.app.DOUBLE_CLICK_SECS:
+                self.up_at = -1.0
+                return self.app._CONTINUE
+            self.up_at = now if mouse else -1.0
+            self.focus = 0
+            self.project(self.tree.up())
+        elif key == "stop":
+            self.tree.stop()
+            self.project()
+        elif key == "select" or self.focus != 0:
+            return self.finish(self.m.commit(self.pi.value))
+        else:
+            return self.finish(self.m.activate(self.lb.sel))
+        return self.app._CONTINUE
+
+    def button_row(self, scr):
+        x, y, w, h = self.geom(scr)
+        labels = [i18n.t("file." + key) for key in self.buttons]
+        if sum(display_width(t) + 6 for t in labels) > w:
+            labels = [t[: max(1, w // len(labels) - 6)] for t in labels]
+        return x, y + h - 2, w, labels
 
     # ---- geometry -----------------------------------------------------------
     def geom(self, scr):
-        return self.win.rect(scr, min(max(52, display_width(str(self.title)) + 8),
-                                      max(24, scr.cols - 4)),
-                             min(18, max(9, scr.rows - 4)))
+        return self.win.rect(
+            scr,
+            min(
+                max(68 if self.tree else 52, display_width(str(self.title)) + 8),
+                max(24, scr.cols - 4),
+            ),
+            min(18, max(9, scr.rows - 4)),
+        )
 
     def layout(self, scr):
         """``(x, y, w, h, list_y, list_h, path_y, filter_y)``."""
@@ -927,26 +1105,31 @@ class _FileDialog:
     def draw(self, scr):
         app, fs = self.app, self.fs
         x, y, w, h, _ly, _lh, _py, filter_y = self.layout(scr)
-        _frame(scr, x, y, w, h, self.title)
-        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", "text", "winBg")
-        scr.text(x + 2, y + 1, self.m.cwd, "textMuted", "winBg", 0,
+        pal = app.palette
+        bg = _tpart(pal, "dialog", "bg")
+        _frame(scr, x, y, w, h, self.title, pal=pal)
+        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", _tpart(pal, "dialog", "fg"), bg)
+        scr.text(x + 2, y + 1, self.m.cwd, _tpart(pal, "dialog", "muted"), bg, 0,
                  clip=w - 4, ellipsis=True)
         self.place(scr)
         self.lb.draw(scr, app.palette, app, self.focus == 0)
         self.pi.draw(scr, app.palette, app, self.focus == 1)
         if filter_y is not None:
-            scr.text(x + 2, filter_y, "Filter", "label", "winBg")
+            scr.text(x + 2, filter_y, "Filter", _tpart(pal, "dialog", "label"), bg)
             fs.x = x + 2 + display_width("Filter") + 1
             fs.w = max(8, w - 4 - display_width("Filter") - 1)
             fs.sel = self.m.filter
             fs.draw(scr, app.palette, app, self.focus == 2)
-        _hint(scr, x, y + h - 2, w, self.hint)
+        _draw_buttons(scr, *self.button_row(scr), self.focus - self.first_button, pal)
 
     # ---- events -----------------------------------------------------------------
     def open_filter(self):
         fs, m = self.fs, self.m
-        idx = _nested(self.app, self.draw, lambda: self.app.popup_list(
-            fs.x, fs.y + 1, fs.w, m.labels, m.filter))
+        idx = _nested(
+            self.app,
+            self.draw,
+            lambda: self.app.popup_list(fs.x, fs.y + 1, fs.w, m.labels, m.filter),
+        )
         if idx is not None and idx != m.filter:
             m.filter = idx
             self.rescan()
@@ -956,42 +1139,111 @@ class _FileDialog:
         self.rescan()
 
     def handle_mouse(self, ev):
+        stay = self.app._CONTINUE
+        if ev[0] == "PASTE" and self.focus == 1:
+            self.pi.on_paste(ev[1], self.app)
+            self.remember()
+            return stay
         if len(ev) < 3:
-            return self.app._CONTINUE        # ("PASTE", text): not a mouse event
-        kind, mx, my = ev[0], ev[1], ev[2]
+            return stay
+        kind, mx, my = ev[:3]
         lb, pi, fs = self.lb, self.pi, self.fs
         if self.win.handle(ev, self.geom(self.app.screen)):
-            return self.app._CONTINUE
-        if kind == "MOUSE_DOWN":
-            if lb.y <= my < lb.y + lb.h and lb.x <= mx < lb.x + lb.w:
-                self.focus = 0
-                lb.on_click(self.app, mx - lb.x, my - lb.y)
-                self.sync_path()
-            elif my == pi.y and pi.x <= mx < pi.x + pi.w:
-                self.focus = 1
-                pi.on_click(self.app, mx - pi.x, 0)
-            elif self.filters and my == fs.y:
-                self.focus = 2
-        elif kind in ("MOUSE_WHEEL_UP", "MOUSE_WHEEL_DOWN"):
-            if lb.y <= my < lb.y + lb.h:
+            self.last = None
+            return stay
+        if kind == "MOUSE_UP":
+            lb.on_release(self.app, mx - lb.x, my - lb.y)
+            return stay
+        if kind != "MOUSE_DOWN":
+            if kind != "MOUSE_MOVE":
+                self.last = None
+            if kind in ("MOUSE_WHEEL_UP", "MOUSE_WHEEL_DOWN") and lb.y <= my < lb.y + lb.h:
                 lb.on_wheel(-1 if kind == "MOUSE_WHEEL_UP" else 1, self.app)
                 self.sync_path()
-        return self.app._CONTINUE
+            elif kind == "MOUSE_DRAG" and self.focus == 0:
+                lb.on_drag(self.app, mx - lb.x, my - lb.y)
+                self.sync_path()
+            return stay
+        last, self.last = self.last, None
+        if len(ev) > 3 and ev[3] != 0:
+            return stay
+        for left, right, row, i in _button_rects(*self.button_row(self.app.screen)):
+            if row == my and left <= mx < right:
+                return self.press(self.buttons[i], mouse=True)
+        if lb.y <= my < lb.y + lb.h and lb.x <= mx < lb.x + lb.w:
+            index = lb.top + my - lb.y
+            if mx == lb.scrollbar_span()[0]:
+                lb.on_click(self.app, mx - lb.x, my - lb.y)
+                self.sync_path()
+                return stay
+            if not 0 <= index < len(lb.items):
+                return stay
+            self.focus = 0
+            lb.sel = index
+            self.sync_path()
+            if self.tree:
+                node, depth, action = self.nodes[index]
+                if action or mx == lb.x + 1 + min(depth, 10) * 2:
+                    return self.browse(toggle=True)
+                path = node.path
+            else:
+                path = self.m.entry_path(index)
+            identity = (self.generation, index, path, lb.top)
+            now = time.monotonic()
+            if last and last[0] == identity and now - last[1] <= self.app.DOUBLE_CLICK_SECS:
+                return self.browse() if self.tree else self.finish(self.m.activate(index))
+            self.last = identity, now
+        elif my == pi.y and pi.x <= mx < pi.x + pi.w:
+            self.focus = 1
+            pi.on_click(self.app, mx - pi.x, 0)
+        elif self.filters and my == fs.y:
+            self.focus = 2
+        return stay
+
+    def remember(self):
+        if self.m.mode == "save":
+            self.leaf = os.path.basename(self.pi.value)
 
     def handle(self, ev):
         app, m, lb = self.app, self.m, self.lb
         self.place(app.screen)
+        size = app.screen.cols, app.screen.rows
+        if size != self.size or not isinstance(ev, tuple):
+            self.size, self.last = size, None
         if isinstance(ev, tuple):
             return self.handle_mouse(ev)
+        if (
+            ev == "ESCAPE"
+            and self.tree
+            and self.tree.active
+            and self.tree.active.state == "loading"
+        ):
+            return self.press("stop")
         if ev in ("ESCAPE", "CTRL_Q", "CTRL_C"):
             return None
-        if ev == "TAB":
-            self.focus = (self.focus + 1) % self.nfields
+        if ev in ("TAB", "BACKTAB"):
+            self.focus = (self.focus + (1 if ev == "TAB" else -1)) % self.nfields
             return app._CONTINUE
-        if ev == "BACKTAB":
-            self.focus = (self.focus - 1) % self.nfields
+        if self.focus >= self.first_button:
+            if ev in ("ENTER", " "):
+                return self.press(self.buttons[self.focus - self.first_button])
             return app._CONTINUE
         if self.focus == 0:
+            if self.tree:
+                node, depth, action = self.nodes[lb.sel]
+                if ev in ("RIGHT", " ") or (action and ev == "ENTER"):
+                    return self.browse()
+                if ev == "LEFT":
+                    if node.expanded:
+                        self.tree.collapse(node)
+                        self.project(node)
+                    elif node.parent:
+                        self.project(node.parent)
+                    return app._CONTINUE
+                if ev == "BACKSPACE":
+                    return self.press("up")
+                if ev == "ENTER":
+                    return self.finish(m.commit(node.path))
             if ev == "ENTER":
                 return self.finish(m.activate(lb.sel))
             if ev in ("RIGHT", " "):
@@ -1008,6 +1260,7 @@ class _FileDialog:
             if ev == "ENTER":
                 return self.finish(m.commit(self.pi.value))
             self.pi.on_key(ev, app)
+            self.remember()
             return app._CONTINUE
         # filter field
         if ev in ("ENTER", " ", "DOWN"):
@@ -1078,12 +1331,15 @@ def command_palette(app, commands, title=None):
 
     def draw(scr):
         x, y, w, h = place(scr)
-        _frame(scr, x, y, w, h, title)
-        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", "text", "winBg")
+        pal = app.palette
+        bg = _tpart(pal, "dialog", "bg")
+        _frame(scr, x, y, w, h, title, pal=pal)
+        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", _tpart(pal, "dialog", "fg"), bg)
         si.draw(scr, app.palette, app, True)
-        scr.box_divider(x, y + 2, w, "border", "winBg", "single")
+        scr.box_divider(x, y + 2, w, _tpart(pal, "dialog", "divider"), bg, "single")
         lb.draw(scr, app.palette, app, False)
-        _hint(scr, x, y + h - 2, w, i18n.t("cmd.hint", n=len(lb.items), total=len(cmds)))
+        _hint(scr, x, y + h - 2, w, i18n.t("cmd.hint", n=len(lb.items), total=len(cmds)),
+              pal=pal)
 
     def handle(ev):
         place(app.screen)
@@ -1158,18 +1414,20 @@ def help_popup(app, lines, title=None):
     def draw(scr):
         x, y, w, h = geom(scr)
         vis = h - 2
-        _frame(scr, x, y, w, h, title)
-        scr.fill(x + 1, y + 1, w - 2, vis, " ", "text", "winBg")
+        pal = app.palette
+        fg, bg = _tpart(pal, "dialog", "fg"), _tpart(pal, "dialog", "bg")
+        _frame(scr, x, y, w, h, title, pal=pal)
+        scr.fill(x + 1, y + 1, w - 2, vis, " ", fg, bg)
         state["top"] = max(0, min(state["top"], max(0, len(lines) - vis)))
         for r in range(vis):
             i = state["top"] + r
             if i >= len(lines):
                 break
-            scr.text(x + 2, y + 1 + r, lines[i], "text", "winBg", 0,
+            scr.text(x + 2, y + 1 + r, lines[i], fg, bg, 0,
                      clip=w - 4, ellipsis=True)
         if len(lines) > vis:
             scr.text_center(x, y + h - 1, w, " " + i18n.t("help.footer") + " ",
-                            "textMuted", "winBg")
+                            _tpart(pal, "dialog", "muted"), bg)
 
     def handle(ev):
         if isinstance(ev, tuple) and win.handle(ev, geom(app.screen)):
@@ -1322,8 +1580,12 @@ def keys_dialog(app, title=None, save=True, app_name=None, path=None):
     def draw(scr):
         x, y, w, h = geom(scr)
         vis = h - 5
-        _frame(scr, x, y, w, h, title)
-        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", "text", "winBg")
+        pal = app.palette
+        d_fg, d_bg = _tpart(pal, "dialog", "fg"), _tpart(pal, "dialog", "bg")
+        accent, hot = _tpart(pal, "dialog", "accent"), _tpart(pal, "dialog", "hotkey")
+        sel_fg, sel_bg = _tpart(pal, "dialog", "selFg"), _tpart(pal, "dialog", "selBg")
+        _frame(scr, x, y, w, h, title, pal=pal)
+        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", d_fg, d_bg)
         sel = picks[state["pick"]] if picks else -1
         top = state["top"]
         if sel >= 0:
@@ -1340,12 +1602,12 @@ def keys_dialog(app, title=None, save=True, app_name=None, path=None):
             a, head = rows[i]
             yy = y + 1 + r
             if a is None:
-                scr.text(x + 2, yy, head, "accent", "winBg", BOLD, clip=w - 4, ellipsis=True)
+                scr.text(x + 2, yy, head, accent, d_bg, BOLD, clip=w - 4, ellipsis=True)
                 continue
             on = i == sel
             bad = a.id in clash
-            fg = "selFg" if on else ("danger" if bad else "text")
-            bg = "selBg" if on else "winBg"
+            fg = sel_fg if on else ("danger" if bad else d_fg)
+            bg = sel_bg if on else d_bg
             scr.fill(x + 1, yy, w - 2, 1, " ", fg, bg)
             if on and state["capture"] is not None:
                 keys = " ".join(app.key_text(k) for k in state["capture"]) + " …"
@@ -1356,16 +1618,16 @@ def keys_dialog(app, title=None, save=True, app_name=None, path=None):
             scr.text(x + 2, yy, mark + " " + a.title(), fg, bg, BOLD if on else 0,
                      clip=max(1, w - 6 - kw), ellipsis=True)
             if keys:
-                scr.text(x + w - 2 - kw, yy, keys, fg if on else ("danger" if bad else "hotkey"),
+                scr.text(x + w - 2 - kw, yy, keys, fg if on else ("danger" if bad else hot),
                          bg, 0, clip=kw, ellipsis=True)
-        scr.box_divider(x, y + h - 4, w, "border", "winBg", "single")
+        scr.box_divider(x, y + h - 4, w, _tpart(pal, "dialog", "divider"), d_bg, "single")
         if state["capture"] is not None:
-            line, role = i18n.t("keys.press"), "accent"
+            line, role = i18n.t("keys.press"), accent
         else:
             line, role = state["msg"], "danger"
         if line:
-            scr.text(x + 2, y + h - 3, line, role, "winBg", 0, clip=w - 4, ellipsis=True)
-        _hint(scr, x, y + h - 2, w, hint)
+            scr.text(x + 2, y + h - 3, line, role, d_bg, 0, clip=w - 4, ellipsis=True)
+        _hint(scr, x, y + h - 2, w, hint, pal=pal)
 
     def move(pick):
         pick = max(0, min(len(picks) - 1, pick))

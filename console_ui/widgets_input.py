@@ -495,7 +495,7 @@ class TextArea(Widget):
                 cch = seg[cc] if cc < len(seg) else " "
                 draw_caret(scr, x0 + off, self.y + 1 + (cr - self.top), cch, "winBg2")
         draw_scrollbar(scr, self.x + self.w - 1, self.y, self.h,
-                       len(rows), v, self.top, focused)
+                       len(rows), v, self.top, focused, t=t)
 
     # -- keys --------------------------------------------------------------
     def on_key(self, key, app):
@@ -1245,7 +1245,7 @@ class CheckList(Widget):
             scr.text(self.x + 5, yy, str(self.items[idx]), fg, bg,
                      BOLD if on else 0, clip=max(1, iw - 4), ellipsis=True)
         draw_scrollbar(scr, self.x + self.w - 1, self.y, self.h,
-                       len(self.items), v, self.top, focused)
+                       len(self.items), v, self.top, focused, t=t)
 
     # -- keys --------------------------------------------------------------
     @widget_action("list.toggle", keys=(" ",), label="@act.list.toggle")

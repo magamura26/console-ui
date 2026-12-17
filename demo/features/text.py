@@ -325,7 +325,9 @@ class TextPage(DemoPage):
                "    print(len(items))"]
         view = DiffView(0, 0, 60, 14, old, new, mode="split", context=2,
                         a_title="old.txt", b_title="new.txt")
-        return Flex(orientation="v", frame="box", title=t("demo.text.diff.title"),
+        view.hint = "demo.text.diff.hint"   # the library's own is too long beside the demo's keys
+        # fill: a tab page gets the tab's whole area; without it the box has no size.
+        return Flex(orientation="v", fill=True, frame="box", title=t("demo.text.diff.title"),
                     children=[view])
 
     # ---- tabs -----------------------------------------------------------------

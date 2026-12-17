@@ -92,7 +92,18 @@ class WindowTests(_Base):
             self.assertEqual((win.child.x, win.child.y, win.child.w, win.child.h),
                              (x + 1, y + 1, w - 2, h - 2))
         self.assertEqual(check.bounds_problems(self.app), [])
-        self.assertIsNotNone(self.frame.find("No window class"))
+        self.assertIsNotNone(self.frame.find("F4"))
+
+    def test_cycle_frame_of_active_window_only(self):
+        win = self.desk.active()
+        outer = self.desk.rect(win)
+        for mode in ("edge", "none", "rule", "box", "classic"):
+            _send(self.app, "F4")
+            self.assertEqual(win.frame, mode)
+            self.assertEqual(self.desk.rect(win), outer)
+            self.assertEqual(self.win("chart").frame, "classic")
+            self.assertEqual((win.child.x, win.child.y, win.child.w, win.child.h),
+                             win.content_rect(*outer))
 
     def test_a_click_on_a_lower_window_raises_it(self):
         self.assertEqual(self.desk.active().key, "picture")

@@ -21,7 +21,9 @@ Files up to ``SYNC_BYTES`` are read at once; a larger one is read in
 share a ``SplitPane``: drag the divider to resize them.
 
 F3 shows the selected file in a ``FileViewer`` instead (the whole file,
-read only as far as it is shown); F3 again, or another selection, goes back
+read only as far as it is shown), with line numbers (``line_numbers``);
+in it ``l`` turns them off and on and ``s`` shows spaces as dots
+(``show_whitespace``). F3 again, or another selection, goes back
 to the preview. F4 opens it in an ``EditorView`` the same way: the edits stay
 in memory (the editor has no ``on_save``, so F2 saves nothing); Tab, Shift+Tab
 and Backspace go to the editor while it has the focus.
@@ -37,7 +39,8 @@ The page never writes, renames or deletes anything.
 With ``app.static`` the modified times are not shown, so the first frame is
 the same on every machine. State kept over a remount (``self.state``):
 ``path`` (the entry shown), ``open`` (the folders expanded), ``hidden``
-(dot files shown), ``show``, ``wrap`` and ``kb`` (the other properties).
+(dot files shown), ``show``, ``wrap`` and ``kb`` (the other properties),
+``numbers`` and ``spaces`` (the viewer's two options).
 """
 import fnmatch
 import os
@@ -705,9 +708,26 @@ class FilesPage(DemoPage):
         self.cancel()
         viewer = FileViewer(0, 0, 20, 6, path=path, wrap=bool(self.state.get("wrap", False)),
                             hex=self.mode() == "hex")
+        viewer.line_numbers = bool(self.state.get("numbers", True))
+        viewer.show_whitespace = bool(self.state.get("spaces", False))
         self._set_preview(viewer)
         if app is not None:
             focus(app, viewer)
+        return True
+
+    def viewer_option(self, key):
+        """In the ``FileViewer``: ``l`` line numbers on or off, ``s`` spaces
+        shown as dots or not. Kept in the page state for the next F3. False
+        when no viewer is shown or the key is neither."""
+        name = {"l": ("numbers", "line_numbers", True),
+                "s": ("spaces", "show_whitespace", False)}.get(key)
+        viewer = self.preview
+        if name is None or not isinstance(viewer, FileViewer):
+            return False
+        state, attr, default = name
+        value = not bool(self.state.get(state, default))
+        self.state[state] = value
+        setattr(viewer, attr, value)
         return True
 
     def edit_file(self, app=None):
@@ -748,7 +768,11 @@ class FilesPage(DemoPage):
         if key == "F4":
             self.edit_file(app)
             return None
-        editor = self.preview if isinstance(self.preview, EditorView) else None
+        if (key in ("l", "s") and isinstance(self.preview, FileViewer)
+                and app.focused() is self.preview and self.viewer_option(key)):
+            app.invalidate()
+            return None
+        editor =self.preview if isinstance(self.preview, EditorView) else None
         if editor is not None and app.focused() is editor:
             if key in ("TAB", "BACKTAB"):
                 return editor.capture(app, key)

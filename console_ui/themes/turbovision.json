@@ -34,5 +34,20 @@
   "troughBg": "#545454",
   "thumb": "#fcfcfc",
   "thumbFocus": "#fcfc54",
-  "hotkey": "#a80000"
+  "hotkey": "#a80000",
+  "parts": {
+    "menubar": {
+      "bg": "#cecece"
+    },
+    "statusbar": {
+      "bg": "#cecece"
+    },
+    "hotkeybar": {
+      "bg": "#cecece"
+    },
+    "tableHead": {
+      "bg": "btnBg",
+      "sort": "label"
+    }
+  }
 }

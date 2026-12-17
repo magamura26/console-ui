@@ -12,11 +12,12 @@ console_ui can run a program on a pseudo-terminal and show it in a widget: a she
 | `TerminalView`, `GridSource`, `MirrorSource` | yes | yes |
 | `ptyproc` | yes | no: every function raises `OSError` |
 | `LocalTerminal` | yes | no: the constructor raises `OSError`; the module imports |
+| `App.shell_window()` | yes, via `LocalTerminal` | yes, via ConPTY |
 | `Screen.cursor_shape` | yes | yes (not verified here: Windows Terminal is expected to honour DECSCUSR) |
 | `App.open_menubar`, `config.load(app=...)` | yes | yes |
 | Lazy package init | yes | yes |
 
-Linux is the first target (WSL Oracle Linux 9.5 with Python 3.9.21 is the box the terminal stack was written and measured on). The Windows suite runs the same tests and skips the PTY ones. There is no ConPTY support and none is planned. macOS is POSIX and uses the same code; it was not run here.
+Linux and Windows both run the shell window tests. macOS uses the POSIX code path and has not been tested here.
 
 ## Lazy package init
 
@@ -112,6 +113,18 @@ Measured on WSL (Python 3.9.21, 200x60 grid, best of 5, `python3 -m tests.bench.
 `MirrorSource(mirror)` makes a `cellcodec.Mirror` a source. `widgets_localterm.VtSource(vt, palette, fg, bg)` makes a `Vt` one: default colours become the roles `fg` and `bg`, so they follow the theme, and history comes from `Vt.history_rows`.
 
 The view writes its rectangle every frame but re-reads only the rows the source reports as changed. While it has the focus it passes keys, pastes and mouse events to `sink(event)`, which returns True when it took the event; a mouse event the sink does not take selects text, and the wheel scrolls the history. Shift+PgUp enters copy mode (arrows, PgUp, PgDn, Home, End, Space to select, Enter or `y` to copy through `App.copy`, Esc or `q` to leave). `view.capture` can be installed as `App.key_capture` so the view also gets Tab, F10, Alt+letters, Ctrl+C and Ctrl+Q; keys in `view.pass_keys` still go on to the app.
+
+## Shell in a window
+
+Call `app.shell_window()` from a button or key handler to open the user's shell over the current screen. Try it with `python run_demo.py --page system` and **F4**. **F6** still hands the whole terminal to the shell.
+
+```python
+status = app.shell_window(title="Shell", cwd=project_dir)
+```
+
+The window is modal. The app keeps drawing and processing timers while the shell has the keyboard. Drag the title to move it or the bottom-right corner to resize it. Double-click the title or press **F11** to maximise or restore. **F12** or the close button ends the shell and returns `None`. A normal exit returns the child's exit status. Startup errors raise `OSError`.
+
+The optional first argument is an argument list, for example `["bash", "--noprofile"]`. The default is `$SHELL` or `/bin/sh` on POSIX and `%COMSPEC%` or `cmd.exe` on Windows. The Windows backend uses a pseudoconsole and pipes. Both backends use the same terminal emulator and view.
 
 ## LocalTerminal
 

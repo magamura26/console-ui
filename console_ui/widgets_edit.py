@@ -2068,7 +2068,7 @@ class EditorView(Widget):
             syn.tick()
         st.drawing = True
         try:
-            self._draw(scr, focused)
+            self._draw(scr, focused, t=t)
         finally:
             st.drawing = False
         while st.deferred:
@@ -2078,7 +2078,7 @@ class EditorView(Widget):
             else:
                 self._apply_source_event(src, what)
 
-    def _draw(self, scr, focused):
+    def _draw(self, scr, focused, t=None):
         br = "accent" if focused else "border"
         self.draw_frame(scr, self.title, br, "winBg2", "single")
         dx, dy, cw, ch = self.frame_inset()
@@ -2124,7 +2124,7 @@ class EditorView(Widget):
         first = self.top
         seen = max(1, rows.end - first)
         draw_scrollbar(scr, sx, sy0, sh, max(1, size), min(seen, max(1, size)),
-                       min(first, max(0, size - seen)), focused)
+                       min(first, max(0, size - seen)), focused, t=t)
 
 
 # ---------------------------------------------------------------------------

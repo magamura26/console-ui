@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "convu"
+version = "1.1.0"
+description = "ConsoleUI viewer, editor and comparator"
+requires-python = ">=3.9"
+dependencies = ["console-ui>=1.0.1"]
+license = "LGPL-3.0-or-later"
+readme = "README.md"
+
+[project.scripts]
+convu = "convu.__main__:main"
+
+[tool.setuptools]
+packages = ["convu", "convu.core", "convu.renderers"]
+package-dir = {convu = "."}

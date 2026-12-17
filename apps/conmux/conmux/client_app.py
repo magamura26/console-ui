@@ -385,6 +385,8 @@ class ClientApp(X7Client, FloatClient, OverviewClient, PolishClient, App):
     #: Nothing in the client needs a periodic tick: the socket, the
     #: terminal and the timers (the clock once a minute) wake the loop.
     tick_interval = 3600.0
+    #: The logo of the About box (``console_ui.logo``).
+    LOGO = "CONMUX"
 
     #: Rows of the terminal the status line takes (HELLO ``status_rows``);
     #: 0: no status line (``set_status_rows``).

@@ -117,6 +117,59 @@ def console_cursor():
     return (cur.Y - win.Top + 1, cur.X - win.Left + 1, win.Bottom - win.Top + 1, cur.Y)
 
 
+def paint_edges(screen):
+    """Optional classic console grid attributes, applied after VT output.
+
+    Read back the host's character attributes so we preserve its existing
+    flags and palette indexes. This API has only 16 colours, so callers
+    explicitly select it. Redirected and unsupported hosts keep ANSI.
+    """
+    import ctypes
+    from ctypes import wintypes
+    from .screen import EDGE_TOP, EDGE_LEFT, EDGE_RIGHT, EDGE_BOTTOM
+
+    cells = screen.edge_cells()
+    if not cells:
+        return
+    k32 = ctypes.windll.kernel32
+    handle = k32.GetStdHandle(STD_OUT)
+    info = _csbi_type(ctypes, wintypes)()
+    mode = wintypes.DWORD()
+    if not (k32.GetConsoleScreenBufferInfo(handle, ctypes.byref(info))
+            and k32.GetConsoleMode(handle, ctypes.byref(mode))):
+        return
+    rect = info.srWindow
+    if (rect.Right - rect.Left + 1, rect.Bottom - rect.Top + 1) != (screen.cols, screen.rows):
+        return  # the host resized since this frame
+    if not mode.value & 0x10 and not k32.SetConsoleMode(handle, mode.value | 0x10):
+        return  # ENABLE_LVB_GRID_WORLDWIDE, restored by RawMode on exit
+    flags = ((EDGE_TOP, 0x400), (EDGE_LEFT, 0x800),
+             (EDGE_RIGHT, 0x1000), (EDGE_BOTTOM, 0x8000))
+    count = wintypes.DWORD()
+    coord = info.dwCursorPosition
+    # Batch consecutive cells of one row. Never rewrite intervening text.
+    pos = 0
+    while pos < len(cells):
+        start = cells[pos][0]
+        y, x = divmod(start, screen.cols)
+        end = pos + 1
+        while (end < len(cells) and x + end - pos < screen.cols
+               and cells[end][0] == start + end - pos):
+            end += 1
+        n = end - pos
+        coord.X, coord.Y = rect.Left + x, rect.Top + y
+        attrs = (wintypes.WORD * n)()
+        if not k32.ReadConsoleOutputAttribute(handle, attrs, n, coord, ctypes.byref(count)) or count.value != n:
+            return
+        for j in range(n):
+            for bit, native in flags:
+                if cells[pos + j][1] & bit:
+                    attrs[j] |= native
+        if not k32.WriteConsoleOutputAttribute(handle, attrs, n, coord, ctypes.byref(count)):
+            return
+        pos = end
+
+
 def _write(seq):
     if seq:
         sys.stdout.write(seq)

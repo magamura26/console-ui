@@ -1,0 +1,54 @@
+                                                
+ ┌────────────────────────────▲                 
+ │▾ src                       ▓                 
+ │    main.py                 ▓                 
+ │  ▾ lib                     ▓                 
+ │      a.py                  ▓                 
+ │▸ docs                      ▓                 
+ │▸ setup.py                  ▓                 
+ └────────────────────────────▼                 
+                                                
+                                                
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbcaaaaaaaaaaaaaaaaa
+abaaaaaaaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaaaaaaaaaa
+abaaaaaaaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaaaaaaaaaa
+abeeeeeeeeeeeeeeeeeeeeeeeeeeebdaaaaaaaaaaaaaaaaa
+abaaaaaaaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaaaaaaaaaa
+abaaaaaaaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaaaaaaaaaa
+abaaaaaaaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbcaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+ffffffffffffffffffffffffffffffffffffffffffffffff
+fggggggggggggggggggggggggggggghfffffffffffffffff
+fggggggggggggggggggggggggggggghfffffffffffffffff
+fggggggggggggggggggggggggggggghfffffffffffffffff
+fgiiiiiiiiiiiiiiiiiiiiiiiiiiighfffffffffffffffff
+fggggggggggggggggggggggggggggghfffffffffffffffff
+fggggggggggggggggggggggggggggghfffffffffffffffff
+fggggggggggggggggggggggggggggghfffffffffffffffff
+fggggggggggggggggggggggggggggghfffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+--- legend
+a text
+b border
+c textDim
+d thumb
+e selFg
+f bg
+g winBg2
+h troughBg
+i selBg

@@ -6,7 +6,8 @@ live theme preview through ``on_highlight``), input and files
 (``input_box`` plain and masked, ``file_dialog`` in its three modes),
 pickers (``command_palette``, ``help_popup``, ``popup_list`` and
 ``popup_calendar`` anchored under their button, and a dialog built from
-scratch on ``app.modal``) and a toast in each role. What a dialog returns is
+scratch on ``app.modal`` that also closes by itself after ``MODAL_SECONDS``
+through ``finished=``) and a toast in each role. What a dialog returns is
 written to a ``StatusLog``.
 
 The hover box shows the three tooltip forms (a string, a list of lines, a
@@ -22,6 +23,7 @@ which the page chains in ``enter`` and restores in ``leave``.
 """
 import datetime
 import os
+import time
 
 from console_ui import App, i18n
 from console_ui.forms import StatusLog
@@ -42,6 +44,8 @@ HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 TOASTS = ("info", "success", "warning", "danger")
 #: Roles offered by the custom modal.
 ROLES = ("accent", "info", "success", "warning", "danger")
+#: Seconds after which the custom modal closes by itself (``finished``).
+MODAL_SECONDS = 20
 
 
 def _t(key, **kw):
@@ -154,11 +158,21 @@ def _calendar(page, app, button):
     return None
 
 
-def role_picker(app, sel=0):
+def role_picker(app, sel=0, seconds=None):
     """A dialog drawn from scratch on ``app.modal``: five swatches, the
-    arrow keys move, Enter or a click takes one, Esc cancels. Returns the
-    role name, or None."""
+    arrow keys move, Enter or a click takes one, Esc cancels. With
+    ``seconds`` it also closes by itself after that long: ``finished`` is
+    asked between events and ends the modal without a key. Returns the role
+    name, or None."""
     state = {"sel": max(0, min(int(sel), len(ROLES) - 1))}
+    finished = None
+    if seconds:
+        clock = getattr(app, "clock", None) or time.monotonic
+        deadline = clock() + seconds
+
+        def finished():
+            return clock() >= deadline
+    hint = _t("modal.hint.timed", n=seconds) if seconds else _t("modal.hint")
     sw, gap = 8, 2
 
     def geom(scr):
@@ -186,7 +200,7 @@ def role_picker(app, sel=0):
                 scr.text(sx, y + 5, "▀" * sw, "text", "winBg2")
             scr.text_center(sx, y + 6, sw, role, "text" if on else "textMuted", "winBg2",
                             clip=sw)
-        scr.text_center(x, y + h - 2, w, _t("modal.hint"), "textMuted", "winBg2",
+        scr.text_center(x, y + h - 2, w, hint, "textMuted", "winBg2",
                         clip=w - 2, ellipsis=True)
 
     def handle(ev):
@@ -208,11 +222,11 @@ def role_picker(app, sel=0):
             return None
         return App._CONTINUE
 
-    return app.modal(handle, draw)
+    return app.modal(handle, draw, finished=finished)
 
 
 def _modal(page, app, button):
-    return role_picker(app, page.state.get("role", 0))
+    return role_picker(app, page.state.get("role", 0), seconds=MODAL_SECONDS)
 
 
 #: (key, box, api call shown as the button's tooltip, fn).
@@ -236,7 +250,7 @@ DIALOGS = (
     ("helppop", "pickers", "app.help_popup(lines, title)", _helppop),
     ("list", "pickers", "app.popup_list(x, y, None, items)", _list),
     ("calendar", "pickers", "app.popup_calendar(x, y, date)", _calendar),
-    ("modal", "pickers", "app.modal(handle, draw)", _modal),
+    ("modal", "pickers", "app.modal(handle, draw, finished=fn)", _modal),
 )
 
 
@@ -435,12 +449,12 @@ class DialogsPage(DemoPage):
         self.state["prev_capture"] = app.mouse_capture
         self._capture = self._mouse
         app.mouse_capture = self._capture
-        app.hover = self.hover.on
+        app.set_hover(self.hover.on)    # the terminal learns it now, not at the next run
         if not self.log.lines:
             self.log.append("info", _t("log.hint"))
 
     def leave(self, app):
-        app.hover = self.state.pop("saved_hover", False)
+        app.set_hover(self.state.pop("saved_hover", False))
         prev = self.state.pop("prev_capture", None)
         if app.mouse_capture is getattr(self, "_capture", None):
             app.mouse_capture = prev
@@ -451,7 +465,7 @@ class DialogsPage(DemoPage):
         on = self.hover.on
         if on != self.state.get("hover", True) or app.hover != on:
             self.state["hover"] = on
-            app.hover = on
+            app.set_hover(on)
         return False
 
 

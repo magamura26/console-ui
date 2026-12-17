@@ -35,7 +35,7 @@ from console_ui import widgets_ext as WE  # noqa: E402
 from console_ui import widgets_input as WI  # noqa: E402
 from console_ui import forms as F  # noqa: E402
 
-PAL = THEMES["syard"]
+PAL = dict(THEMES["syard"])     # the roles only: the digests predate the theme parts
 COLS, ROWS = 140, 70
 
 

@@ -97,9 +97,10 @@ BUDGETS = {
     # rest is single glyphs (hot-key underlines, layout borders, toggles).
     # The fixture frame was never a per-cell put loop (its alpha shadows
     # darken rows, not cells); D1 took the scrollbar track and the frame
-    # corners off put.
+    # corners off put. The fourth tab of the pictures page (Logos) added one
+    # single glyph to its tab strip: 25 became 26.
     ("image", "screen_put_per_draw"): 0,
-    ("pictures", "screen_put_per_frame"): 25,
+    ("pictures", "screen_put_per_frame"): 26,
     ("fixture", "screen_put_per_frame"): 24,
 }
 

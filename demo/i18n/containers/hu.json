@@ -1,7 +1,7 @@
 {
   "demo.containers.title": "Tárolóelemek",
   "demo.containers.blurb": "Lapfülek, egymásba ágyazott SplitPane elemek, ScrollView, harmonika, panelkeretek, elválasztók és igazítás",
-  "demo.containers.help": "Tárolóelemek: más vezérlőket tartalmazó vezérlők\n\n  Osztott nézet   három panel két egymásba ágyazott SplitPane elemmel. Húzd el az elválasztót. A panelek kiírják a méretüket és az arányukat.\n  Görgetés és lenyitás   negyven soros ScrollView. Görgővel és PgUp/PgDn billentyűkkel görgethetsz. A Tab-bal elért sorra ugrik a nézet. A harmonikában az Enter vagy a Space megnyit egy Collapsible szakaszt, a többit bezárja.\n  Keretek         három Panel-keretmód, a Rule különböző alakjai és a lapfüleket elmozdító Segmented.\n  Igazítás        Flex: a justify (sorok) és az align (oszlopok) mind a kilenc start / center / end kombinációja.\n\n  ← →             lapváltás, amikor a lapfülsor van fókuszban\n  Tab             belépés az oldal tartalmába",
+  "demo.containers.help": "Tárolóelemek: más vezérlőket tartalmazó vezérlők\n\n  Osztott nézet   három panel két egymásba ágyazott SplitPane elemmel. Húzd el az elválasztót. A panelek kiírják a méretüket és az arányukat.\n  Görgetés és lenyitás   negyven soros ScrollView. Görgővel és PgUp/PgDn billentyűkkel görgethetsz. A Tab-bal elért sorra ugrik a nézet. A harmonikában az Enter vagy a Space megnyit egy Collapsible szakaszt, a többit bezárja.\n  Keretek         három Panel-keretmód, a Rule különböző alakjai és a lapfüleket elmozdító Segmented és a cellaélek (Screen.edges, EDGE_TOP / BOTTOM / LEFT / RIGHT): vonalak a cellákon, egy cellát sem foglalnak; az oldalsó vonalakhoz ezeket rajzoló terminál kell.\n  Igazítás        Flex: a justify (sorok) és az align (oszlopok) mind a kilenc start / center / end kombinációja.\n\n  ← →             lapváltás, amikor a lapfülsor van fókuszban\n  Tab             belépés az oldal tartalmába",
   "demo.containers.tab.split": "Osztott nézet",
   "demo.containers.tab.scroll": "Görgetés és lenyitás",
   "demo.containers.tab.frames": "Keretek",
@@ -60,5 +60,6 @@
   "demo.containers.small.two.text": "Csak az aktív oldal rajzolódik ki.",
   "demo.containers.small.three.text": "A rejtett oldalak kimaradnak a fókuszsorrendből.",
   "demo.containers.tip.small": "←/→ oldalt vált, a lapfülek az alsó kereten vannak",
-  "demo.containers.align.note": "Minden doboz egy Flex(orientation=\"v\", justify=<row>, align=<column>) egyetlen jelölővel."
+  "demo.containers.align.note": "Minden doboz egy Flex(orientation=\"v\", justify=<row>, align=<column>) egyetlen jelölővel.",
+  "demo.containers.edges.text": "élek a cellákon, hely nélkül"
 }

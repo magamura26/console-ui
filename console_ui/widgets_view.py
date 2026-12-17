@@ -93,6 +93,7 @@ from .bytesource import (PENDING, LINE_MAX, ByteSource, LocalSource,
                          BytesSource, BlockSource, PageCache, LineIndex, Searcher,
                          LineSeek)
 from .screen import display_width
+from .themes import part as _theme_part
 from .widgets import Widget, draw_scrollbar
 
 __all__ = ["FileViewer", "ENCODINGS", "PENDING", "LINE_MAX", "ByteSource",
@@ -923,10 +924,11 @@ class _Rows(object):
     whether the end of the source is on screen, ``pending`` whether a read
     was not answered yet."""
 
-    __slots__ = ("rows", "end", "eof", "pending")
+    __slots__ = ("rows", "end", "eof", "pending", "numbers")
 
     def __init__(self):
         self.rows = []
+        self.numbers = {}
         self.end = 0
         self.eof = False
         self.pending = False
@@ -939,7 +941,7 @@ class _State(object):
     __slots__ = ("reader", "index", "lays", "app", "job", "job_kind", "job_done",
                  "job_timer", "follow_timer", "retry", "gen", "size", "rows_key",
                  "rows", "progress_t", "refresh_t", "drawing", "deferred",
-                 "last_search", "owns", "sub", "syn", "roles")
+                 "last_search", "owns", "sub", "syn", "roles", "pc")
 
     def __init__(self):
         self.reader = self.index = None
@@ -960,6 +962,19 @@ class _State(object):
         self.sub = None
         self.syn = None
         self.roles = {}
+        # The row colours of the last draw (see _VIEWER_ROWS).
+        self.pc = _VIEWER_ROWS
+
+
+#: The theme part slots the rows of a FileViewer are built with, and their
+#: values without a palette (the defaults): text, background, selection,
+#: hex offsets. Kept on the state and in the row cache key, so a theme with
+#: other parts builds the rows again.
+_VIEWER_SLOTS = ("fg", "bg", "selFg", "selBg", "dim")
+_VIEWER_ROWS = tuple(_theme_part(None, "viewer", s) for s in _VIEWER_SLOTS)
+
+# ByteSource.PENDING is None, which also means a fully read line has no styles.
+_ROLES_PENDING = object()
 
 
 class FileViewer(Widget):
@@ -973,6 +988,7 @@ class FileViewer(Widget):
     the line number when it is known, the modes, and a message."""
 
     kind = "fileviewer"
+    PART = "viewer"
     stretch = "both"
     min_wh = (12, 4)
     hint = "hint.fileviewer"
@@ -1001,6 +1017,9 @@ class FileViewer(Widget):
     hstep = 8
     #: Rows one wheel step scrolls.
     wheel_rows = 3
+    line_numbers = False
+    show_whitespace = False
+    selection = None  # optional half-open byte range for text
 
     def __init__(self, x, y, w, h, source=None, path=None, encoding="utf-8", wrap=True,
                  tab_size=8, hex=False, follow=False, title=None, name=None,
@@ -1133,7 +1152,7 @@ class FileViewer(Widget):
 
     def _roles(self, s, ce, lay):
         """Syntax colours per character of the line [s, ce) (see
-        ``EditorView._roles``), None, or PENDING."""
+        ``EditorView._roles``), None for plain text, or _ROLES_PENDING."""
         st = self._st
         syn = st.syn
         if syn is None or ce <= s:
@@ -1147,11 +1166,11 @@ class FileViewer(Widget):
         else:
             data = st.reader.read(s, ce - s)
             if data is PENDING:
-                return PENDING
+                return _ROLES_PENDING
             text = data.decode(self.encoding, "surrogateescape")
         spans = syn.spans(s, text)
         if spans is PENDING:
-            return PENDING
+            return _ROLES_PENDING
         roles = _char_styles(len(text), spans, syn.style) if spans else None
         if len(st.roles) > 512:
             st.roles.clear()
@@ -1329,9 +1348,12 @@ class FileViewer(Widget):
         self._arm_follow()
 
     # ---- geometry -----------------------------------------------------------
+    def _gutter(self):
+        return 7 if self.line_numbers and not self.hex and self.w >= 20 else 0
+
     def _inner_w(self):
         cw = self.frame_inset()[2]
-        return max(1, cw if self.frame == "box" else cw - 1)
+        return max(1, cw - self._gutter() - (self.frame != "box"))
 
     def _vis(self):
         ch = self.frame_inset()[3]
@@ -1421,7 +1443,8 @@ class FileViewer(Widget):
         iw, vis = self._inner_w(), self._vis()
         key = (self.top, self.top_row, self.hscroll, iw, vis, self.wrap, self.hex,
                self.encoding, self.tab_size, self.match, self.size, st.gen,
-               self.source is None, self.syntax)
+               self.source is None, self.syntax, self.top_line, self.show_whitespace,
+               self.selection, self.line_numbers, st.pc)
         if key == st.rows_key and st.rows is not None:
             return st.rows
         out = _Rows()
@@ -1439,18 +1462,21 @@ class FileViewer(Widget):
         """``(cells, fg, bg, attrs)`` of columns [a, b) of ``lay``, padded
         to ``iw``; ``roles`` the line's syntax colours (``_roles``)."""
         cells = lay.cells[a:b]
+        if self.show_whitespace:
+            cells = ["·" if c == " " else c for c in cells]
         n = len(cells)
         if n and cells[0] == "":
             cells[0] = " "              # the right half of a cut wide glyph
         pad = iw - n
         if pad > 0:
             cells.extend(" " * pad)
-        m = self.match
+        m = self.selection or self.match
         hit = (m is not None and n and lay.off(a) < m[1]
                and (lay.off(b - 1) >= m[0]))
+        vfg, vbg, vsfg, vsbg, _dim = self._st.pc
         if lay.plain and not hit and roles is None:
-            return cells, "text", "winBg2", 0
-        fg = ["text"] * iw
+            return cells, vfg, vbg, 0
+        fg = [vfg] * iw
         at = 0
         if roles is not None:
             fgs, ats = roles
@@ -1473,15 +1499,18 @@ class FileViewer(Widget):
                 rr = role(a + k)
                 if roles is None or rr != "text":
                     fg[k] = rr
-        bg = "winBg2"
+        if vfg != "text" and (roles is not None or not lay.plain):
+            # plain text in a syntax or a layout role is the part's text
+            fg = [vfg if r == "text" else r for r in fg]
+        bg = vbg
         if hit:
-            bg = ["winBg2"] * iw
+            bg = [vbg] * iw
             off = lay.off
             for k in range(n):
                 o = off(a + k)
                 if m[0] <= o < m[1]:
-                    fg[k] = "selFg"
-                    bg[k] = "selBg"
+                    fg[k] = vsfg
+                    bg[k] = vsbg
         return cells, fg, bg, at
 
     def _text_rows(self, out, iw, vis):
@@ -1492,12 +1521,17 @@ class FileViewer(Widget):
         end = s
         syn = self._st.syn
         roles = None
+        number = self.top_line
         while len(out.rows) < vis and s < size:
             ln = idx.next_start(s)
             if ln is PENDING:
                 out.pending = True
                 break
             ce, ns, _nl = ln
+            if self.line_numbers and not r0:
+                out.numbers[len(out.rows)] = number if number is not None else "?"
+            if number is not None and _nl:
+                number += 1
             if self.wrap:
                 got = self._line_rows(s, iw)
                 if got is PENDING:
@@ -1506,7 +1540,7 @@ class FileViewer(Widget):
                 lay, bounds, _ln = got
                 if syn is not None:
                     roles = self._roles(s, ce, lay)
-                    if roles is PENDING:
+                    if roles is _ROLES_PENDING:
                         out.pending = True
                         break
                 rest = bounds[r0:]
@@ -1525,7 +1559,7 @@ class FileViewer(Widget):
                     break
                 if syn is not None:
                     roles = self._roles(s, ce, lay)
-                    if roles is PENDING:
+                    if roles is _ROLES_PENDING:
                         out.pending = True
                         break
                 a = min(self.hscroll, len(lay.cells))
@@ -1551,7 +1585,8 @@ class FileViewer(Widget):
         if data is PENDING:
             out.pending = True
             data = b""
-        m = self.match
+        m = self.selection or self.match
+        vfg, vbg, vsfg, vsbg, vdim = st.pc
         hx = digits + 2
         tx = hx + 3 * n + 1
         for r in range(vis):
@@ -1565,16 +1600,16 @@ class FileViewer(Widget):
             line += " ".join("%02X" % b for b in chunk).ljust(3 * n - 1) + "  "
             line += "".join(glyphs[b] for b in chunk)
             line = line[:iw].ljust(iw)
-            fg = ["textDim"] * digits + ["text"] * (iw - digits)
-            bg = "winBg2"
+            fg = [vdim] * digits + [vfg] * (iw - digits)
+            bg = vbg
             if m is not None and off < m[1] and off + len(chunk) > m[0]:
-                bg = ["winBg2"] * iw
+                bg = [vbg] * iw
                 for k in range(len(chunk)):
                     if m[0] <= off + k < m[1]:
                         for c in (hx + 3 * k, hx + 3 * k + 1, tx + k):
                             if c < iw:
-                                fg[c] = "selFg"
-                                bg[c] = "selBg"
+                                fg[c] = vsfg
+                                bg[c] = vsbg
             out.rows.append((list(line), fg[:iw], bg, 0))
             out.end = off + len(chunk)
         if not out.rows:
@@ -2095,7 +2130,7 @@ class FileViewer(Widget):
                 self._run_deferred()
         st.drawing = True
         try:
-            self._draw(scr, focused)
+            self._draw(scr, focused, t=t)
         finally:
             st.drawing = False
         self._run_deferred()
@@ -2109,40 +2144,55 @@ class FileViewer(Widget):
             else:
                 self._apply_source_event(src, what)
 
-    def _draw(self, scr, focused):
-        br = "accent" if focused else "border"
-        self.draw_frame(scr, self.title, br, "winBg2", "single")
+    def _draw(self, scr, focused, t=None):
+        p = self._part
+        st = self._st
+        pc = tuple(p(t, s) for s in _VIEWER_SLOTS)
+        if pc != st.pc:
+            st.pc = pc                  # part of the row cache key
+        vfg, vbg = pc[0], pc[1]
+        br = p(t, "borderFocus" if focused else "border")
+        self.draw_frame(scr, self.title, br, vbg, "single", p(t, "title"))
         dx, dy, cw, ch = self.frame_inset()
         cx, cy = self.x + dx, self.y + dy
         if cw <= 0 or ch <= 0:
             return
         iw, vis = self._inner_w(), self._vis()
         rows = self._screen()
+        gutter = self._gutter()
+        gfg = p(t, "gutter")
         for r in range(vis):
+            if gutter:
+                label = str(rows.numbers.get(r, ""))
+                if len(label) >= gutter:
+                    label = "…"+label[-(gutter-2):]
+                scr.text(cx, cy + r, label.rjust(gutter-1)+" ", gfg, vbg)
             if r < len(rows.rows):
                 cells, fg, bg, at = rows.rows[r]
-                scr.cells(cx, cy + r, cells, fg, bg, at)
+                scr.cells(cx + gutter, cy + r, cells, fg, bg, at)
             else:
-                scr.fill(cx, cy + r, iw, 1, " ", "text", "winBg2")
+                scr.fill(cx + gutter, cy + r, iw, 1, " ", vfg, vbg)
+        iw += gutter
         if ch >= 2:
             # the message wins room over the modes; the offset keeps 14
             # columns while there are that many
             left, right = self.status_text()
             sy = cy + vis
-            scr.fill(cx, sy, iw, 1, " ", "textMuted", "winBg")
+            sbg, sfg = p(t, "statusBg"), p(t, "statusFg")
+            scr.fill(cx, sy, iw, 1, " ", sfg, sbg)
             rw = min(display_width(right), max(0, iw - 14)) if right else 0
             lw = iw - rw - (2 if rw else 0)
             if lw > 0:
-                scr.text(cx, sy, left, "textMuted", "winBg", 0, clip=lw, ellipsis=True)
+                scr.text(cx, sy, left, sfg, sbg, 0, clip=lw, ellipsis=True)
             if rw:
-                scr.text(cx + iw - rw, sy, right, "warning", "winBg", 0, clip=rw,
+                scr.text(cx + iw - rw, sy, right, "warning", sbg, 0, clip=rw,
                          ellipsis=True)
         size = self.size
         sx, sy0, sh = self.scrollbar_span()
         first = self.top
         seen = max(1, rows.end - first)
         draw_scrollbar(scr, sx, sy0, sh, max(1, size), min(seen, max(1, size)),
-                       min(first, max(0, size - seen)), focused)
+                       min(first, max(0, size - seen)), focused, t=t)
 
     # ---- events -------------------------------------------------------------
     def on_key(self, key, app):

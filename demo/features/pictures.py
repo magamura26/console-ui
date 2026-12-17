@@ -16,6 +16,8 @@ Three tabs:
 * **Open.** Any picture file through ``app.file_dialog``, decoded in
   ``app.run_worker`` while a spinner turns; a file the library refuses shows
   its reason in place of the picture (``Image.error``).
+* **Logos.** The four product logos of ``console_ui.logo`` at 16 pixels,
+  each a ``Logo`` widget with its name under it.
 
 Assets: ``demo/assets/pngtest01.png``, ``demo/assets/giftest01.gif`` and,
 under ``demo/assets/pictures/``, the two alpha PNGs (made by ``make_orb`` /
@@ -37,7 +39,7 @@ import threading
 import time
 from pathlib import Path
 
-from console_ui import i18n, termgfx
+from console_ui import i18n, logo, termgfx
 from console_ui.imagefmt import Bitmap, ImageError, encode_png, load_frames
 from console_ui.widgets import Button, Label, Toggle
 from console_ui.widgets_data import KeyValue
@@ -291,7 +293,8 @@ class PicturesPage(DemoPage):
         t = i18n.t
         self.tabs = Tabs(0, 0, 60, 18, pages=[(t("demo.pictures.tab.gallery"), [self._gallery(t)]),
                                               (t("demo.pictures.tab.fit"), [self._fit(t)]),
-                                              (t("demo.pictures.tab.open"), [self._open(t)])],
+                                              (t("demo.pictures.tab.open"), [self._open(t)]),
+                                              (t("demo.pictures.tab.logos"), [self._logos(t)])],
                          sel=self.state.get("tab", 0),
                          on_change=lambda i, a: self.state.__setitem__("tab", i))
         root = Flex(orientation="v", fill=True, children=[self.tabs])
@@ -375,6 +378,17 @@ class PicturesPage(DemoPage):
                     children=[side, self.opened], cells=[[0, 0], [1, 0]],
                     variants=[(80, 0, {"columns": [32, "1fr"], "rows": ["1fr"],
                                        "cells": [[0, 0], [0, 1]]})])
+
+    def _logos(self, t):
+        marks = []
+        for name in logo.names():
+            marks.append(Flex(orientation="v", gap=1, sizes=[8, 1], children=[
+                logo.Logo(0, 0, name, 16), Label(0, 0, name, role="label")]))
+        row = Flex(orientation="h", gap=3, sizes=[16] * len(marks), children=marks)
+        sizes = ", ".join(str(n) for n in logo.sizes(logo.names()[0]))
+        hint = Line(t("demo.pictures.logos.hint", sizes=sizes), role="textMuted")
+        return Grid(fill=True, columns=["1fr"], rows=[1, 10, "1fr"], gap=(1, 0),
+                    children=[hint, row])
 
     # ---- loading ------------------------------------------------------------
     def load(self, app, wait=False):

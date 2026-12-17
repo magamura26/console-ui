@@ -121,6 +121,20 @@ fn cells(py: Python<'_>, s: &str) -> PyResult<Vec<String>> {
     Ok(r)
 }
 
+/// Sparse decorations from the final cells, after overlapping windows
+/// and cached blits. The common ANSI path never needs a second scan.
+#[pyfunction]
+fn edge_cells(at: &Bound<'_, pyo3::types::PyList>, mask: i64) -> PyResult<Vec<(usize, i64)>> {
+    let mut result = Vec::new();
+    for (i, attr) in at.iter().enumerate() {
+        let flags = attr.extract::<i64>()? & mask;
+        if flags != 0 {
+            result.push((i, flags));
+        }
+    }
+    Ok(result)
+}
+
 #[pymodule]
 fn console_ui_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -134,6 +148,7 @@ fn console_ui_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(segments, m)?)?;
     m.add_function(wrap_pyfunction!(cells, m)?)?;
     m.add_function(wrap_pyfunction!(render::render_lean_py, m)?)?;
+    m.add_function(wrap_pyfunction!(edge_cells, m)?)?;
     m.add_class::<render::Colours>()?;
     m.add_class::<vt::VtCore>()?;
     m.add_function(wrap_pyfunction!(write::write_cells, m)?)?;

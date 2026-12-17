@@ -5,11 +5,19 @@ use std::fmt::Write;
 
 pub const BOLD: i64 = 1;
 pub const DIM: i64 = 16;
-/// Attributes that show on a blank cell: UNDERLINE | REVERSE | STRIKE.
-pub const VISIBLE_ON_BLANK: i64 = 74;
+const EDGE_TOP: i64 = 0x400;
+const EDGE_BOTTOM: i64 = 0x800;
+const UNDERLINE: i64 = 2;
+/// Side edges are overlays, independent of ANSI state. Bottom and
+/// underline share one SGR state even when a cell requests both.
+pub const VISIBLE_ON_BLANK: i64 = 74 | EDGE_TOP | EDGE_BOTTOM;
+
+fn sgr_attrs(at: i64) -> i64 {
+    if at & EDGE_BOTTOM != 0 { (at & !EDGE_BOTTOM) | UNDERLINE } else { at }
+}
 
 /// `_ATTR_SGR`: (flag, sequence) in emission order.
-pub const ATTR_SGR: [(i64, &str); 7] = [
+pub const ATTR_SGR: [(i64, &str); 8] = [
     (1, "\x1b[1m"),
     (2, "\x1b[4m"),
     (4, "\x1b[3m"),
@@ -17,10 +25,11 @@ pub const ATTR_SGR: [(i64, &str); 7] = [
     (16, "\x1b[2m"),
     (32, "\x1b[5m"),
     (64, "\x1b[9m"),
+    (EDGE_TOP, "\x1b[53m"),
 ];
 
 /// `_ATTR_PARAM`: (flag, set, clear).
-const ATTR_PARAM: [(i64, &str, &str); 7] = [
+const ATTR_PARAM: [(i64, &str, &str); 8] = [
     (1, "1", "22"),
     (2, "4", "24"),
     (4, "3", "23"),
@@ -28,10 +37,12 @@ const ATTR_PARAM: [(i64, &str, &str); 7] = [
     (16, "2", "22"),
     (32, "5", "25"),
     (64, "9", "29"),
+    (EDGE_TOP, "53", "55"),
 ];
 
 /// `_attr_params(cat, at)`.
 pub fn attr_params(cat: i64, at: i64) -> String {
+    let (cat, at) = (sgr_attrs(cat), sgr_attrs(at));
     let off = cat & !at;
     let mut on = at & !cat;
     if off & (BOLD | DIM) != 0 {
@@ -54,6 +65,7 @@ pub fn attr_params(cat: i64, at: i64) -> String {
 /// Append the full-SGR attribute codes of `at` (the tail of `sgr_new`).
 pub fn push_attr_sgr(out: &mut String, at: i64) {
     if at != 0 {
+        let at = sgr_attrs(at);
         for (flag, code) in ATTR_SGR {
             if at & flag != 0 {
                 out.push_str(code);
@@ -249,6 +261,9 @@ mod tests {
         assert_eq!(attr_params(1, 0), "22");
         assert_eq!(attr_params(17, 16), "22;2");
         assert_eq!(attr_params(2 | 8, 64), "24;27;9");
+        assert_eq!(attr_params(EDGE_TOP, EDGE_BOTTOM), "55;4");
+        assert_eq!(attr_params(EDGE_BOTTOM | UNDERLINE, UNDERLINE), "");
+        assert_eq!(attr_params(EDGE_BOTTOM, 0), "24");
     }
 
     #[test]

@@ -2,7 +2,7 @@
 app.py: DemoApp, the one App subclass of the demo.
 
 It keeps the stock system menu (Help, Theme, Language, About, Quit) and
-overrides only what the demo words differently: ``about()``,
+overrides only what the demo words differently: ``about_lines()``,
 ``pick_lang()`` and ``show_help()`` (F1 twice, or the menu, reaches the
 page's help from any control). ``on_tick`` hands the tick to the mounted page, to the
 frame effects, to the tour when one plays, and to the screensaver. The menu bar
@@ -149,9 +149,6 @@ class DemoApp(App):
                 i18n.t("demo.shell.about.version", version=__version__),
                 i18n.t("demo.shell.about.credit"),
                 i18n.t("demo.shell.about.python", version=platform.python_version())]
-
-    def about(self):
-        self.message_box("info", i18n.t("menu.about.title"), self.about_lines())
 
     # ---- help ----------------------------------------------------------------
     def show_help(self, w=None):

@@ -23,10 +23,11 @@ if sys.version_info < MIN_PYTHON:
 from . import _lazy
 
 __all__ = ["App", "Screen", "BOX", "BOLD", "UNDERLINE", "ITALIC", "REVERSE",
+           "EDGE_TOP", "EDGE_BOTTOM", "EDGE_LEFT", "EDGE_RIGHT",
            "DIM", "BLINK", "STRIKE", "hex_to_rgb",
            "themes", "widgets", "keyboard", "menus", "i18n", "transport",
            "core_backend"]
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 # Everything else resolves on first access (PEP 562, see ``_lazy``), so a
 # headless module (``console_ui.ptyproc``, ``vt``, ``cellcodec``,
@@ -38,6 +39,7 @@ __version__ = "1.0.0"
 # public names are the ones the eager package import used to load as a side
 # effect (``console_ui.forms`` and friends kept resolving).
 _SCREEN_NAMES = ("Screen", "BOX", "BOLD", "UNDERLINE", "ITALIC", "REVERSE",
+                 "EDGE_TOP", "EDGE_BOTTOM", "EDGE_LEFT", "EDGE_RIGHT",
                  "DIM", "BLINK", "STRIKE", "hex_to_rgb")
 _table = {"App": ("console_ui.app", "App"),
           "core_backend": ("console_ui._accel", "core_backend")}

@@ -1,10 +1,10 @@
 # Platform backends
 
-console_ui runs on Unix terminals (Linux; macOS uses the same code and is not tested yet) and on the Windows console, locally or over SSH. The platform code sits in two modules, `console_ui/keyboard.py` and `console_ui/keyboard_win.py`. Nothing above the keyboard layer branches on the platform. This page describes the two backends, `RawMode`, resize handling, the Esc delay and the environment variables that change them.
+console_ui runs on Unix terminals and on the Windows console, locally or over SSH. The input backends live in `console_ui/keyboard.py` and `console_ui/keyboard_win.py`. This page describes the two backends, `RawMode`, resize handling, the Esc delay and the environment variables that change them.
 
 ## Support matrix
 
-console_ui is Linux first: the terminal stack (PTYs, the emulator, `LocalTerminal`) exists there, and Linux is where it was written and measured (WSL Oracle Linux 9.5, Python 3.9.21). Windows 10 and newer runs everything that does not need a PTY.
+The [shell window](terminal.md#shell-in-a-window) uses a PTY on Linux and a Windows pseudoconsole on Windows. macOS uses the POSIX code path and has not been tested here.
 
 | Feature | Linux and other POSIX | Windows |
 |---|---|---|
@@ -13,7 +13,8 @@ console_ui is Linux first: the terminal stack (PTYs, the emulator, `LocalTermina
 | `App.add_reader` | any descriptor, selected with the terminal | sockets only, one reader thread each |
 | `App.call_later`, `call_every` | yes | yes |
 | `keyenc`, `vt`, `cellcodec`, `TerminalView` | yes | yes |
-| `ptyproc`, `LocalTerminal` | yes | no: `OSError`; ConPTY is not supported and not planned |
+| `ptyproc`, `LocalTerminal` | yes | no (`OSError`) |
+| `App.shell_window()` | yes, via `LocalTerminal` | yes, via ConPTY |
 | `Screen.cursor_shape` (DECSCUSR) | yes | sent; Windows Terminal is expected to honour it (not verified here) |
 | `App.focus_events` | yes | no: see [Windows](#windows) |
 | Rust accelerator (`console_ui_core`) | yes (optional) | yes (optional) |

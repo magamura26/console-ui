@@ -1,0 +1,118 @@
+# ConVU 1.1 Viewer & Editor
+
+ConVU is a terminal viewer and text editor built on ConsoleUI. It uses the same paged file viewer as the ConMux file manager. It runs locally on Windows and Linux without a ConMux server.
+
+## Run
+
+From the repository root, run `python -m apps.convu README.md` with Python 3.9 or newer. ConVU uses the bundled ConsoleUI framework and the Python standard library. No installation or virtual environment is required.
+
+From inside `apps/convu`, run `python . README.md`. The dot launches the current directory. Relative file paths resolve from your working directory.
+
+To make the `convu` command available outside the checkout, optionally install both packages.
+
+```sh
+python -m pip install . ./apps/convu
+convu
+convu sample.md
+convu -e
+convu --edit notes.md main.py
+convu test.json test.txt
+convu --diff before.py after.py
+```
+
+From a ConMux shell, run the same installed command on local paths. Desk's F3 continues to handle embedded and remote files.
+
+Open a directory to start the file picker there. Quote paths containing spaces. Use `--` before filenames starting with a dash. Multiple paths open in order, with the first readable file active. Reopening a path selects its tab. Invalid arguments exit with code 2. If every requested file fails to open, the command exits with code 1.
+
+## Edit and save
+
+Start with `python -m apps.convu -e draft.md` or `python . -e draft.md` inside the app directory. Ordinary launches open in the viewer. F6 switches between editing and viewing the same working bytes. A new name under an existing folder stays in memory until you save. Use `-e` without a name or Ctrl+N for an untitled buffer. Binary data, unsupported encodings, borrowed sources and archive members stay read-only.
+
+| Keys in the editor | Action |
+| --- | --- |
+| F2 or Ctrl+S | Save |
+| Ctrl+Shift+S | Save As |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| Ctrl+C / Ctrl+X / Ctrl+V | Copy / cut / paste |
+| F7 or Ctrl+F | Find in the current buffer |
+| Ctrl+H | Replace. Use Edit → Replace if the terminal sends Backspace |
+| F4 | Inspect working bytes in hex and return |
+| Tab / Ctrl+Tab | Indent / switch tiles |
+| Esc | Cancel the operation or clear selection |
+
+Use **Edit → Replace all** for one undoable change. Regular expressions run on encoded bytes, skip zero-length matches and support Python byte replacement templates such as `\1`. Replace first selects the next match if none is selected. Hex queries only find matches. An edit clears byte bookmarks. Use the menus if the terminal cannot send a shortcut.
+
+**View → Live Markdown Preview** shows the editor and rendered text side by side. Choose Markdown in View → Language for an untitled document. The preview refreshes about 180 ms after typing stops, without saving. Scroll each pane independently or drag the divider. Below 72 columns use F8 to switch sides. Toggle Live Markdown Preview again to restore the previous layout. Above 2 MiB rendering pauses until the text shrinks.
+
+An asterisk marks unsaved changes. Editing a local file needs temporary space for a private copy. Esc stops preparation. Save streams to a temporary file beside the target and replaces it on success. A changed or missing file prompts for Reload, Save As, Overwrite or Cancel. Reloading dirty content requires confirmation. Symlinks point to the replacement. Other hard links retain the old bytes. Checks use file identity, size and timestamps. Another process can still change a file between the final check and replacement or restore matching metadata. Save before terminating the terminal. There is no crash recovery.
+
+Double-click folders or `..` to navigate in Open and Save. Double-click a file to choose it. Tab to the path field to type a filename. Choose File → Open in folder to browse a directory tree before picking a file. The shared folder picker uses Enter to select, double-click to enter, Up to add one parent, and Esc to stop a scan or dismiss an idle picker.
+
+## Read and navigate
+
+The leftmost **≡** menu contains themes, language, help and Quit. Theme changes apply to the session. Use **View** to select a language, turn off syntax coloring with Plain text, switch Markdown between preview and source, display spaces and line numbers, or highlight a byte range. Large jumps may leave the line number unknown until the viewer can count it. Highlight ranges use an inclusive start and exclusive end. Clear the range by submitting an empty input.
+
+| Keys | Action |
+| --- | --- |
+| F11 | View → Zen mode fills the terminal with the active document. F11 or Esc restores the layout. |
+| F1 / F9 / F10 | Keyboard guide / menu / quit |
+| Ctrl+O / Ctrl+W / F5 | Open / close tab / reload local file |
+| Ctrl+T / Ctrl+PgUp / Ctrl+PgDn | Search tabs by name / previous / next where the terminal reports the keys |
+| F2 / F4 / F8 / f | Wrap / hex / encoding / follow end in source |
+| F7 or Ctrl+F | Find literal text as you type. Submit `re:pattern` for byte regex or `hex:de ad` for bytes. |
+| Shift+F7 / Alt+F7 | Next / previous match |
+| Alt+F8 | Go to a line, `50%`, `@8000` or `0x1F00` |
+| Ctrl+B | Toggle a source bookmark. Use Search → Bookmarks to return. |
+| Esc / F3 | Cancel, leave a comparison or close the active tab |
+| Ctrl+Q | Quit |
+
+Zen mode leaves one inverse row. It shows the cursor percentage, line and column when editing, or the percentage visible through the bottom of the viewport when reading source or hex. Markdown shows the rendered row and heading. The filename stays on the right. An asterisk marks unsaved edits.
+
+Markdown preview and live preview require a Markdown filename (`.md`, `.markdown`, `.mkd`, `.mdown` or `.mdx`) or an untitled buffer explicitly set to Markdown.
+
+In Markdown preview use `[` and `]` to select links and Enter to follow a heading. External destinations appear in a message. The preview uses ConsoleUI Markdown, including tables and highlighted fences. Images appear as links or alt text. It does not interpret arbitrary HTML. Preview is limited to 2 MiB. Source outlines cover Markdown headings and Python definitions up to 512 KiB and 500 entries.
+
+## Compare
+
+Open two tabs and select **Compare → Tile** to scroll them independently. In viewer mode Tab moves focus. Use Ctrl+Tab while editing. Drag the divider to adjust widths. Below 36 columns the focused tile fills the workspace. **Compare → Difference** compares snapshots of the source, including line endings. Use **n / N** to jump between hunks, **m** to change split or unified layout, Enter to expand a fold, and the arrow keys to scroll. Below 56 columns a diff uses unified layout. Unsaved sides show revision markers. Use Compare → Compare with saved to check a modified buffer against its last saved file. Refresh comparison rebuilds a stale diff.
+
+Text comparisons allow up to 2 MiB, 20,000 lines and 16 KiB per line per side. The viewer escapes controls with ␛ and marks a missing final newline with ␛EOF. Repetitive inputs with more than a million candidate line pairs fall back to tiles. Binary and mixed comparisons match bytes at equal offsets, up to 16,384 rows of 16 bytes per side. Larger files remain available in the paged viewer.
+
+Use **File → Open archive** for a ZIP or uncompressed TAR. Choose a regular member up to 8 MiB from archives up to 64 MiB with at most 4,096 entries. No files are extracted to disk. Archive members are read-only. Nested archives are unsupported.
+
+## Embed in another ConsoleUI application
+
+Run `python -m examples.convu_embed README.md` from the checkout for an independent source viewer and an initially empty scratch editor. The example uses its own menu and deliberately discards notes only after confirmation.
+
+```python
+from console_ui.app import App
+from convu.embed import DocumentHost, DocumentWorkspace
+
+app = App()
+workspace = app.add(DocumentWorkspace(
+    DocumentHost(app), features={"viewer", "editor", "open", "tabs", "compare"}
+))
+workspace.x, workspace.y, workspace.w, workspace.h = app.page_rect()
+workspace.open_path("notes.md")
+workspace.set_mode("editor")
+```
+
+Use `apps.convu.embed` in the checkout. The host supplies the event loop, resize handling, menu and shortcuts. Bind actions from `workspace.commands()` through `workspace.invoke(id)`. Call `workspace.request_close(callback)` before quitting. Only quit when the callback receives True. For a single pane, pass a `DocumentSession` and host to `DocumentPane`. Detach preserves the session. Dispose releases it. Injected sources are borrowed by default. Use `owns_source=True` to transfer ownership.
+
+## Verification
+
+Run `python -m pytest -q apps/convu/tests` from the repository root. The test matrix covers Windows with Python 3.14 and Linux under WSL with Python 3.9. ConsoleUI's headless harness checks keyboard and mouse events, framing, themes and resizing. The installed Linux command also runs in a pseudo-terminal.
+
+### Local performance sample
+
+Run `python -S -m apps.convu.tests.benchmark` from the checkout. The fixture uses 256 Markdown sections at 100 × 30 cells and 20 single-key frames. Startup includes the app and first headless frame after imports. The refresh measurement includes a 190 ms wait. Peak allocation measures Python allocations during promotion only. These are sample timings, not guaranteed limits.
+
+| Metric | Windows 3.14 | WSL Linux 3.9 |
+| --- | ---: | ---: |
+| First paint | 59 ms | 318 ms |
+| Median key and frame | 2.91 ms | 3.74 ms |
+| Initial live render | 8.55 ms | 9.72 ms |
+| Debounced refresh | 206 ms | 202 ms |
+| 1,000 literal replacements | 2.11 ms | 2.03 ms |
+| Stop after a 256 KiB chunk | 0.237 ms | 0.031 ms |
+| Peak traced allocations for a 16 MiB snapshot | 771 KiB | 522 KiB |

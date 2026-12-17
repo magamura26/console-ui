@@ -14,6 +14,7 @@ visible rows are flattened once per expand / collapse / sort (a list of
 screen only, so a hundred thousand rows cost the same per frame as fifty.
 """
 from .screen import BOLD, Screen, display_width
+from .themes import part as _theme_part
 import time
 
 from .actions import widget_action
@@ -97,6 +98,7 @@ class TreeTable(Widget):
     """
 
     kind = "treetable"
+    PART = "table"
     stretch = "both"
     hint = "hint.tree"
     cache_draw = True
@@ -375,19 +377,24 @@ class TreeTable(Widget):
         hdr = self._hdr()
         v = self._vis()
         n = max(0, min(v, len(rows) - self.top))
+        # Every colour of this draw, looked up once (not per row).
+        p = self._part
+        tbg, tfg, sbg, sfg = p(t, "bg"), p(t, "fg"), p(t, "selBg"), p(t, "selFg")
         if hdr:
-            scr.fill(x, y, iw, 1, " ", "label", "winBg", BOLD)
+            hbg, hfg = _theme_part(t, "tableHead", "bg"), _theme_part(t, "tableHead", "fg")
+            hsort, hsep = _theme_part(t, "tableHead", "sort"), _theme_part(t, "tableHead", "sep")
+            scr.fill(x, y, iw, 1, " ", hfg, hbg, BOLD)
             for c, col, off, cw in lay:
                 title = col.get("title", "")
                 if c == self.sort_col:
                     title += " ▲" if self.sort_dir > 0 else " ▼"
-                    scr.text(x + off, y, title, "accent", "winBg", BOLD, clip=cw)
+                    scr.text(x + off, y, title, hsort, hbg, BOLD, clip=cw)
                 else:
-                    scr.text(x + off, y, title, "label", "winBg", BOLD, clip=cw)
+                    scr.text(x + off, y, title, hfg, hbg, BOLD, clip=cw)
                 if self.separators and c < len(self.cols) - 1:
-                    scr.put(x + off + cw, y, sep, "border", "winBg")
+                    scr.put(x + off + cw, y, sep, hsep, hbg)
         by = y + hdr
-        scr.fill(x, by + n, iw, v - n, " ", "text", "winBg2")
+        scr.fill(x, by + n, iw, v - n, " ", tfg, tbg)
         spec = [(cw, col.get("fmt") or _default_cell_text, col.get("align") == "right")
                 for _c, col, _o, cw in lay]
         first = spec[0]
@@ -418,13 +425,14 @@ class TreeTable(Widget):
                 j += 1
             line = join(parts)
             on = idx == sel
-            fg, bg = ("selFg", "selBg") if on else ("text", "winBg2")
+            fg, bg = (sfg, sbg) if on else (tfg, tbg)
             yy = by + r
             if not (line.isascii() and len(line) >= iw):
                 fill(x, yy, iw, 1, " ", fg, bg)
             text(x, yy, line, fg, bg, BOLD if on else 0, clip=iw)
         sx, sy, sh = self.scrollbar_span()
-        draw_scrollbar(scr, sx, sy + hdr, sh - hdr, len(rows), v, self.top, focused)
+        draw_scrollbar(scr, sx, sy + hdr, sh - hdr, len(rows), v, self.top, focused,
+                       t=t)
 
     # -- input -------------------------------------------------------------
     def _move(self, new, rows, app):

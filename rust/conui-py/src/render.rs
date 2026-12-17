@@ -298,7 +298,10 @@ impl<'py> Ctx<'py> {
     fn sgr_to(&mut self, cfg: Option<Obj>, cbg: Option<Obj>, cat: i64, fg: Obj, bg: Obj, at: i64) -> R<String> {
         let mut parts: Vec<String> = Vec::new();
         if at != cat {
-            parts.push(wire::attr_params(cat, at));
+            let delta = wire::attr_params(cat, at);
+            if !delta.is_empty() {
+                parts.push(delta);
+            }
         }
         if !obj_eq(self.py, fg, cfg)? {
             let f = self.param(fg, false)?;

@@ -1,0 +1,59 @@
+                                                
+ ┌─ Setup ──────────────────────────────────┐   
+ │ 1 Name › 2 Done                          │   
+ ├──────────────────────────────────────────┤   
+ │▏                                        ▕│   
+ │                                          │   
+ │                                          │   
+ │                                          │   
+ │                                          │   
+ │                                          │   
+ │                                          │   
+ │ [ Cancel ]              [ Back ] [ Next ]│   
+ └──────────────────────────────────────────┘   
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbcccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaa
+abddddddddeeeeeeeeeaaaaaaaaaaaaaaaaaaaaaaaaabaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaa
+abbffffffffffffffffffffffffffffffffffffffffbbaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaa
+abbggggggggggbbbbbbbbbbbbbbhhhhhhhhbddddddddbaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+ijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiii
+ijkkkkkkkkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiii
+ijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiii
+ijlllllllllllllllllllllllllllllllllllllllllljiii
+ijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiii
+ijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiii
+ijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiii
+ijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiii
+ijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiii
+ijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiii
+ijjmmmmmmmmmmjjjjjjjjjjjjjjnnnnnnnnjkkkkkkkkjiii
+ijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiii
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+--- legend
+a text
+b border
+c title
+d accentFg
+e textDim
+f inputFg
+g btnFg
+h disabled
+i bg
+j winBg
+k accent
+l inputBg
+m btnBg
+n winBg2

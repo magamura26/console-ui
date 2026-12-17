@@ -34,5 +34,23 @@
   "troughBg": "#0a0a0c",
   "thumb": "#3a3a42",
   "thumbFocus": "#87ce00",
-  "hotkey": "#c8a040"
+  "hotkey": "#c8a040",
+  "parts": {
+    "menubar": {
+      "bg": "borderStrong",
+      "muted": "textDim"
+    },
+    "statusbar": {
+      "bg": "borderStrong",
+      "fg": "text",
+      "muted": "textDim"
+    },
+    "hotkeybar": {
+      "bg": "borderStrong"
+    },
+    "tableHead": {
+      "bg": "borderStrong",
+      "fg": "text"
+    }
+  }
 }

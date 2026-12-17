@@ -36,16 +36,25 @@ REVERSE = 8
 DIM = 16
 BLINK = 32
 STRIKE = 64
+# Keep the emulator's OVERLINE bit. A bottom border is distinct from a
+# link's underline in the buffer, even though ANSI paints them alike.
+EDGE_TOP = 0x400
+EDGE_BOTTOM = 0x800
+EDGE_LEFT = 0x1000
+EDGE_RIGHT = 0x2000
+_EDGES = EDGE_TOP | EDGE_BOTTOM | EDGE_LEFT | EDGE_RIGHT
+_VISIBLE_ON_BLANK = UNDERLINE | REVERSE | STRIKE | EDGE_TOP | EDGE_BOTTOM
 
 # (flag, SGR sequence) in emission order. BOLD/UNDERLINE first, as before.
 _ATTR_SGR = (
     (BOLD, "\x1b[1m"),
-    (UNDERLINE, "\x1b[4m"),
+    (UNDERLINE | EDGE_BOTTOM, "\x1b[4m"),
     (ITALIC, "\x1b[3m"),
     (REVERSE, "\x1b[7m"),
     (DIM, "\x1b[2m"),
     (BLINK, "\x1b[5m"),
     (STRIKE, "\x1b[9m"),
+    (EDGE_TOP, "\x1b[53m"),
 )
 
 # ---- box-drawing glyph sets -------------------------------------------------
@@ -588,6 +597,40 @@ class Screen:
         self._gfx_stale = (getattr(self, "_gfx_stale", [])
                            + [g[2] for g in shown.values() if g[2]])
         self._gfx_now, self._gfx_shown, self._gfx_known = {}, {}, set()
+        self._edge_ids = {}
+
+    def edge_cells(self, mask=_EDGES):
+        """Return (index, flags) for the visible edges after composition."""
+        if _core is not None and self.use_core:
+            return _core.edge_cells(self.at, mask)
+        return [(i, a & mask) for i, a in enumerate(self.at) if a & mask]
+
+    def _side_graphics(self, palette):
+        """Group contiguous visible side cells. A window above another
+        splits its sides, and moving it exposes the hidden pieces again."""
+        sides = self.edge_cells(EDGE_LEFT | EDGE_RIGHT)
+        if not sides:
+            self._edge_ids.clear()
+            return
+        from . import termgfx
+        runs = {}
+        for i, flags in sides:
+            y, x = divmod(i, self.cols)
+            for side in (EDGE_LEFT, EDGE_RIGHT):
+                if flags & side:
+                    spans = runs.setdefault((x, side), [])
+                    if spans and spans[-1][1] == y:
+                        spans[-1][1] += 1
+                    else:
+                        spans.append([y, y + 1])
+        ids = {}
+        rgb = resolve_color(palette, "borderFocus")
+        for (x, side), spans in runs.items():
+            for start, end in spans:
+                key = ("edge", x, start, end, side, rgb)
+                gid = ids[key] = self._edge_ids.get(key) or termgfx.new_id()
+                termgfx.kitty_side(self, key, gid, x, start, end - start, side == EDGE_RIGHT, rgb)
+        self._edge_ids = ids
 
     # ---- pixel graphics -----------------------------------------------------
     # A widget may ask for a picture the terminal draws itself (the kitty
@@ -856,7 +899,7 @@ class Screen:
                 for k in range(x1 - x0):
                     i = b + k
                     same = (chl[i] == c0[k] and fgl[i] == c1[k] and bgl[i] == c2[k]
-                            and atl[i] == c3[k])
+                            and (atl[i] ^ c3[k]) & ~_EDGES == 0)
                     if same:
                         if s is None:
                             s = k
@@ -1606,6 +1649,34 @@ class Screen:
                 ch = merged
         self.put(x, y, ch, fg, bg, at)
 
+    def edges(self, x, y, w, h):
+        """Decorate the perimeter *after* painting the content. Clipping
+        cuts off edges without creating new ones at the clip boundary.
+        No cell is reserved, even on a one-row or one-column surface."""
+        x0, y0 = max(x, self._cx0), max(y, self._cy0)
+        x1, y1 = min(x + w, self._cx1), min(y + h, self._cy1)
+        if x0 >= x1 or y0 >= y1:
+            return
+        cols, at = self.cols, self.at
+        dirty = None if self._blind else self._dirty
+
+        def mark(start, end, step, flag):
+            for i in range(start, end, step):
+                if not at[i] & flag:
+                    at[i] |= flag
+                    if dirty is not None:
+                        dirty[i] = 1
+
+        if y == y0:
+            mark(y * cols + x0, y * cols + x1, 1, EDGE_TOP)
+        if y + h == y1:
+            base = (y1 - 1) * cols
+            mark(base + x0, base + x1, 1, EDGE_BOTTOM)
+        if x == x0:
+            mark(y0 * cols + x, y1 * cols + x, cols, EDGE_LEFT)
+        if x + w == x1:
+            mark(y0 * cols + x1 - 1, y1 * cols + x1 - 1, cols, EDGE_RIGHT)
+
     def box(self, x, y, w, h, fg="border", bg="winBg", style="single", join=False):
         if w < 2 or h < 2:
             return
@@ -1818,7 +1889,7 @@ class Screen:
         settled by the caller afterwards.
 
         **Lean stream** (``Screen.lean``, default True). A blank cell whose
-        attributes carry no UNDERLINE/REVERSE/STRIKE and whose background is
+        attributes carry no visible line or reverse video and whose background is
         the terminal's current one emits no SGR at all (its foreground is
         invisible); when only colours change inside a run a fg-only / bg-only
         delta is sent instead of a full reset; glyph spans are joined; one
@@ -2089,6 +2160,8 @@ class Screen:
         if self.links or self._links_shown:
             # hyperlinks (see link): settle them before the cells go out
             links = self._links_frame(every, dirty, mask)
+        if mask is None and self.edge_protocol == "kitty" and self.graphics_enabled and not self.plain:
+            self._side_graphics(palette)
         if mask is None and (self._gfx_now or self._gfx_shown or self._gfx_stale):
             pre, todo = self._graphics_before(every)
             out.extend(pre)
@@ -2285,16 +2358,16 @@ class Screen:
                 elif at == cat:
                     # the usual case, kept short: colours only
                     if bg == cbg:
-                        if fg != cfg and (chl[x] != " " or at & 74):
+                        if fg != cfg and (chl[x] != " " or at & _VISIBLE_ON_BLANK):
                             app(sgr_fg(fg))
                             cfg = fg
-                    elif fg == cfg or (chl[x] == " " and not (at & 74)):
+                    elif fg == cfg or (chl[x] == " " and not (at & _VISIBLE_ON_BLANK)):
                         app(sgr_bg(bg))
                         cbg = bg
                     else:
                         app(sgr_fgbg(fg, bg))
                         cfg, cbg = fg, bg
-                elif chl[x] != " " or (at | cat) & 74:
+                elif chl[x] != " " or (at | cat) & _VISIBLE_ON_BLANK:
                     app(_sgr_to(sgr, sgr_fg, sgr_bg, cfg, cbg, cat, fg, bg, at))
                     cfg, cbg, cat = fg, bg, at
                 elif bg != cbg:
@@ -2319,11 +2392,11 @@ class Screen:
                         fg = fgl[i]
                         if bg == cbg:
                             if at == cat:
-                                if fg == cfg or (chl[i] == " " and not (at & 74)):
+                                if fg == cfg or (chl[i] == " " and not (at & _VISIBLE_ON_BLANK)):
                                     continue
                                 new = sgr_fg(fg)            # fg-only delta
                                 cfg = fg
-                            elif chl[i] == " " and not ((at | cat) & 74):
+                            elif chl[i] == " " and not ((at | cat) & _VISIBLE_ON_BLANK):
                                 continue    # invisible blank, attrs irrelevant
                             elif carry:
                                 # attributes change on a cell that shows them
@@ -2333,7 +2406,7 @@ class Screen:
                                 new = sgr(fg, bg, at)
                                 cfg, cat = fg, at
                         elif at == cat:
-                            if fg == cfg or (chl[i] == " " and not (at & 74)):
+                            if fg == cfg or (chl[i] == " " and not (at & _VISIBLE_ON_BLANK)):
                                 new = sgr_bg(bg)
                             else:
                                 new = sgr_fgbg(fg, bg)
@@ -2342,7 +2415,7 @@ class Screen:
                         elif not carry:
                             new = sgr(fg, bg, at)
                             cfg, cbg, cat = fg, bg, at
-                        elif chl[i] != " " or (at | cat) & 74:
+                        elif chl[i] != " " or (at | cat) & _VISIBLE_ON_BLANK:
                             new = _sgr_to(sgr, sgr_fg, sgr_bg, cfg, cbg, cat, fg, bg, at)
                             cfg, cbg, cat = fg, bg, at
                         elif i + 1 < run_end and atl[i + 1] == at and chl[i + 1] != " ":
@@ -2366,7 +2439,7 @@ class Screen:
                             if plain and not (t.isascii() and len(t) == i - s):
                                 plain = False
                             if i - s >= 5:
-                                if emid and not scat & 74 and _SP8 in t:
+                                if emid and not scat & _VISIBLE_ON_BLANK and _SP8 in t:
                                     t = _ERASE_RE.sub(_erase_sub, t)
                                 if rep:
                                     t = _REP_RE.sub(_rep_cells, t)
@@ -2398,13 +2471,13 @@ class Screen:
                                     break
                                 at = atl[i]
                                 if at == cat:
-                                    if fgl[i] != cfg and (c != " " or at & 74):
+                                    if fgl[i] != cfg and (c != " " or at & _VISIBLE_ON_BLANK):
                                         break
-                                elif c != " " or (at | cat) & 74:
+                                elif c != " " or (at | cat) & _VISIBLE_ON_BLANK:
                                     break
                             else:
                                 if run_end - s >= 5:
-                                    if emid and not scat & 74 and _SP8 in t:
+                                    if emid and not scat & _VISIBLE_ON_BLANK and _SP8 in t:
                                         t = _ERASE_RE.sub(_erase_sub, t)
                                     if rep:
                                         t = _REP_RE.sub(_rep_cells, t)
@@ -2419,7 +2492,7 @@ class Screen:
                     # cells short of the end of the run.
                     back = 0
                     if run_end - s >= 5:
-                        if erase and not scat & 74 and _SP8 in t:
+                        if erase and not scat & _VISIBLE_ON_BLANK and _SP8 in t:
                             t, back = _erase_end(t, run_end >= end, emid)
                         if rep:
                             t = _REP_RE.sub(_rep_cells, t)
@@ -2470,7 +2543,7 @@ class Screen:
                     fg = fgl[i]
                     if bg == cbg:
                         if at == cat:
-                            if fg == cfg or (chl[i] == " " and not (at & 74)):
+                            if fg == cfg or (chl[i] == " " and not (at & _VISIBLE_ON_BLANK)):
                                 continue
                             # fg-only delta
                             if i > s:
@@ -2479,12 +2552,12 @@ class Screen:
                             cfg = fg
                             s = i
                             continue
-                        if chl[i] == " " and not ((at | cat) & 74):
+                        if chl[i] == " " and not ((at | cat) & _VISIBLE_ON_BLANK):
                             continue        # invisible blank, attrs irrelevant
                     elif at == cat:
                         if i > s:
                             app(glyphs(chl, s, i))
-                        if fg == cfg or (chl[i] == " " and not (at & 74)):
+                        if fg == cfg or (chl[i] == " " and not (at & _VISIBLE_ON_BLANK)):
                             app(sgr_bg(bg))
                         else:
                             app(sgr_fgbg(fg, bg))
@@ -2517,6 +2590,7 @@ _ATTR_PARAM = (
     (DIM, "2", "22"),
     (BLINK, "5", "25"),
     (STRIKE, "9", "29"),
+    (EDGE_TOP, "53", "55"),
 )
 _ATTR_DELTA = {}
 
@@ -2529,6 +2603,10 @@ def _attr_params(cat, at):
     key = (cat, at)
     s = _ATTR_DELTA.get(key)
     if s is None:
+        if cat & EDGE_BOTTOM:
+            cat = (cat & ~EDGE_BOTTOM) | UNDERLINE
+        if at & EDGE_BOTTOM:
+            at = (at & ~EDGE_BOTTOM) | UNDERLINE
         off = cat & ~at
         on = at & ~cat
         if off & (BOLD | DIM):
@@ -2554,7 +2632,9 @@ def _sgr_to(sgr, sgr_fg, sgr_bg, cfg, cbg, cat, fg, bg, at):
     string builders."""
     parts = []
     if at != cat:
-        parts.append(_attr_params(cat, at))
+        delta = _attr_params(cat, at)
+        if delta:
+            parts.append(delta)
     if fg != cfg:
         f = sgr_fg(fg)
         if f != sgr_fg(cfg):
@@ -2971,6 +3051,22 @@ def resolve_color_mode(env=None):
     return "truecolor"
 
 
+def resolve_edge_protocol(env=None):
+    """Keep automatic pixel overlays out of multiplexers and plain terminals."""
+    env = os.environ if env is None else env
+    mode = env.get("CONUI_EDGES", "auto").lower()
+    if mode in ("ansi", "kitty", "win32"):
+        return mode
+    if env.get("TMUX") or env.get("STY") or env.get("TERM", "").startswith(("screen", "tmux")):
+        return "ansi"
+    if env.get("KITTY_WINDOW_ID") or env.get("TERM_PROGRAM") or env.get("TERM"):
+        from .termgfx import auto_protocol
+        if auto_protocol(env) == "kitty":
+            return "kitty"
+    return "ansi"
+
+
+Screen.edge_protocol = resolve_edge_protocol()
 Screen.color_mode = resolve_color_mode()
 Screen.wire = resolve_wire()
 for _attr, _on in resolve_wire_features().items():

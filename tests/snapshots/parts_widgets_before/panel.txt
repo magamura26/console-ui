@@ -1,0 +1,51 @@
+                                                
+ ┌─┤ Panel ├──────────────────┐                 
+ │                            │                 
+ │                            │                 
+ │                            │                 
+ │                            │                 
+ └────────────────────────────┘                 
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abccdddddddccccccccccccccccccccaaaaaaaaaaaaaaaaa
+abcccccccccccccccccccccccccccccaaaaaaaaaaaaaaaaa
+abcccccccccccccccccccccccccccccaaaaaaaaaaaaaaaaa
+abcccccccccccccccccccccccccccccaaaaaaaaaaaaaaaaa
+abcccccccccccccccccccccccccccccaaaaaaaaaaaaaaaaa
+abcccccccccccccccccccccccccccccaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+effffffffffffffffffffffffffffffeeeeeeeeeeeeeeeee
+effffffffffffffffffffffffffffffeeeeeeeeeeeeeeeee
+effffffffffffffffffffffffffffffeeeeeeeeeeeeeeeee
+effffffffffffffffffffffffffffffeeeeeeeeeeeeeeeee
+effffffffffffffffffffffffffffffeeeeeeeeeeeeeeeee
+effffffffffffffffffffffffffffffeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+--- legend
+a text
+b accent
+c border
+d title
+e bg
+f winBg

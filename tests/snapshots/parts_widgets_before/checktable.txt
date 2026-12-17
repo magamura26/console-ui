@@ -1,0 +1,56 @@
+                                                
+ ┌────────────────────────────────┐             
+ │   │Name      │Size  │Kind      │             
+ ├───┼──────────┼──────┼──────────▲             
+ │[ ]│alpha     │    12│file      ▓             
+ │[ ] beta            3 dir       ▓             
+ │[ ]│gamma     │    40│file      ▓             
+ │[ ]│delta     │     7│link      ▓             
+ │[ ]│epsilon   │     1│file      ▓             
+ └────────────────────────────────▼             
+                                                
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaa
+abcccbccccccccccbccccccbccccccccccbaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbdaaaaaaaaaaaaa
+abdddbaaaaaaaaaabaaaaaabaaaaaaaaaaeaaaaaaaaaaaaa
+abffffffffffffffffffffffffffffffffeaaaaaaaaaaaaa
+abdddbaaaaaaaaaabaaaaaabaaaaaaaaaaeaaaaaaaaaaaaa
+abdddbaaaaaaaaaabaaaaaabaaaaaaaaaaeaaaaaaaaaaaaa
+abdddbaaaaaaaaaabaaaaaabaaaaaaaaaaeaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbdaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+ghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhggggggggggggg
+ghiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihggggggggggggg
+ghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhjggggggggggggg
+ghiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijggggggggggggg
+ghkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkjggggggggggggg
+ghiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijggggggggggggg
+ghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhjggggggggggggg
+ghiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijggggggggggggg
+ghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhjggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+--- legend
+a text
+b border
+c label
+d textDim
+e thumb
+f selFg
+g bg
+h winBg2
+i winBg
+j troughBg
+k selBg

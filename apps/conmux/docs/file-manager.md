@@ -59,6 +59,8 @@ A selection of more than 50 000 names is kept in the pane but is not written to 
 
 ### The command line and the shell
 
+For a separate shell above the panels, choose **F9 → Commands → Shell in a window**. It starts in the active local folder. You can move and resize the floating pane, then type `exit` to close it. The companion shell and its command line stay as they were.
+
 Under the panels sits a command line. Whatever you type there goes to a **companion shell** that belongs to the pane and is started on first use. `Enter`, `Left`, `Right`, `Home`, `End` and `+ - *` go to the command line instead of the panels while something is typed on it. `Esc` clears it. `Ctrl+O` hides the panels and shows the shell full size; `Ctrl+O` again brings the panels back. `Ctrl+Enter` types the file name under the cursor on the command line, `Ctrl+F` the path of the panel.
 
 The directory follows both ways. When the shell changes directory the active panel goes there: the shell's OSC 7 report is used when it sends one (`eval "$(conmux shell-init bash)"`, see [shell-integration.md](shell-integration.md)), else the server reads `/proc/<pid>/cwd` once the shell's output has been quiet for 0.15 s after an `Enter` (only while the shell itself owns the terminal). When you move the active panel, the server types a `cd` into the shell, but only when it knows the command line is empty and the shell owns the terminal; otherwise the `cd` waits for the next quiet point. The path is quoted in printable ASCII, so no file name can add a second command. `fish` gets the `cd` only for names that are plainly quotable.

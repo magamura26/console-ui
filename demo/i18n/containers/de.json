@@ -1,7 +1,7 @@
 {
   "demo.containers.title": "Container",
   "demo.containers.blurb": "Registerkarten, verschachtelte SplitPane-Elemente, ScrollView, Akkordeon, Panelrahmen, Trennlinien und Ausrichtung",
-  "demo.containers.help": "Container: Widgets, die andere Widgets enthalten\n\n  Geteilte Ansicht   Drei Bereiche aus zwei verschachtelten SplitPane-Elementen. Ziehe einen Trenner. Jeder Bereich zeigt Größe und Verhältnis.\n  Scrollen und Aufklappen   ScrollView mit vierzig Zeilen. Scrolle mit Mausrad oder PgUp/PgDn. Mit Tab folgt die Ansicht dem Fokus. Im Akkordeon öffnet Enter oder Space einen Collapsible-Abschnitt und schließt die übrigen.\n  Rahmen            Drei Panel-Rahmenmodi, alle Formen von Rule und ein Segmented zum Verschieben der Registerleiste.\n  Ausrichtung       Flex: alle neun Kombinationen aus start / center / end für justify (Zeilen) und align (Spalten).\n\n  ← →               Register wechseln, wenn die Leiste den Fokus hat\n  Tab               zum Seiteninhalt wechseln",
+  "demo.containers.help": "Container: Widgets, die andere Widgets enthalten\n\n  Geteilte Ansicht   Drei Bereiche aus zwei verschachtelten SplitPane-Elementen. Ziehe einen Trenner. Jeder Bereich zeigt Größe und Verhältnis.\n  Scrollen und Aufklappen   ScrollView mit vierzig Zeilen. Scrolle mit Mausrad oder PgUp/PgDn. Mit Tab folgt die Ansicht dem Fokus. Im Akkordeon öffnet Enter oder Space einen Collapsible-Abschnitt und schließt die übrigen.\n  Rahmen            Drei Panel-Rahmenmodi, alle Formen von Rule und ein Segmented zum Verschieben der Registerleiste und Zellkanten (Screen.edges, EDGE_TOP / BOTTOM / LEFT / RIGHT): Linien auf den Zellen, keine Zelle wird belegt; die seitlichen Linien braucht ein Terminal, das sie zeichnet.\n  Ausrichtung       Flex: alle neun Kombinationen aus start / center / end für justify (Zeilen) und align (Spalten).\n\n  ← →               Register wechseln, wenn die Leiste den Fokus hat\n  Tab               zum Seiteninhalt wechseln",
   "demo.containers.tab.split": "Geteilte Ansicht",
   "demo.containers.tab.scroll": "Scrollen und Aufklappen",
   "demo.containers.tab.frames": "Rahmen",
@@ -60,5 +60,6 @@
   "demo.containers.small.two.text": "Nur die geöffnete Seite wird gezeichnet.",
   "demo.containers.small.three.text": "Verborgene Seiten werden beim Fokuswechsel übersprungen.",
   "demo.containers.tip.small": "←/→ wechselt die Seite, die Registerleiste liegt am unteren Rand",
-  "demo.containers.align.note": "Jedes Feld ist ein Flex(orientation=\"v\", justify=<row>, align=<column>) mit einem Marker."
+  "demo.containers.align.note": "Jedes Feld ist ein Flex(orientation=\"v\", justify=<row>, align=<column>) mit einem Marker.",
+  "demo.containers.edges.text": "Kanten ohne eigene Zelle"
 }

@@ -2,9 +2,8 @@
 termgfx.py — pictures the terminal draws itself: the kitty graphics protocol
 and sixel.
 
-The cell renderer (``Screen``) knows nothing about either: a widget hands it
-ready-made escape strings through ``Screen.graphic`` and this module makes
-those strings. ``widgets_image.Image(protocol=...)`` is the user.
+This module makes the escape strings for ``Screen.graphic``. Images and
+transparent window edges share the same placement and cleanup machinery.
 
 kitty
     The picture is sent once as PNG (``kitty_upload``) under an id and then
@@ -29,8 +28,6 @@ import re
 
 from . import _lazy
 
-from .imagefmt import encode_png
-
 __all__ = ["kitty_upload", "kitty_place", "kitty_unplace", "kitty_delete",
            "sixel", "auto_protocol", "new_id"]
 
@@ -52,6 +49,7 @@ def kitty_upload(gid, bitmap):
     """Send ``bitmap`` to the terminal as image ``gid`` without showing it:
     PNG, base64, in chunks of at most 4096 characters."""
     import base64
+    from .imagefmt import encode_png
     data = base64.b64encode(encode_png(bitmap, 1)).decode("ascii")
     chunks = [data[i:i + 4096] for i in range(0, len(data), 4096)] or [""]
     out = []
@@ -66,6 +64,21 @@ def kitty_place(gid, cols, rows):
     """Show image ``gid`` at the cursor, scaled into ``cols`` x ``rows``
     cells, without moving the cursor."""
     return "%s_Ga=p,i=%d,c=%d,r=%d,C=1,q=2%s" % (_ESC, gid, cols, rows, _ST)
+
+
+def kitty_side(screen, key, gid, x, y, rows, right, rgb):
+    """Scale a transparent eight-pixel strip into one column. Only its
+    outside eighth carries ink. The original glyph stays selectable."""
+    def draw(first):
+        upload = ""
+        if first:
+            from .imagefmt import Bitmap
+            ink = bytes((*rgb, 255))
+            clear = bytes(7 * 4)
+            upload = kitty_upload(gid, Bitmap(8, 1, clear + ink if right else ink + clear))
+        return upload + kitty_place(gid, 1, rows)
+
+    screen.graphic(key, x, y, 1, rows, draw, kitty_unplace(gid), kitty_delete(gid))
 
 
 def kitty_unplace(gid):
@@ -153,4 +166,4 @@ def auto_protocol(env=None):
 
 
 # Imported at the top of this file before; resolves on first access (see ``_lazy``).
-_lazy.install(globals(), {"base64": ("base64", None)})
+_lazy.install(globals(), {"base64": ("base64", None), "encode_png": ("console_ui.imagefmt", "encode_png")})

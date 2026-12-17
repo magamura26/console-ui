@@ -72,21 +72,117 @@ The status roles colour badges, toasts, message-box icons and the lines of a `Li
 
 - `name` is missing;
 - a role is missing;
-- a key is not one of the 35 roles, with one exception: the optional `"syntax"` object, which maps syntax token names to colours and is kept outside the 35 roles ([Syntax highlighting](syntax.md#user-theme-syntax-colours));
+- a key is not one of the 35 roles, with two exceptions: the optional `"syntax"` object, which maps syntax token names to colours and is kept outside the 35 roles ([Syntax highlighting](syntax.md#user-theme-syntax-colours)), and the optional `"parts"` object ([Theme parts](#theme-parts));
 - a value is not a string in `#rgb` or `#rrggbb` form.
+- a value of `"parts"` is neither a role name nor a hex colour, or names a slot that a known part does not have (the message names the file, the part and the slot).
 
 Every theme is loaded when `console_ui.themes` is imported, so a malformed file fails at import, not later as a colour error in the middle of a render.
+
+### Theme parts
+
+The 35 roles give every widget of one kind the same colours. A **part** lets a theme colour one piece of the screen apart from the rest, for example the menu bar, the hotkey row or the title row of every table, without a change in any widget code. A part has **slots**: one slot for each colour that piece uses (`bg`, `fg`, `selBg`, ...). A theme file sets some slots of some parts in one optional key, `"parts"`:
+
+```json
+"parts": {
+  "menubar":   {"bg": "accent", "fg": "accentFg"},
+  "hotkeybar": {"bg": "#101014"},
+  "tableHead": {"bg": "border", "fg": "title"}
+}
+```
+
+A value is a role name of the same theme or `#rgb` / `#rrggbb` (kept as `#rrggbb`). Nothing else changes: `"parts"` is read like `"syntax"`, kept on the palette (`Palette.parts`, None when the file has none) and the 35 roles stay required. Only the slots a theme names are replaced. A theme without `"parts"` paints every cell as it did before parts existed, and the bundled themes carry parts for the menu bar, the status bar, the hotkey row and the table heads.
+
+**What does not have a part.** The desktop (`desktopBg`, `desktopFg`) is outside the parts. Colours that carry a meaning (`success`, `warning`, `danger`, `info`: toast and log levels, status badges, the danger button) have no slot and keep their role in every part. A colour an application passes to a widget (`role=`, `accent=`, a table column's `role`) still wins over the part, with one rule: a `ProgressBar` `role` and a `Panel` `accent` that hold the constructor default `"accent"` count as "not given" and follow the part (`fill`, `accent`).
+
+Widgets that are not in the catalogue keep painting with roles: the popup calendar, `HexView`, `TextArea`, `MaskedInput`, `SpinBox`, `CheckList`, `TimePicker`, `EditorView`, the file panels, `Stepper`, `Segmented`, `Collapsible`, `SplitPane`, `Checkbox`, `Radio`, `Toggle`, `Slider`, `Label`, `Badge` and the charts.
+
+#### Resolution
+
+`themes.part(palette, name, slot)` returns the colour of one slot: a role name or a `#rrggbb`, which `Screen` then resolves against the palette. It looks in three places, in this order:
+
+1. the palette's own `parts[name][slot]`;
+2. for a part registered with `like=`, the palette's `parts[like][slot]`;
+3. the default of the catalogue (`themes.PARTS`), which is the role the paint site used before parts existed.
+
+A palette without parts (a plain dict) gives the default. An unknown part or slot raises `KeyError`: it is a mistake in the code that asks. `themes.part_names()` lists the catalogue's parts and then the registered ones; `themes.slots_of(name)` lists the slots of one.
+
+#### Your own part
+
+A widget class paints with the part named by its class attribute `PART` (`Button.PART = "button"`, `ListBox.PART = "list"`). One instance can paint with another part: set its `part` attribute, or write `"part"` in its spec (`to_spec()` writes it when it is set; `"part"` is among the universal props, see [Specs](specs.md)).
+
+```python
+from console_ui import themes
+from console_ui.widgets import ListBox
+
+themes.register_part("sidebar", like="list")
+nav = ListBox(0, 0, ["Home", "Files"])
+nav.part = "sidebar"
+```
+
+A theme file may then colour the sidebar apart: `"parts": {"sidebar": {"bg": "winBg"}}`. A slot the theme does not set for `sidebar` follows `list`, and then the catalogue. `register_part(name, slots=None, *, like=None)` takes `slots={slot: default}` for new slots or other defaults, and `like=` names a part of the catalogue whose slots it shares. A name of the catalogue, an unknown `like` or a part with neither slots nor `like` raises `ValueError`. Registering the same name with the same content again is not an error. An application registers its parts after the theme files are listed, so a theme file may name a part the catalogue does not hold: it is kept and its slots are not checked. A slot that is wrong for a known part is an error.
+
+The classes that carry a part: `Button` (`button`), `TextInput`, `Select` and `DatePicker` (`input`), `ListBox` and `HListBox` (`list`), `Table`, `DataTable`, `CheckTable` and `TreeTable` (`table`, with the title row as `tableHead`), `Tree` (`tree`), `PropertyGrid` (`propertyGrid`), `Tabs` (`tabs`), `ProgressBar` (`progress`), `StatusLog` and `LogPanel` (`log`), `FileViewer` (`viewer`), `LoadingOverlay` (`loading`), and `Panel`, `Flex`, `Grid` and `Wizard` (`panel`). The scrollbar (`scrollbar`) and the frame helpers take the part of the widget that draws them. The chrome parts are drawn by the app itself: `menubar`, `menu`, `statusbar`, `hotkeybar`, `dialog`, `tooltip`, `toast`, `window` and `taskbar`.
+
+The demo page `themeparts` draws the same widgets with and without parts, and a list with a registered part.
+
+#### The catalogue
+
+Every slot, with the role that paints it when a theme says nothing. The table is generated from `themes.PARTS` by `tools/theme_parts_table.py`, and a test fails when it differs from the catalogue.
+
+<!-- parts-table:begin -->
+| Part | Slots (default role) |
+|---|---|
+| `menubar` | `bg` (`winBg2`), `fg` (`text`), `selBg` (`selBg`), `selFg` (`selFg`), `muted` (`textMuted`), `hint` (`textDim`) |
+| `menu` | `bg` (`winBg2`), `fg` (`text`), `border` (`accent`), `divider` (`border`), `selBg` (`selBg`), `selFg` (`selFg`), `disabled` (`disabled`), `muted` (`textMuted`) |
+| `statusbar` | `bg` (`winBg2`), `fg` (`label`), `accent` (`accent`), `hint` (`textDim`), `muted` (`textMuted`) |
+| `hotkeybar` | `bg` (`winBg2`), `fg` (`text`), `key` (`hotkey`) |
+| `dialog` | `bg` (`winBg`), `fg` (`text`), `border` (`accent`), `titleBg` (`accent`), `titleFg` (`titleBarActiveFg`), `dim` (`textDim`), `muted` (`textMuted`), `label` (`label`), `accent` (`accent`), `hotkey` (`hotkey`), `divider` (`border`), `listBg` (`winBg2`), `selBg` (`selBg`), `selFg` (`selFg`) |
+| `tooltip` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`) |
+| `toast` | `bg` (`winBg2`) |
+| `loading` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `accent` (`accent`), `dim` (`textDim`) |
+| `window` | `bg` (`winBg`), `fg` (`text`), `border` (`border`), `borderFocus` (`borderFocus`), `title` (`title`), `titleDim` (`textDim`), `barBg` (`accent`), `barFg` (`accentFg`), `barDimBg` (`winBg2`) |
+| `taskbar` | `bg` (`winBg2`), `fg` (`textDim`), `accent` (`accent`), `item` (`text`), `muted` (`textMuted`), `active` (`accent`), `activeBg` (`winBg`), `selBg` (`selBg`), `selFg` (`selFg`) |
+| `panel` | `bg` (`winBg`), `border` (`border`), `title` (`title`), `accent` (`accent`) |
+| `tableHead` | `bg` (`winBg`), `fg` (`label`), `sort` (`accent`), `sep` (`border`), `title` (`title`) |
+| `table` | `bg` (`winBg2`), `fg` (`text`), `rowBg` (`winBg`), `altBg` (`winBg2`), `border` (`border`), `borderFocus` (`accent`), `sep` (`border`), `selBg` (`selBg`), `selFg` (`selFg`), `dim` (`textDim`) |
+| `list` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `borderFocus` (`accent`), `selBg` (`selBg`), `selFg` (`selFg`), `match` (`hotkey`) |
+| `tree` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `borderFocus` (`accent`), `selBg` (`selBg`), `selFg` (`selFg`) |
+| `propertyGrid` | `bg` (`winBg2`), `fg` (`text`), `key` (`label`), `border` (`border`), `borderFocus` (`accent`), `selBg` (`selBg`), `selFg` (`selFg`) |
+| `tabs` | `bg` (`winBg`), `border` (`border`), `borderFocus` (`borderFocus`), `title` (`title`), `dim` (`textDim`), `focusBg` (`btnFocusBg`), `focusFg` (`btnFocusFg`) |
+| `input` | `bg` (`inputBg`), `fg` (`inputFg`), `border` (`border`), `focus` (`accent`), `caret` (`accent`), `muted` (`textMuted`), `selBg` (`selBg`), `selFg` (`selFg`), `label` (`label`), `arrow` (`textDim`) |
+| `button` | `bg` (`btnBg`), `fg` (`btnFg`), `focusBg` (`btnFocusBg`), `focusFg` (`btnFocusFg`), `primaryBg` (`accent`), `primaryFg` (`accentFg`), `dangerBg` (`danger`), `disabledBg` (`winBg2`), `disabledFg` (`disabled`) |
+| `scrollbar` | `bg` (`troughBg`), `arrow` (`textDim`), `track` (`thumb`), `thumb` (`thumb`), `thumbFocus` (`thumbFocus`) |
+| `progress` | `bg` (`winBg`), `fill` (`accent`), `trough` (`border`), `dim` (`textDim`) |
+| `log` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `borderFocus` (`accent`), `title` (`title`) |
+| `viewer` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `borderFocus` (`accent`), `title` (`title`), `gutter` (`textMuted`), `dim` (`textDim`), `selBg` (`selBg`), `selFg` (`selFg`), `statusBg` (`winBg`), `statusFg` (`textMuted`) |
+<!-- parts-table:end -->
 
 ### Where themes come from
 
 | Source | Rule |
 |---|---|
 | `console_ui/themes/*.json` | The bundled set, 21 files |
-| `CONUI_THEMES_DIR` | A directory scanned after the bundled set. A file with the same stem as a bundled theme replaces it |
+| The user's folder (`themes.user_dir()`) | Scanned after the bundled set, when it exists. A file with the same stem as a bundled theme replaces it |
 
-Add a theme by dropping a JSON file into `console_ui/themes/`, or keep your own files outside the package and point `CONUI_THEMES_DIR` at their directory. The variable is read once, when `console_ui.themes` is imported, so set it before the first `console_ui` import.
+Add a theme by dropping a JSON file into `console_ui/themes/`, or keep your own files outside the package in the user's folder (next section). The folder is read when `console_ui.themes` is imported; call `themes.refresh()` to list it again.
 
 `themes.THEMES` is the dict of every loaded theme, keyed by stem.
+
+### The user's themes
+
+`themes.user_dir()` returns the folder of the user's themes: `$CONUI_THEMES_DIR` when the variable is set (set and empty means no folder), else the folder `themes` beside the default config file: `~/.config/conui/themes` on Linux, `%APPDATA%\conui\themes` on Windows. It creates nothing. A machine without the folder behaves as before.
+
+| Call | Effect |
+|---|---|
+| `themes.user_dir()` | The folder, as above |
+| `themes.dump_theme(palette, *, name=None)` | The JSON object of a theme file for a palette: the name, the roles in the order of the bundled files, then `parts` and `syntax` when the palette has them. Empty parts are left out. Checks nothing |
+| `themes.save_theme(path, palette, *, name=None)` | Writes the file, reads it back with `load_theme`, and only then replaces the old file. A `ValueError` leaves the old file as it was. Creates the folder; does not register the theme |
+| `themes.refresh()` | Lists the bundled and the user's folder again (`THEMES.rescan()`). A palette already in use stays the same object |
+| `themes.part_origin(palette, name, slot)` | `(value, origin)`: what `themes.part` returns for the slot and where it comes from: `"theme"`, `"like"` or `"default"` |
+
+### Build a theme on screen
+
+The application ConTheme (`apps/contheme`) builds a theme with real widgets painted by the draft, checks it, and saves it to the bundled folder, the user's folder or a folder you name. It can also make a theme the default: it writes the key `theme` of the config file. Start it from a checkout with `python -m apps.contheme`. See [`apps/contheme/README.md`](../../../../apps/contheme/README.md).
 
 ### Bundled themes
 

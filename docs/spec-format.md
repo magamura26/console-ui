@@ -111,8 +111,18 @@ inspectable record.
 | `"list[str]"` | array |
 | `"dict"` | object |
 | `"role"` | string — a theme role name (`themes.ROLE_KEYS`) or a literal `#rrggbb` |
+| `"part"` | string — a theme part name (`themes.part_names()`); see below |
 | `"callable"` | `"action:<name>"` string — see [§3](#3-actions) |
 | `"widgets"` | nested widget spec(s) — see [§4](#4-nested-widgets) |
+
+`"part"` names the theme part a widget paints with instead of the one its class
+carries (`Widget.PART`): `{"kind": "list", "part": "sidebar", ...}`. It is one of
+the universal props every widget declares, beside `tooltip` and `hidden`, and
+`to_spec()` writes it only when it is set. The name is a part of the catalogue
+(`themes.PARTS`) or one the application registered with
+`themes.register_part(...)`; a theme file then colours it apart from the others.
+A role-typed prop such as `role` still takes a role name or a hex colour and
+wins over the part. See [Theme parts](guide/en/programmer/themes-i18n.md#theme-parts).
 
 ---
 

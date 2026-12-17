@@ -45,6 +45,16 @@ class Desk(_Desk):
         super().__init__(wins, memory, taskbar)
         self._paper = (None, [])
 
+    def on_key(self, key, app):
+        win = self.active()
+        if key == "F4" and win is not None:
+            modes = ("classic", "edge", "none", "rule", "box")
+            win.frame = modes[(modes.index(win.frame) + 1) % len(modes)]
+            self.layout()
+            app.flash("%s · %s · %d × %d" % (win.title, win.frame, win.child.w, win.child.h))
+            return True
+        return super().on_key(key, app)
+
     def wallpaper(self, scr, t):
         x, y, w, h = self.x, self.y, self.w, self.h
         top = mix(to_rgb(t, "desktopBg"), to_rgb(t, "accent"), 0.42)

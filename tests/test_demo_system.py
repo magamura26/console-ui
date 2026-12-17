@@ -85,6 +85,15 @@ class SystemPageTests(unittest.TestCase):
     def test_the_scratch_text_is_shown(self):
         self.assertIn("This is a scratch file", self.text())
 
+    def test_f4_opens_the_shell_window_only_in_a_live_demo(self):
+        with mock.patch.object(self.app, "shell_window", return_value=7) as window:
+            self.app._dispatch("F4")
+            window.assert_not_called()
+            self.app.static = False
+            self.app._dispatch("F4")
+            window.assert_called_once_with(system.shell_argv(), title=system._t("shell.title"))
+            self.assertIn("exit code 7", self.last()[1])
+
     def test_the_editor_gets_the_file_and_the_new_text_is_shown(self):
         calls = []
 

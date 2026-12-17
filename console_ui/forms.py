@@ -230,6 +230,7 @@ class StatusLog(Widget):
     warning / error / danger."""
 
     kind = "statuslog"
+    PART = "log"
     stretch = "both"
     min_wh = (3, 3)
 
@@ -291,11 +292,14 @@ class StatusLog(Widget):
         self.top = 0
 
     def draw(self, scr, t, app, focused):
-        br = "accent" if focused else "border"
-        self.draw_frame(scr, self.title, br, "winBg2", "single")
+        p = self._part
+        bg, plain = p(t, "bg"), p(t, "fg")
+        br = p(t, "borderFocus" if focused else "border")
+        self.draw_frame(scr, self.title, br, bg, "single", p(t, "title"))
         dx, dy, cw, _ = self.frame_inset()
         vis, iw = self._vis(), max(cw, 0)
         rows = self._rows()
+        roles = self._ROLE
         for r in range(vis):
             idx = self.top + r
             if idx < 0:
@@ -303,8 +307,8 @@ class StatusLog(Widget):
             if idx >= len(rows):
                 break
             role, text = rows[idx]
-            fg = self._ROLE.get(role, "text")
-            scr.text(self.x + dx, self.y + dy + r, text, fg, "winBg2",
+            fg = roles.get(role, plain)
+            scr.text(self.x + dx, self.y + dy + r, text, fg, bg,
                      clip=iw, ellipsis=True)
 
     def _scroll(self, key):

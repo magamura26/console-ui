@@ -393,6 +393,7 @@ class Tabs(_Container):
     """
 
     kind = "tabs"
+    PART = "tabs"
     stretch = "both"
     min_wh = (3, 3)
     hint = "hint.tabs"
@@ -513,22 +514,27 @@ class Tabs(_Container):
     def draw(self, scr, t, app, focused):
         if self.pages:
             self._fit_pages((self.pages[self.sel],))
-        border = "borderFocus" if focused else "border"
-        scr.box(self.x, self.y, self.w, self.h, border, "winBg")
+        p = self._part
+        tbg = p(t, "bg")
+        border = p(t, "borderFocus" if focused else "border")
+        if focused:
+            afg, abg = p(t, "focusFg"), p(t, "focusBg")
+        else:
+            afg, abg = p(t, "title"), tbg
+        dim = p(t, "dim")
+        scr.box(self.x, self.y, self.w, self.h, border, tbg)
         sy = self.strip_y()
         first = True
         for x0, x1, i, label in self.tab_spans():
             if not first:
                 scr.put_border(x0 - 1, sy, "tt" if sy == self.y else "bt",
-                               border, "winBg")
+                               border, tbg)
             first = False
             active = (i == self.sel)
             if active:
-                fg = "btnFocusFg" if focused else "title"
-                bg = "btnFocusBg" if focused else "winBg"
-                at = BOLD
+                fg, bg, at = afg, abg, BOLD
             else:
-                fg, bg, at = "textDim", "winBg", 0
+                fg, bg, at = dim, tbg, 0
             scr.text(x0, sy, label, fg, bg, at, clip=x1 - x0, ellipsis=True)
         self.draw_children(scr, t, app, focused)
 
@@ -1296,7 +1302,7 @@ class ScrollView(_Container):
             if self.top <= cyy < self.top + rows and 0 <= cxx < cols:
                 scr.cursor = (x0 + cxx, y0 + cyy - self.top)
         draw_scrollbar(scr, self.x + self.w - 1, self.y, self.h, ch, rows,
-                       self.top, focused)
+                       self.top, focused, t=t)
 
 
 # ---------------------------------------------------------------------------
@@ -1582,6 +1588,7 @@ class Flex(_Layout):
     """
 
     kind = "flex"
+    PART = "panel"
 
     PROPS = Widget.PROPS + (
         ("orientation", "enum:h|v", "h", "h = a row, v = a column."),
@@ -1838,7 +1845,7 @@ class Flex(_Layout):
         self._take_page(app, scr)
         self._layout_fresh()
         if self.frame != "none":
-            self.draw_frame(scr, self.title)
+            self.draw_frame(scr, self.title, t=t)
         kids = _shown(self._kids)
         horiz = self.orientation == "h"
         # Joined neighbours overlap by one cell and whoever draws last owns
@@ -2019,6 +2026,7 @@ class Grid(_Layout):
     """
 
     kind = "grid"
+    PART = "panel"
 
     PROPS = Widget.PROPS + (
         ("rows", "list[str]", None, "Row tracks: a count, or per row cells / 'auto' / 'Nfr' / null."),
@@ -2272,7 +2280,7 @@ class Grid(_Layout):
         self._take_page(app, scr)
         self._layout_fresh()
         if self.frame != "none":
-            self.draw_frame(scr, self.title)
+            self.draw_frame(scr, self.title, t=t)
         area = self.inner_rect()
         for ch in _shown(self._order):
             _paint_clipped(scr, ch, t, app,

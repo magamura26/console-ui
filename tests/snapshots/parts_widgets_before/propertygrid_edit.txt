@@ -1,0 +1,58 @@
+                                                
+ ┌──────────────────────────────────▲           
+ │name            web02             █           
+ │enabled         [✗]               █           
+ │port            8089              ░           
+ │mode            a                 ░           
+ └──────────────────────────────────▼           
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcaaaaaaaaaaa
+abddddddddddddddddeefeeeeeeeeeeeeeebgaaaaaaaaaaa
+abhhhhhhhhhhhhhhhhaaahhhhhhhhhhhhhhbgaaaaaaaaaaa
+abhhhhhhhhhhhhhhhhaaaahhhhhhhhhhhhhbiaaaaaaaaaaa
+abhhhhhhhhhhhhhhhhahhhhhhhhhhhhhhhhbiaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkljjjjjjjjjjj
+jkmmmmmmmmmmmmmmmmffbffffffffffffffkljjjjjjjjjjj
+jkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkljjjjjjjjjjj
+jkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkljjjjjjjjjjj
+jkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkljjjjjjjjjjj
+jkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkljjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+--- legend
+a text
+b accent
+c textDim
+d selFg
+e inputFg
+f inputBg
+g thumbFocus
+h label
+i thumb
+j bg
+k winBg2
+l troughBg
+m selBg

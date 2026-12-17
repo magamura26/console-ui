@@ -217,6 +217,7 @@ class Wizard(_Container):
     """
 
     kind = "wizard"
+    PART = "panel"
     stretch = "both"
     min_wh = (24, 7)
     focus_self = False
@@ -444,10 +445,11 @@ class Wizard(_Container):
     # -- drawing -------------------------------------------------------------
     def draw(self, scr, t, app, focused):
         self._relayout()
-        self.draw_frame(scr, self.title, "border", "winBg")
-        scr.box_divider(self.x, self.y + 2, self.w, "border", "winBg")
+        border, bg = self._frame_part(t, "border"), self._frame_part(t, "bg")
+        self.draw_frame(scr, self.title, border, bg, t=t)
+        scr.box_divider(self.x, self.y + 2, self.w, border, bg)
         if self.error:
-            scr.text(self.x + 2, self.y + self.h - 3, self.error, "danger", "winBg",
+            scr.text(self.x + 2, self.y + self.h - 3, self.error, "danger", bg,
                      BOLD, clip=max(0, self.w - 4), ellipsis=True)
         self.draw_children(scr, t, app, focused)
 

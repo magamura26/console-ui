@@ -22,6 +22,7 @@ of the taskbar opens it)::
               ─────
               Find in all panes... (c)
     Pane      Split left/right, Split top/bottom, Next pane, Zoom pane (c)
+              Shell in a window  (c)   a floating shell in the active session
               ─────
               Kill pane...       (c)   asks first
     Tab       New tab, Rename tab..., Next tab, Previous tab, Choose tab...,
@@ -140,6 +141,7 @@ def menubar(dk):
     pane = [
         _client(dk, slot, reg, "Split left/&right", "split-horizontal"),
         _client(dk, slot, reg, "Split top/&bottom", "split-vertical"),
+        _client(dk, slot, reg, "&Shell in a window", "float-new"),
         _client(dk, slot, reg, "&Next pane", "next-pane"),
         _client(dk, slot, reg, "&Zoom pane", "zoom-pane"),
         SEP,

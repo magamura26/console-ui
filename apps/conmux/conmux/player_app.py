@@ -26,6 +26,7 @@ _Source = ReplayMirror
 
 
 class PlayerApp(App):
+    LOGO = "CONMUX"
     chrome = "none"
     idle_repaint = "auto"
     fps = 60

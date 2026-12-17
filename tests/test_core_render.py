@@ -92,7 +92,9 @@ def _fill(rng, scr):
         scr.ch[i] = g
         scr.fg[i] = rng.choice(ROLES[:3]) if rng.random() < 0.8 else rng.choice(ROLES)
         scr.bg[i] = "winBg" if rng.random() < 0.7 else rng.choice(ROLES)
-        scr.at[i] = 0 if rng.random() < 0.7 else rng.choice((1, 2, 8, 16, 17, 64, 74, 3, 4, 32))
+        scr.at[i] = 0 if rng.random() < 0.7 else rng.choice((
+            1, 2, 8, 16, 17, 64, 74, 3, 4, 32, S.EDGE_TOP, S.EDGE_BOTTOM,
+            S.EDGE_LEFT | 1, S.EDGE_RIGHT, S.EDGE_TOP | S.EDGE_BOTTOM | 2))
     # some wide glyph placeholders, as the primitives leave them
     for i in range(0, n - 1, rng.randint(3, 9)):
         if rng.random() < 0.3:
@@ -130,6 +132,8 @@ class TestRender(unittest.TestCase):
 
     def _pair(self, rng, cols, rows):
         a, b = Screen(cols, rows), Screen(cols, rows)
+        # Compare ANSI streams without allocating terminal-specific image IDs.
+        a.edge_protocol = b.edge_protocol = "ansi"
         a.use_core = False
         b.use_core = True
         flags = {k: rng.random() < 0.75 for k in
@@ -163,6 +167,7 @@ class TestRender(unittest.TestCase):
                     a.cursor = b.cursor = cur
                 ra = a.render(PAL, full=full)
                 rb = b.render(PAL, full=full)
+                self.assertEqual(a.edge_cells(), b.edge_cells())
                 self.assertEqual(ra, rb, (case, frame, flags))
                 self.assertEqual(a._cursor_at, b._cursor_at)
 

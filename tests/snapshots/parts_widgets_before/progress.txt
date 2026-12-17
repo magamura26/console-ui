@@ -1,0 +1,52 @@
+                                                
+ ██████████░░░░░░░░░░░░░░  40%                  
+ ████████████░ 40%░░░░░░░░░░░░░                 
+ ██████████▍░░░░░░░░░░░░░  43%                  
+ ██████████░░░░░░░░░░░░░░  40%                  
+ ████████████░░░░░░░░░░░░░░░░░░                 
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbccccccccccccccaddddaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbccccccccccccccccccaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbcccccccccccccaddddaaaaaaaaaaaaaaaaaa
+aeeeeeeeeeeccccccccccccccaddddaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbccccccccccccccccccaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+ffffffffffffffffffffffffffffffffffffffffffffffff
+fggggggggggggggggggggggggfggggffffffffffffffffff
+fggggggggggggggggggggggggggggggfffffffffffffffff
+fggggggggggggggggggggggggfggggffffffffffffffffff
+fggggggggggggggggggggggggfggggffffffffffffffffff
+fggggggggggggggggggggggggggggggfffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+ffffffffffffffffffffffffffffffffffffffffffffffff
+--- legend
+a text
+b accent
+c border
+d textDim
+e success
+f bg
+g winBg

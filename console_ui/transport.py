@@ -184,6 +184,10 @@ class Transport:
     #: ``(top, rows)`` while an inline region is set up, else None.
     inline_region = None
 
+    def set_hover(self, on):
+        """Pointer-motion reports on or off after ``enter`` (``App.set_hover``).
+        No-op by default: a transport without a terminal has nothing to tell."""
+
     def inline_resize(self, cols, rows):
         """The terminal is now ``cols`` x ``rows``: lay the inline region
         out again. True when that wrote anything (the App repaints every
@@ -293,6 +297,13 @@ class TtyTransport(Transport):
         sys.stdout.flush()
         self.last_write_s += time.perf_counter() - t0
 
+    def paint_edges(self, screen):
+        """Only address the local console while we own its alternate screen."""
+        if (sys.platform == "win32" and self._raw is not None and not self.inline_region
+                and sys.stdout is sys.__stdout__ and sys.stdout.isatty()):
+            from .keyboard_win import paint_edges
+            paint_edges(screen)
+
     # -- input
     def read_events(self, first_timeout):
         events = _kb().pump_input(first_timeout=first_timeout)
@@ -329,6 +340,25 @@ class TtyTransport(Transport):
         self._open_wake()
         _entered.append(self)
         self._push_readers()
+
+    #: What switches any-event tracking on and back to button-event tracking.
+    HOVER_ON = "\x1b[?1003h"
+    HOVER_OFF = "\x1b[?1003l\x1b[?1002h"
+
+    def set_hover(self, on):
+        """Switch pointer-motion reports while the terminal is entered. On
+        POSIX this writes the tracking mode; on Windows the console reader
+        has its own switch, which ``App.set_hover`` sets."""
+        raw = self._raw
+        if raw is None:
+            return
+        try:
+            raw.hover = bool(on)
+        except Exception:  # noqa: BLE001  a stand-in without the attribute
+            pass
+        if os.name != "nt":
+            self.write(self.HOVER_ON if on else self.HOVER_OFF)
+            self.flush()
 
     def _sync_inline(self):
         raw = self._raw
@@ -705,6 +735,9 @@ class RecordingTransport(Transport):
     def ready_readers(self):
         fn = getattr(self.inner, "ready_readers", None)
         return fn() if fn is not None else ()
+
+    def set_hover(self, on):
+        self.inner.set_hover(on)
 
     def set_title(self, s):
         self.inner.set_title(s)

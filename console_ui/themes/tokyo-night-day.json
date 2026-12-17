@@ -34,5 +34,32 @@
   "troughBg": "#e9ebf4",
   "thumb": "#6172b0",
   "thumbFocus": "#1d4fa8",
-  "hotkey": "#8a3d00"
+  "hotkey": "#8a3d00",
+  "parts": {
+    "menubar": {
+      "bg": "borderStrong",
+      "fg": "accentFg",
+      "muted": "disabled",
+      "hint": "disabled",
+      "selBg": "winBg",
+      "selFg": "text"
+    },
+    "statusbar": {
+      "bg": "borderStrong",
+      "fg": "accentFg",
+      "accent": "accentFg",
+      "hint": "disabled",
+      "muted": "disabled"
+    },
+    "hotkeybar": {
+      "bg": "borderStrong",
+      "fg": "accentFg",
+      "key": "accentFg"
+    },
+    "tableHead": {
+      "bg": "#a5aabf",
+      "fg": "text",
+      "sort": "text"
+    }
+  }
 }

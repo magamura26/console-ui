@@ -44,6 +44,7 @@ decorate.
 """
 from .actions import widget_action
 from .screen import BOLD
+from .themes import part as _tpart
 from .widgets import Widget, paint, place, register
 
 __all__ = ["Window", "Desk"]
@@ -64,21 +65,47 @@ class Window:
     takes the close glyph and ``F8`` away; ``resizable`` False takes the
     corner, the maximise glyph and the resize keys away.
 
+    ``frame`` selects a solid title bar ("classic"), a title in the border
+    ("box"), just the titled top row ("rule"), or a full size child with
+    cell edges ("edge") or no decoration ("none"). The latter two pass
+    every mouse position through to the child. Use the desk keys or taskbar.
+
     ``raw`` True is for a child that wants the keyboard to itself, such as
     a ``TerminalView``: while the window is the active one every key goes
     to the child (no taskbar digits, no ``window.*`` keys, no arrow moves),
     and the wheel over it goes to the child's ``sink`` (see ``Desk``)."""
 
+    FRAMES = ("classic", "box", "rule", "edge", "none")
+
     def __init__(self, key, title, child, spot=(0.5, 0.5, 0.4, 0.5), min_size=(14, 5),
-                 closable=True, resizable=True, raw=False):
+                 closable=True, resizable=True, raw=False, frame="classic"):
         self.key, self.title, self.child = key, title, child
         self.spot = tuple(spot)
         self.min_w, self.min_h = min_size
         self.closable, self.resizable = bool(closable), bool(resizable)
         self.raw = bool(raw)
+        self.frame = frame
         self.x = self.y = self.w = self.h = None
         self.open = True
         self.maxed = False
+
+    @property
+    def frame(self):
+        return self._frame
+
+    @frame.setter
+    def frame(self, value):
+        if value not in self.FRAMES:
+            raise ValueError("unknown window frame %r" % (value,))
+        self._frame = value
+
+    def content_rect(self, x, y, w, h):
+        """Child geometry for an already clamped outer rectangle."""
+        if self.frame in ("edge", "none"):
+            return x, y, w, h
+        if self.frame == "rule":
+            return x, y + 1, w, max(0, h - 1)
+        return x + 1, y + 1, max(0, w - 2), max(0, h - 2)
 
     def __repr__(self):
         return "<Window %s>" % self.key
@@ -127,7 +154,7 @@ class Desk(Widget):
 
     PROPS = Widget.PROPS + (
         ("wins", "widgets", (), "The windows, bottom first: key, title, child widget, spot, "
-                                "min_size, closable, resizable, raw."),
+                                "min_size, closable, resizable, raw, frame."),
         ("memory", "dict", None, "Where the window geometry is kept (a page's state)."),
         ("taskbar", "bool", True, "Show the taskbar row."),
         ("on_close", "callable", None, "on_close(window, app) when the person closes a "
@@ -159,7 +186,8 @@ class Desk(Widget):
         if pname == "wins":
             return True, [{"key": w.key, "title": w.title, "child": w.child.to_spec(),
                            "spot": list(w.spot), "min_size": [w.min_w, w.min_h],
-                           "closable": w.closable, "resizable": w.resizable, "raw": w.raw}
+                           "closable": w.closable, "resizable": w.resizable, "raw": w.raw,
+                           "frame": w.frame}
                           for w in value]
         if pname == "memory":
             return False, None
@@ -171,7 +199,8 @@ class Desk(Widget):
             return [Window(d["key"], d.get("title", ""), Widget.from_spec(d["child"], actions),
                            tuple(d.get("spot", (0.5, 0.5, 0.4, 0.5))),
                            tuple(d.get("min_size", (14, 5))), d.get("closable", True),
-                           d.get("resizable", True), d.get("raw", False))
+                           d.get("resizable", True), d.get("raw", False),
+                           d.get("frame", "classic"))
                     for d in (value or ()) if d.get("child")]
         return super()._from_spec_value(pname, ptype, value, actions)
 
@@ -234,8 +263,7 @@ class Desk(Widget):
                 h = min(wh, max(win.min_h, _share(fh, wh)))
                 win.x, win.y = int(round((ww - w) * ax)), int(round((wh - h) * ay))
                 win.w, win.h = w, h
-            x, y, w, h = self.rect(win)
-            place(win.child, x + 1, y + 1, max(0, w - 2), max(0, h - 2))
+            place(win.child, *win.content_rect(*self.rect(win)))
 
     def placed(self, dx, dy):
         self.layout()
@@ -509,7 +537,7 @@ class Desk(Widget):
             return "desk", None
         self.lift(win)
         x, y, w, h = self.rect(win)
-        if ay == y:                                     # the title bar
+        if ay == y and win.frame not in ("edge", "none"):
             shut, grow = self._buttons(x, w, win)
             if shut is not None and abs(ax - shut) <= 1:
                 self.request_close(win, app)
@@ -521,7 +549,8 @@ class Desk(Widget):
                 self._settle(win)
                 self._grab = ("move", win, ax - x, ay - y)
             return "title", win
-        if ay == y + h - 1 and ax >= x + w - 2 and not win.maxed and win.resizable:
+        if (win.frame in ("classic", "box") and ay == y + h - 1
+                and ax >= x + w - 2 and not win.maxed and win.resizable):
             self._settle(win)
             self._grab = ("size", win, x, y)            # the corner
             return "corner", win
@@ -759,15 +788,42 @@ class Desk(Widget):
             return
         if not win.maxed:
             scr.shadow(x, y, w, h)
-        if w < 2 or h < 2:
-            scr.fill(x, y, w, h, " ", "text", "winBg", 0)
-            return
-        scr.box(x, y, w, h, "borderFocus" if on else "border", "winBg")
-        fg, bg = ("accentFg", "accent") if on else ("textDim", "winBg2")
-        scr.fill(x, y, w, 1, " ", fg, bg, 0)
+        border = _tpart(t, "window", "borderFocus" if on else "border")
+        bg = _tpart(t, "window", "bg")
+        boxed = win.frame in ("classic", "box")
+        if boxed and w >= 2 and h >= 2:
+            scr.box(x, y, w, h, border, bg)
+            if not win.maxed and win.resizable:
+                scr.put(x + w - 1, y + h - 1, "◢", border, bg)
+        else:
+            scr.fill(x, y, w, h, " ", _tpart(t, "window", "fg"), bg, 0)
+        if win.frame == "rule" or (boxed and w >= 2 and h >= 2):
+            self._draw_title(scr, win, x, y, w, on, border, t)
+        child = win.child
+        if child.w > 0 and child.h > 0:
+            with scr.clip(*win.content_rect(x, y, w, h)):
+                paint(child, scr, t, app, on and focused)
+        if win.frame == "edge":
+            scr.edges(x, y, w, h)
+
+    def _draw_title(self, scr, win, x, y, w, on, border, t=None):
+        if win.frame == "classic":
+            if on:
+                fg, bg = _tpart(t, "window", "barFg"), _tpart(t, "window", "barBg")
+            else:
+                fg, bg = _tpart(t, "window", "titleDim"), _tpart(t, "window", "barDimBg")
+            scr.fill(x, y, w, 1, " ", fg, bg, 0)
+        else:
+            fg = _tpart(t, "window", "title" if on else "titleDim")
+            bg = _tpart(t, "window", "bg")
+            if win.frame == "rule":
+                scr.rule(x, y, w, fg=border, bg=bg)
         shut, grow = self._buttons(x, w, win)
         room = w - 4 - (3 if shut is not None else 0) - (3 if grow is not None else 0)
-        if room > 2:
+        if room > 2 and win.frame != "classic":
+            title = scr.fit(win.title, room - 2)
+            scr.text(x + 2, y, " " + title + " ", fg, bg, BOLD if on else 0)
+        elif room > 2:
             scr.put(x + 1, y, "■" if on else "□", fg, bg)
             scr.text(x + 3, y, win.title, fg, bg, BOLD if on else 0, clip=room - 1,
                      ellipsis=True)
@@ -775,19 +831,19 @@ class Desk(Widget):
             scr.put(grow, y, "▣" if win.maxed else "□", fg, bg)
         if shut is not None:
             scr.put(shut, y, "×", fg, bg, BOLD)
-        if not win.maxed and win.resizable:
-            scr.put(x + w - 1, y + h - 1, "◢", "borderFocus" if on else "border", "winBg")
-        child = win.child
-        if child.w > 0 and child.h > 0:
-            with scr.clip(x + 1, y + 1, w - 2, h - 2):
-                paint(child, scr, t, app, on and focused)
 
     def _taskbar(self, scr, t, active, focused):
         if not self.bar_rows():
             return
         x, y, w = self.x, self.y + self.h - 1, self.w
-        scr.fill(x, y, w, 1, " ", "textDim", "winBg2", 0)
-        scr.text(x + 1, y, "≡", "accent", "winBg2", BOLD)
+        bar_bg = _tpart(t, "taskbar", "bg")
+        item, muted = _tpart(t, "taskbar", "item"), _tpart(t, "taskbar", "muted")
+        if focused:
+            act = (_tpart(t, "taskbar", "selFg"), _tpart(t, "taskbar", "selBg"), BOLD)
+        else:
+            act = (_tpart(t, "taskbar", "active"), _tpart(t, "taskbar", "activeBg"), BOLD)
+        scr.fill(x, y, w, 1, " ", _tpart(t, "taskbar", "fg"), bar_bg, 0)
+        scr.text(x + 1, y, "≡", _tpart(t, "taskbar", "accent"), bar_bg, BOLD)
         tasks = []
         cx = x + 3
         for n, win in enumerate(self.order):
@@ -797,18 +853,18 @@ class Desk(Widget):
             if cx + len(label) > x + w:
                 break
             if win is active:
-                fg, bg, at = ("selFg", "selBg", BOLD) if focused else ("accent", "winBg", BOLD)
+                fg, bg, at = act
             elif win.open:
-                fg, bg, at = "text", "winBg2", 0
+                fg, bg, at = item, bar_bg, 0
             else:
-                fg, bg, at = "textMuted", "winBg2", 0
+                fg, bg, at = muted, bar_bg, 0
             scr.text(cx, y, label, fg, bg, at)
             tasks.append((cx, cx + len(label), win))
             cx += len(label) + 1
         object.__setattr__(self, "_tasks", tasks)
         hint = self.hint_text
         if hint and x + w - len(hint) - 1 > cx + 1:
-            scr.text(x + w - len(hint) - 1, y, hint, "textMuted", "winBg2", 0)
+            scr.text(x + w - len(hint) - 1, y, hint, muted, bar_bg, 0)
 
     def draw(self, scr, t, app, focused):
         x, y, w, h = self.x, self.y, self.w, self.h

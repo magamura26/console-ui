@@ -1,0 +1,55 @@
+                                                
+ ┌──────────────────────────────────▲           
+ │name            web01             █           
+ │enabled         [✗]               █           
+ │port            8089              ░           
+ │mode            a                 ░           
+ └──────────────────────────────────▼           
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcaaaaaaaaaaa
+abdddddddddddddddddddddddddddddddddbeaaaaaaaaaaa
+abffffffffffffffffaaaffffffffffffffbeaaaaaaaaaaa
+abffffffffffffffffaaaafffffffffffffbeaaaaaaaaaaa
+abffffffffffffffffaffffffffffffffffbeaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+ghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiggggggggggg
+ghjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjhiggggggggggg
+ghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiggggggggggg
+ghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiggggggggggg
+ghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiggggggggggg
+ghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+gggggggggggggggggggggggggggggggggggggggggggggggg
+--- legend
+a text
+b border
+c textDim
+d selFg
+e thumb
+f label
+g bg
+h winBg2
+i troughBg
+j selBg

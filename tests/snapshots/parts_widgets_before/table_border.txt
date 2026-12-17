@@ -1,0 +1,57 @@
+                                                
+ ┌ Name ────┬ Size ┬ Kind ────────▲             
+ │alpha     │    12│file          ▓             
+ │beta      │     3│dir           ▓             
+ │gamma          40 file          ▓             
+ │delta     │     7│link          ▓             
+ │epsilon   │     1│file          ▓             
+ │                                ▓             
+ │                                ▓             
+ │                                ▓             
+ │                                ▓             
+ └─ 5 rows ───────────────────────▼             
+                                                
+                                                
+--- fg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abccccccbbbbbddddddbccccccbbbbbbbbeaaaaaaaaaaaaa
+abaaaaaaaaaabaaaaaabaaaaaaaaaaaaaafaaaaaaaaaaaaa
+abaaaaaaaaaabaaaaaabaaaaaaaaaaaaaafaaaaaaaaaaaaa
+abggggggggggggggggggggggggggggggggfaaaaaaaaaaaaa
+abaaaaaaaaaabaaaaaabaaaaaaaaaaaaaafaaaaaaaaaaaaa
+abaaaaaaaaaabaaaaaabaaaaaaaaaaaaaafaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbfaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbfaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbfaaaaaaaaaaaaa
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbfaaaaaaaaaaaaa
+abbeeeeeeeebbbbbbbbbbbbbbbbbbbbbbbeaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+--- bg
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhh
+hikkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkjhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhh
+hilllllllllllllllllllllllllllllllljhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhh
+hikkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkjhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhh
+hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+--- legend
+a text
+b border
+c title
+d accent
+e textDim
+f thumb
+g selFg
+h bg
+i winBg2
+j troughBg
+k winBg
+l selBg

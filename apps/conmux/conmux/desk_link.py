@@ -36,7 +36,7 @@ MAX_LINE = 200
 COMMANDS = frozenset((
     "theme", "command-palette",
     "copy-mode", "copy-selection", "search-all",
-    "split-horizontal", "split-vertical", "next-pane", "zoom-pane", "kill-pane",
+    "split-horizontal", "split-vertical", "float-new", "next-pane", "zoom-pane", "kill-pane",
     "new-window", "rename-window", "next-window", "previous-window", "choose-window",
     "overview", "kill-window",
 ))

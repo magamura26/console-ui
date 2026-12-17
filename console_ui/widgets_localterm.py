@@ -236,6 +236,28 @@ class _FitView(TerminalView):
         TerminalView.draw(self, scr, t, app, focused)
 
 
+def _send_event(ev, modes, write):
+    """Translate a terminal-view event for either a PTY or a pseudoconsole."""
+    if isinstance(ev, str):
+        write(encode_key(ev, modes))
+        return True
+    if isinstance(ev, tuple) and ev:
+        kind = ev[0]
+        if kind == "PASTE":
+            write(encode_paste(ev[1], modes))
+            return True
+        data = encode_mouse(ev, modes)
+        if data:
+            write(data)
+            return True
+        if (kind in ("MOUSE_WHEEL_UP", "MOUSE_WHEEL_DOWN") and modes.alt_screen
+                and modes.alt_scroll and not modes.mouse_mode):
+            key = "UP" if kind == "MOUSE_WHEEL_UP" else "DOWN"
+            write(encode_key(key, modes) * 3)
+            return True
+    return False
+
+
 class LocalTerminal(object):
     """One child process on a PTY, drawn by ``view`` (see the module text).
 
@@ -414,26 +436,7 @@ class LocalTerminal(object):
             # exited: keys and pastes are spent, the mouse still selects and
             # scrolls
             return not (isinstance(ev, tuple) and ev[0] != "PASTE")
-        vt = self.vt
-        modes = vt.modes
-        if isinstance(ev, str):
-            self.write(encode_key(ev, modes))
-            return True
-        if isinstance(ev, tuple) and ev:
-            kind = ev[0]
-            if kind == "PASTE":
-                self.write(encode_paste(ev[1], modes))
-                return True
-            data = encode_mouse(ev, modes)
-            if data:
-                self.write(data)
-                return True
-            if (kind in ("MOUSE_WHEEL_UP", "MOUSE_WHEEL_DOWN") and modes.alt_screen
-                    and modes.alt_scroll and not modes.mouse_mode):
-                key = "UP" if kind == "MOUSE_WHEEL_UP" else "DOWN"
-                self.write(encode_key(key, modes) * 3)
-                return True
-        return False
+        return _send_event(ev, self.vt.modes, self.write)
 
     def _enqueue(self, data):
         room = MAX_QUEUE - len(self._wq)

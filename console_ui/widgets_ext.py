@@ -718,7 +718,7 @@ class TextView(Widget):
             self._reveal_check_size()
             self._reveal_draw(scr, cx, cy, rows, vis, iw)
         sx, sy, sh = self.scrollbar_span()
-        draw_scrollbar(scr, sx, sy, sh, len(rows), vis, self.top, focused)
+        draw_scrollbar(scr, sx, sy, sh, len(rows), vis, self.top, focused, t=t)
         if self._links is not None:
             self._draw_links(scr, cx, cy, rows, vis, iw)
 
@@ -1054,18 +1054,22 @@ class HighlightListBox(ListBox):
         self.render = render
 
     def draw(self, scr, t, app, focused):
-        br = "accent" if focused else "border"
+        p = self._part
+        br = p(t, "borderFocus" if focused else "border")
+        lbg, lfg = p(t, "bg"), p(t, "fg")
+        sbg, sfg = p(t, "selBg"), p(t, "selFg")
+        match = p(t, "match")
         self._ensure()
         cx, cy, iw = self._content()
         v = self._vis()
         n = min(v, len(self.items) - self.top)
-        self.draw_frame_around(scr, cx, cy, iw, n, None, br, "winBg2", "single")
+        self.draw_frame_around(scr, cx, cy, iw, n, None, br, lbg, "single")
         for r in range(max(0, n)):
             idx = self.top + r
             if idx >= len(self.items):
                 break
             on = idx == self.sel
-            bg, fg = ("selBg", "selFg") if on else ("winBg2", "text")
+            bg, fg = (sbg, sfg) if on else (lbg, lfg)
             yy = cy + r
             scr.fill(cx, yy, iw, 1, " ", fg, bg)
             item = self.items[idx]
@@ -1079,13 +1083,13 @@ class HighlightListBox(ListBox):
                 shown = Screen.fit(text, remaining, ellipsis=False)
                 scr.text(col, yy, shown, role, bg, BOLD if on else 0)
                 if self.highlight:
-                    self._draw_highlight(scr, col, yy, shown, bg)
+                    self._draw_highlight(scr, col, yy, shown, bg, fg=match)
                 col += display_width(shown)
                 remaining -= display_width(shown)
         sx, sy, sh = self.scrollbar_span()
-        draw_scrollbar(scr, sx, sy, sh, len(self.items), v, self.top, focused)
+        draw_scrollbar(scr, sx, sy, sh, len(self.items), v, self.top, focused, t=t)
 
-    def _draw_highlight(self, scr, x0, yy, shown, bg):
+    def _draw_highlight(self, scr, x0, yy, shown, bg, *, fg="hotkey"):
         low = shown.lower()
         for term in self.highlight:
             if not term:
@@ -1098,7 +1102,7 @@ class HighlightListBox(ListBox):
                     break
                 for k in range(i, i + len(term)):
                     if 0 <= k < len(shown):
-                        scr.put(x0 + k, yy, shown[k], "hotkey", bg, BOLD)
+                        scr.put(x0 + k, yy, shown[k], fg, bg, BOLD)
                 start = i + len(term)
 
     @widget_action("list.activate", keys=("ENTER",), label="@act.list.activate")

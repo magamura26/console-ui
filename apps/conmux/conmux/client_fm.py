@@ -2031,6 +2031,8 @@ def fm_commands():
         c("fm-swap", "S&wap panels", "Commands", "CTRL_U", pan("swap_panels")),
         c("fm-toggle-panels", "Panels on/off (s&hell)", "Commands", "CTRL_O",
           pan("toggle_panels")),
+        c("fm-shell-window", "&Shell in a window", "Commands", None,
+          act("shell_window"), _fm_writable),
         c("fm-mounts-left", "Mounts, left panel...", "Commands", "ALT_F1", act("mounts", 0)),
         c("fm-mounts-right", "Mounts, right panel...", "Commands", "ALT_F2", act("mounts", 1)),
         c("fm-cmdline-clear", "Clear the command line", "Commands", "ESCAPE",
@@ -2110,6 +2112,7 @@ _EXTRAS = {
 
 #: commands a panel that shows another host (F7.8) refuses, with the reason
 REMOTE_REFUSED = {
+    "shell_window": "a shell window runs on this machine",
     "find": "find runs on this machine's job host (use it in a local panel)",
     "du": "folder sizes run on this machine's job host",
     "du_all": "folder sizes run on this machine's job host",
@@ -2293,6 +2296,13 @@ class FmClient(object):
         if name in REMOTE_REFUSED and ctl.state(ctl.target()).host is not None:
             self.app.toast("not on a panel that shows another host: %s" % REMOTE_REFUSED[name],
                            "warning", 4)
+            return
+        if name == "shell_window":
+            st = ctl.state(ctl.target())
+            if st.path is None or st.arc is not None:
+                self.app.toast("Open a local folder to start a shell here", "warning", 3)
+                return
+            self.app.cmd_float_new(cwd=M.b2s(st.path))
             return
         if name in ("remote", "remote_connect", "remote_leave", "xfer_resume"):
             lst = ctl.target()

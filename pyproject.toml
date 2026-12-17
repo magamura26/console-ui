@@ -46,5 +46,5 @@ packages = ["console_ui", "console_ui.syntax"]
 version = { attr = "console_ui.__version__" }
 
 [tool.setuptools.package-data]
-console_ui = ["themes/*.json", "i18n/*.json", "i18n/README.md"]
+console_ui = ["themes/*.json", "i18n/*.json", "i18n/README.md", "logos.json"]
 "console_ui.syntax" = ["*.json", "langs/*.json"]
