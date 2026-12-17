@@ -237,6 +237,30 @@ app.run_worker(work)
 
 Input: the overlay is the topmost widget, so clicks and the wheel over it stop there; keys stop when it covers the page or the focused widget is inside the covered one. `quit_key`, EOF and focus reports pass. `Esc` runs `on_cancel(app)` (action `overlay.cancel`, rebindable). Every handle call from another thread goes through `App.post`. A widget added after `loading()` is drawn above the overlay.
 
+## FileViewer
+
+`FileViewer` (`console_ui.widgets_view`) shows a file, or a `ByteSource`, read-only. It takes focus. Its constructor takes `source` or `path` and the options below. `line_numbers`, `show_whitespace` and `selection` are plain attributes: set them on the instance.
+
+| Option | Default | Effect |
+|---|---|---|
+| `wrap` | `True` | Wrap lines at the width, else scroll sideways |
+| `tab_size` | `8` | Columns between tab stops |
+| `hex` | `False` | Hex dump instead of text |
+| `follow` | `False` | Stay on the end of a growing file |
+| `syntax` | `None` | Colour as `"auto"`, a syntax name, or `None`; see [Syntax highlighting](syntax.md) |
+| `line_numbers` | `False` | A 7-column gutter with the line number. Text only: a hex dump or a width under 20 columns shows none. A wrapped row has no number |
+| `show_whitespace` | `False` | Draws each space as `·` |
+| `selection` | `None` | A half-open byte range `(start, end)` painted as a highlight. While it is set it replaces the search match highlight |
+
+```python
+from console_ui.widgets_view import FileViewer
+
+v = FileViewer(0, 1, 80, 22, path="app.py", syntax="auto")
+v.line_numbers = True
+v.show_whitespace = True
+v.selection = (120, 148)     # bytes 120 to 147 are highlighted
+```
+
 ## Inspector
 
 `console_ui.devtools`, global action `devtools.inspector` on `Ctrl+F12` (`F12` and `Shift+F12` stay the FPS indicator and the uncapped toggle). The panel is drawn last, docked right (44 columns; the whole screen under 100 columns) and is never in `app.widgets`. While it is open it takes keys and mouse first; the quit keys, `F12` / `Shift+F12`, focus reports and resizes still reach the app. `Esc` or `Ctrl+F12` closes it.

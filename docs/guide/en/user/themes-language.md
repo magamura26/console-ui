@@ -22,6 +22,10 @@ console_ui ships 21 themes. The key is the name used in the configuration file.
 
 The theme list puts the dark themes first and the light themes after them. Within each group, the themes follow the colour wheel by accent colour.
 
+Your own themes are JSON files in the folder `themes` beside the configuration file, or in the folder named by `CONUI_THEMES_DIR` (see [Configuration and environment](config.md)). A file with the same name as a bundled theme replaces it. A theme file may also carry `"parts"`, which colours one piece of the screen apart from the rest, such as the menu bar. A theme without `"parts"` paints as before.
+
+ConTheme builds and checks a theme. Run `python -m apps.contheme` from the repository root. It paints real widgets with the draft, reports the contrast of each role, and saves to the bundled folder, your folder or a folder you name. Use as default writes the key `theme` of the configuration file.
+
 ## Language
 
 console_ui ships three languages: English, German and Hungarian. The language list in the system menu shows each one in its own name.

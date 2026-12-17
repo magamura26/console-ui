@@ -137,6 +137,8 @@ app.run()
 
 `run()` passes it to `keyboard.RawMode(hover=True)`. On POSIX that requests any-event tracking (`?1003h`) in place of button-event tracking (`?1002h`). On Windows it sets `keyboard_win.set_hover`. It is off by default because `?1003h` sends a report for every cell the pointer crosses, which can flood a slow SSH link. `App.hover = "auto"` turns it on locally and off when `SSH_CONNECTION` or `SSH_CLIENT` is set.
 
+`App.set_hover(on)` changes hover while the program runs. `on` is `True`, `False` or `"auto"`. Assigning `hover` alone takes effect only at the next `run()`, because the terminal is told which reports to send when it is entered. `set_hover` tells the terminal at once, and turning hover off also hides a tooltip that is showing. Before `run()` it only stores the value.
+
 With hover on, a pointer that rests `App.tooltip_delay` seconds (default 0.5) over a widget with a `tooltip` shows that tooltip. A widget can also read `app._mouse` in `draw()`: it is `(x, y, time.monotonic())` from the most recent `MOUSE_MOVE`, or `None`.
 
 ## Paste
