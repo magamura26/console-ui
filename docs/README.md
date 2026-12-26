@@ -11,7 +11,7 @@
 | [`../apps/conmux/README.md`](../apps/conmux/README.md) | conmux, the terminal multiplexer, with its reference pages in `apps/conmux/docs/`. |
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | How to contribute: dependencies, tests, commits. |
 | [`../CHANGELOG.md`](../CHANGELOG.md) | Release history. |
-| [`roadmap.md`](roadmap.md) | Planned and considered work: what to port to the Rust core next, open security work. |
+| [`roadmap.md`](roadmap.md) | Planned and considered work: what to port to the Rust core next, features under consideration, open security work. |
 
 Tooling:
 
