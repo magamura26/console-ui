@@ -337,6 +337,9 @@ def decode_png(data):
         if head is None and kind != b"IHDR":
             raise ImageError("PNG file does not start with a header")
         if kind == b"IHDR":
+            # Whoever looks at a file before decoding it reads the first one.
+            if head is not None:
+                raise ImageError("PNG file has two headers")
             head = struct.unpack(">IIBBBBB", body)
         elif kind == b"PLTE":
             palette = body

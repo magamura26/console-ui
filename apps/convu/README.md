@@ -80,7 +80,7 @@ PNG, GIF, BMP, PGM, PPM and JPEG files open as pictures drawn with cells, animat
 
 A picture may have up to 16 million pixels, a file up to 61 MiB. Progressive and CMYK JPEG, compressed BMP and BMP with less than 24 bits per pixel are not supported. A picture that cannot be shown opens in hex, with the reason on its last row. Larger pictures decode in the background, one at a time.
 
-A decode cannot be interrupted, so ConVU estimates its time from the headers and opens a picture in hex when it would take more than about two seconds. With `console-ui-core` that is rare: a photograph of 16 million pixels passes. Mostly large 16-bit pictures and large GIF animations reach the limit. In pure Python the limit is near one million pixels for a photograph, 0.7 million for a PNG with transparency and 3.9 million for an 8-bit PPM.
+A decode cannot be interrupted, so ConVU estimates its time from the headers and opens a picture in hex when it would take more than about two seconds. The estimate also counts work that the stated size does not show, such as a second PNG header, idle GIF codes or oversized JPEG tables. With `console-ui-core` that is rare: a photograph of 16 million pixels passes. Mostly large 16-bit pictures and large GIF animations reach the limit. In pure Python the limit is near one million pixels for a photograph, 0.7 million for a PNG with transparency and 3.9 million for an 8-bit PPM.
 
 ## Compare
 

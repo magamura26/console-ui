@@ -106,6 +106,8 @@ def _check(data, size):
     """Refuse a picture that would keep the decoder busy for too long."""
     compiled = core_backend() == "rust"
     seconds = decode_seconds(data, size, compiled)
+    if seconds == float("inf"):
+        raise ImageError("it is damaged or built to keep the decoder busy")
     if seconds > MAX_SECONDS:
         hint = "" if compiled else ". console-ui-core decodes faster"
         raise ImageError("it takes too long to decode" + hint)

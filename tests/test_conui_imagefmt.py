@@ -293,6 +293,23 @@ class TestPngHostileInput(unittest.TestCase):
     def test_no_header(self):
         self._bad(SIG + _chunk(b"IDAT", zlib.compress(b"\x00" * 26)) + _chunk(b"IEND", b""))
 
+    def test_a_second_header_is_refused(self):
+        # A caller that checks the size first reads the first header. The
+        # decoder must not go on with another one, larger or the same.
+        good = _png(2, 2, 6, 8, [bytes(8)] * 2)
+        first = _chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0))
+        end = good.index(b"IDAT") - 4
+        again = good[8:end]
+        for data in (good[:8] + first + good[8:], good[:end] + again + good[end:],
+                     good[:-12] + first + good[-12:]):
+            with self.assertRaisesRegex(imagefmt.ImageError, "^PNG file has two headers$"):
+                imagefmt.decode_png(data)
+
+    def test_the_header_comes_first(self):
+        good = _png(2, 2, 6, 8, [bytes(8)] * 2)
+        with self.assertRaisesRegex(imagefmt.ImageError, "does not start with a header"):
+            imagefmt.decode_png(good[:8] + _chunk(b"tEXt", b"a") + good[8:])
+
     def test_bad_depth_for_the_colour_type(self):
         self._bad(_png(4, 2, 2, 4, self.rows))          # RGB is 8 or 16 bit
         self._bad(_png(4, 2, 5, 8, self.rows))          # no colour type 5

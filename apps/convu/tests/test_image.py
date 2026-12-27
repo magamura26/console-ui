@@ -1,6 +1,7 @@
 import struct
 import threading
 import time
+import zlib
 
 import pytest
 from console_ui.app import App
@@ -423,3 +424,125 @@ def test_a_source_that_raises_shows_the_reason(data):
     harness.key()
     assert not new.view.busy
     pane.dispose()
+
+
+def _chunk(kind, body):
+    return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+
+def _png_file(*chunks):
+    return b"\x89PNG\r\n\x1a\n" + b"".join(chunks) + _chunk(b"IEND", b"")
+
+
+def _header(w, h, depth=8, color=6):
+    return _chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, depth, color, 0, 0, 0))
+
+
+def _two_headers():
+    pixels = _chunk(b"IDAT", zlib.compress(b"\0" * (3000 * (3000 * 4 + 1))))
+    return _png_file(_header(1, 1), _header(3000, 3000), pixels)
+
+
+def _color_key():
+    """All pixels match the transparent color, which costs a step each."""
+    pixels = _chunk(b"IDAT", zlib.compress(b"\0" * (4000 * (4000 * 3 + 1))))
+    return _png_file(_header(4000, 4000, 8, 2), _chunk(b"tRNS", b"\0" * 6), pixels)
+
+
+def _idle_codes(size):
+    """One pixel, then nothing but codes that clear the table."""
+    clear = sum(4 << 3 * i for i in range(8)).to_bytes(3, "little")
+    codes = b"".join(b"\xff" + clear * 85 for _ in range(size // 256)) + b"\0"
+    screen = b"GIF89a" + struct.pack("<HHBBB", 1, 1, 0x80, 0, 0) + b"\0" * 6
+    return screen + b"\x2c" + struct.pack("<HHHHB", 0, 0, 1, 1, 0) + b"\2" + codes + b"\x3b"
+
+
+def _empty_extensions():
+    return pictures.gif()[:-1] + b"\x21\xfe\0" * (MAX_BLOCKS + 1) + b"\x3b"
+
+
+def _jpeg_tables():
+    photo = pictures.jpeg()
+    tables = (b"\3" + b"\0" * 16) * 3854
+    segment = b"\xff\xc4" + struct.pack(">H", 2 + len(tables)) + tables
+    return photo[:2] + segment * 400 + photo[2:]
+
+
+def _jpeg_stuffing():
+    photo = pictures.jpeg()
+    return photo[:-2] + b"\xff\0" * (12 << 20) + photo[-2:]
+
+
+@pytest.mark.parametrize(
+    "make", [_two_headers, _color_key, _empty_extensions, _jpeg_tables, _jpeg_stuffing]
+)
+def test_work_that_the_first_header_hides_is_refused(make, monkeypatch):
+    data = make()
+    started = time.monotonic()
+    assert probe(data, len(data))
+    for compiled in (False, True):
+        assert decode_seconds(data, len(data), compiled) > image_view.MAX_SECONDS
+    # The decoder never sees it.
+    monkeypatch.setattr(image_view, "load_frames", lambda data: pytest.fail("decoded"))
+    app, pane, doc = mounted(data)
+    wait(Harness(app), pane)
+    assert doc.state.mode == "hex" and "Picture not shown." in doc.view.message
+    pane.dispose()
+    assert time.monotonic() - started < 5
+
+
+def test_idle_gif_codes_count():
+    data = _idle_codes(4 << 20)
+    assert decode_seconds(data, len(data), False) > image_view.MAX_SECONDS
+    # Compiled code passes over them, so that is not worth a refusal.
+    assert decode_seconds(data, len(data), True) < 0.2
+    # The codes of an ordinary picture are the price of its pixels.
+    ordinary = pictures.gif(3)
+    assert decode_seconds(ordinary, len(ordinary), False) < 0.001
+
+
+def test_headers_of_a_png():
+    pixels = _chunk(b"IDAT", zlib.compress(b"\0" * 5))
+    text = _chunk(b"tEXt", b"a")
+    for chunks in (
+        (_header(1, 1), _header(1, 1), pixels),
+        (_header(1, 1), pixels, _header(9, 9)),
+        (text, _header(1, 1), pixels),
+        (pixels,),
+    ):
+        data = _png_file(*chunks)
+        # A PNG that begins with another chunk is still a PNG, with no size.
+        assert decode_seconds(data, len(data), True) == float("inf")
+        _, pane, doc = mounted(data)
+        assert doc.state.mode == "hex" and "damaged" in doc.view.message
+        pane.dispose()
+    # Bytes after the end are not read, and one header is as good as ever.
+    data = _png_file(_header(1, 1), text, pixels) + _header(9, 9)
+    assert decode_seconds(data, len(data), False) < 0.001
+    _, pane, doc = mounted(data)
+    assert doc.state.mode == "image" and doc.picture.bitmap.w == 1
+    pane.dispose()
+
+
+def test_only_the_first_jpeg_of_a_file_counts():
+    """A camera appends a second picture or a video. The decoder stops before it."""
+    photo = pictures.jpeg()
+    second = bytearray(photo)
+    at = second.index(b"\xff\xc0") + 5
+    second[at : at + 4] = struct.pack(">HH", 4000, 4000)
+    data = photo + bytes(second)
+    assert probe(data, len(data)) == probe(photo, len(photo))
+    assert decode_seconds(data, len(data), False) < 0.01
+    # In front of the end a second frame header is an error of the decoder.
+    segment = bytes(second[at - 5 : at - 1 + 15])
+    end = photo.index(b"\xff\xda")
+    _, pane, doc = mounted(photo[:end] + segment + photo[end:])
+    assert doc.state.mode == "hex" and "Picture not shown." in doc.view.message
+    pane.dispose()
+
+
+def test_a_file_that_is_no_picture_any_more():
+    good = pictures.ppm()
+    assert decode_seconds(good[:-1], len(good) - 1, True) == float("inf")
+    # Its beginning alone decides nothing.
+    assert decode_seconds(b"P", len(good), True) == 0
