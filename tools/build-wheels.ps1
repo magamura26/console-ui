@@ -1,9 +1,20 @@
-# Release wheels of console-ui-core for Windows x64, one per CPython
-# version found by maturin (3.9 to 3.14 here), into dist\core-wheels.
-# Linux x64 wheels: tools/build-wheels-linux.sh (in WSL).
-param([string[]]$Python = @("3.9", "3.10", "3.11", "3.12", "3.13", "3.14"))
+# Release wheels of console-ui-core into dist\core-wheels: Windows x64, one
+# per CPython version found by maturin (3.9 to 3.14 here), then Linux x86_64
+# with tools/build-wheels-linux.sh in WSL (always 3.9 to 3.14). 12 wheels.
+#   tools\build-wheels.ps1                   Windows and Linux
+#   tools\build-wheels.ps1 -WindowsOnly      Windows wheels only, no WSL needed
+#   tools\build-wheels.ps1 -Distro Ubuntu    another WSL distribution than the default
+# The Linux script also installs the wheel for the python3 of WSL there and
+# runs the test suite on it; its head lists the one-time setup in WSL.
+# Windows PowerShell 5.1 compatible.
+param([string[]]$Python = @("3.9", "3.10", "3.11", "3.12", "3.13", "3.14"),
+      [string]$Distro = "",
+      [switch]$WindowsOnly)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
+if (-not $WindowsOnly -and -not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
+    throw "wsl.exe not found: run with -WindowsOnly, and build the Linux wheels with tools/build-wheels-linux.sh on Linux"
+}
 $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 # The binary must not hold this machine's paths: the Cargo home, which is in
 # the file names of every panic message, is written as /cargo. Flags of the
@@ -13,4 +24,11 @@ $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$cargoHome=/cargo"
 python -m maturin build --release -m "$root\rust\conui-py\Cargo.toml" `
     -o "$root\dist\core-wheels" -i @Python
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-Get-ChildItem "$root\dist\core-wheels\*win_amd64.whl" | Select-Object Name, Length
+if (-not $WindowsOnly) {
+    $wsl = @()
+    if ($Distro) { $wsl = @("-d", $Distro) }
+    # --exec: without it wsl.exe hands the line to a shell that expands it first
+    wsl.exe @wsl --cd $root --exec sh tools/build-wheels-linux.sh
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+}
+Get-ChildItem "$root\dist\core-wheels\console_ui_core-*.whl" | Select-Object Name, Length
