@@ -14,18 +14,17 @@
 set -e
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 src=$(cd "$(dirname "$0")/.." && pwd)
-# Build off /mnt: much faster than the Windows drive. Not under $HOME: the
-# SBOM in the wheel records the directory of the build.
-work="${TMPDIR:-/tmp}/conui-build"
+# Build off /mnt: much faster than the Windows drive. Under $HOME and not in
+# /tmp: cargo and rustup read .cargo/config.toml and rust-toolchain.toml from
+# every parent directory, so no parent may be writable by another user.
+# The SBOM in the wheel records this directory.
+work="$HOME/conui-build"
 # The binary must not hold this machine's paths: the Cargo home, which is in
 # the file names of every panic message, is written as /cargo. Flags of the
 # caller (RUSTFLAGS) are not used.
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
-# A fixed name in a shared /tmp: made anew and for this user only. The script
-# stops here when the directory belongs to someone else or is made again
-# between the two commands.
 rm -rf "$work"
-mkdir -m 700 "$work"
+mkdir -p "$work"
 (cd "$src" && tar --exclude=rust/target --exclude=.git --exclude=dist -cf - .) | tar -xf - -C "$work"
 cd "$work"
 maturin build --release --zig --target x86_64-unknown-linux-gnu \
