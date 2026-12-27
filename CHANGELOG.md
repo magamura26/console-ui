@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.1.2
+
+`console-ui` 1.1.2 and `console-ui-core` 1.1.2 (`CORE_ABI` 6, unchanged).
+`convu` 1.1.1, `conmux` 0.2.0 and `contheme` 0.1.0 stay.
 
 - The Rust accelerator gained two kernels for pictures. `image_cells` turns the pixels of a frame into the cells of the `Image` widget (`half`, `quad`, `braille` and the ASCII ramp of `CONUI_PLAIN`), and `sixel` is the encoder of `termgfx.sixel`. Both give the output of the Python code cell for cell and character for character (`tests/test_core_image_cells.py`); the Python code stays and is the reference. Measured on Windows 11 with Python 3.14.11 (`tests/bench/bench_image.py`), a frame of 120 x 40 cells: `half` 5.5 ms -> 0.41 ms, `quad` 62 ms -> 0.56 ms, `braille` 18 ms -> 0.34 ms; a sixel of 640 x 400 pixels with 252 colours 35 ms -> 0.97 ms. `CORE_ABI` stays 6: the two kernels are found by name, so `console-ui-core` 1.1.0 still loads and those two paths run in Python with it.
+- Fixed a test of the terminal size (`tests/test_conui_lazy_imports.py`) that failed on Python 3.9, whose `shutil.get_terminal_size` returns a zero dimension as it is. `console_ui.termsize` is unchanged: it fills a zero from the fallback on every Python.
 
 ## 1.1.1
 
