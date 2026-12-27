@@ -9,6 +9,7 @@ run has a time limit, and a program that is still there after its test is
 killed.
 """
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -595,6 +596,168 @@ class Start(Base):
                     with self.assertRaises(OSError):
                         os.fstat(fd)
                 self.assertFalse([s for s in _conpty._live if s.pid == pid])
+
+
+@unittest.skipUnless(WINDOWS, "CreateProcess")
+class Search(Base):
+    """Which file a program name starts. The programs are copies: of cmd.exe,
+    which exits with the code it is told, and of hostname.exe, which cannot
+    take that argument and exits with 1."""
+
+    ARGS = ["/c", "exit 7"]
+
+    def setUp(self):
+        super().setUp()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._remove, tmp)
+        # (the long name: the temporary directory can be a short one)
+        self.tmp = os.path.realpath(tmp.name)
+        self.on_path = self.folder("on path")
+        self.untrusted = self.folder("untrusted")
+        # Windows leaves the current directory out when this is set
+        patch = mock.patch.dict(os.environ, {
+            "PATH": self.on_path + ";" + os.environ["PATH"], "PATHEXT": ".COM;.EXE;.BAT;.CMD"})
+        patch.start()
+        self.addCleanup(patch.stop)
+        os.environ.pop("NoDefaultCurrentDirectoryInExePath", None)
+
+    @staticmethod
+    def _remove(tmp):
+        for _ in range(100):                # a program just ended can still hold its file
+            try:
+                tmp.cleanup()
+                return
+            except OSError:
+                time.sleep(0.05)
+
+    def folder(self, *names):
+        path = os.path.join(self.tmp, *names)
+        os.makedirs(path, exist_ok=True)
+        return path
+
+    def put(self, folder, name="sht_tool.exe", good=True):
+        source = "cmd.exe" if good else "hostname.exe"
+        path = os.path.join(folder, name)
+        shutil.copy(os.path.join(os.environ["SystemRoot"], "System32", source), path)
+        return path
+
+    def script(self, folder, name, text="exit /b 5"):
+        path = os.path.join(folder, name)
+        with open(path, "w") as f:
+            f.write("@echo off\n%s\n" % text)
+        return path
+
+    def in_directory(self, path):
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(path)
+
+    def exit_code(self, argv, **kw):
+        del self.exits[:]
+        term = self.start(argv, **kw)
+
+        def script():
+            yield lambda: self.exits
+        self.drive(script())
+        self.shown = "\n".join(term._term.vt.text())
+        return self.exits[0]
+
+    def test_a_program_planted_in_the_current_directory_does_not_run(self):
+        self.put(self.on_path)
+        self.put(self.untrusted, good=False)
+        self.in_directory(self.untrusted)
+        for name in ("sht_tool", "sht_tool.exe", "SHT_TOOL.EXE"):
+            with self.subTest(name=name):
+                self.assertEqual(self.exit_code([name] + self.ARGS), 7)
+                self.assertEqual(
+                    self.exit_code([name] + self.ARGS, cwd=self.untrusted), 7)
+
+    def test_a_program_only_in_the_current_directory_is_not_found(self):
+        from console_ui import _conpty
+        self.put(self.untrusted)
+        self.in_directory(self.untrusted)
+        drive, rest = os.path.splitdrive(self.untrusted)
+        path = ";;.;\"\";%s;%s;..\\untrusted;%s" % (drive, rest, os.environ["PATH"])
+        threads, live = threading.active_count(), len(_conpty._live)
+        with mock.patch.dict(os.environ, {"PATH": path}), \
+                mock.patch.object(_conpty._api, "CreatePseudoConsole") as console, \
+                mock.patch.object(_conpty.os, "pipe") as pipe:
+            for name in ("sht_tool", "sht_tool.exe", "no-such-program", ""):
+                with self.subTest(name=name):
+                    with self.assertRaises(FileNotFoundError) as cm:
+                        ShellTerminal(self.app, [name], cwd=self.untrusted)
+                    self.assertEqual(cm.exception.filename, name)
+        console.assert_not_called()
+        pipe.assert_not_called()
+        self.assertEqual(threading.active_count(), threads)
+        self.assertEqual(len(_conpty._live), live)
+
+    def test_a_relative_name_with_a_directory_is_the_callers_choice(self):
+        self.put(self.folder("work"))
+        self.put(self.folder("work", "sub"))
+        self.put(self.untrusted, good=False)
+        self.put(self.folder("untrusted", "sub"), good=False)
+        self.in_directory(self.untrusted)
+        work = self.folder("work")
+        for name in (".\\sht_tool.exe", "sub\\sht_tool", "sub/sht_tool.exe"):
+            with self.subTest(name=name):
+                self.assertEqual(self.exit_code([name] + self.ARGS, cwd=work), 7)
+        self.in_directory(work)             # without cwd: this process's
+        self.assertEqual(self.exit_code([".\\sht_tool"] + self.ARGS), 7)
+        with self.assertRaises(FileNotFoundError):
+            ShellTerminal(self.app, ["sub\\other.exe"])
+
+    def test_the_path_in_env_is_the_one_searched(self):
+        self.put(self.on_path, good=False)
+        self.put(self.folder("own"))
+        env = {"Path": '.;"%s"' % self.folder("own")}
+        self.assertEqual(self.exit_code(["sht_tool"] + self.ARGS, env=env), 7)
+        with self.assertRaises(FileNotFoundError):
+            ShellTerminal(self.app, ["hostname"], env=env)
+        # one that env does not set, or removes, is this process's
+        for env in ({"X": "1"}, {"PATH": None}):
+            self.assertEqual(self.exit_code(["sht_tool"] + self.ARGS, env=env), 1)
+
+    def test_extensions_in_the_order_of_pathext(self):
+        from console_ui import _conpty
+        for name in ("sht_tool.exe", "sht_tool.cmd", "sht_tool.py", "sht_tool"):
+            self.script(self.on_path, name)
+        for pathext, want in ((".PY;.CMD;.EXE", ".cmd"), (".EXE;.CMD", ".exe"),
+                              (".PY", ".exe"), ("", ".exe")):
+            found = _conpty._find("sht_tool", env={"PathExt": pathext})
+            self.assertEqual(found, os.path.join(self.on_path, "sht_tool" + want))
+
+    def test_a_batch_file_by_its_bare_name(self):
+        self.script(self.on_path, "sht_batch.cmd",
+                    "echo a=[%~1] b=[%~2] n=[%~n0]\nexit /b 5")
+        self.script(self.untrusted, "sht_batch.cmd", "exit /b 1")
+        self.put(self.untrusted, "cmd.exe", good=False)
+        self.in_directory(self.untrusted)
+        for name in ("sht_batch", "sht_batch.cmd"):
+            with self.subTest(name=name):
+                self.assertEqual(self.exit_code([name, "x y", "z"]), 5)
+                self.assertIn("a=[x y] b=[z] n=[sht_batch]", self.shown)
+        self.assertEqual(self.exit_code(["sht_batch"]), 5)
+
+    def test_a_batch_file_whose_path_means_something_to_cmd(self):
+        folder = self.folder("a & exit 1 & %SystemRoot% ^ (b)")
+        self.script(folder, "it's %OS% & x.cmd", "echo a=[%~1]\nexit /b 5")
+        self.assertEqual(self.exit_code([".\\it's %OS% & x.cmd", "x y"], cwd=folder), 5)
+        self.assertIn("a=[x y]", self.shown)
+        # Windows ignores a trailing dot: it is still a batch file
+        self.assertEqual(self.exit_code([".\\it's %OS% & x.cmd."], cwd=folder), 5)
+
+    def test_a_bare_comspec_is_searched_like_any_name(self):
+        self.put(self.on_path, "sht_shell.exe")
+        self.put(self.untrusted, "sht_shell.exe", good=False)
+        self.in_directory(self.untrusted)
+        with mock.patch.dict(os.environ, {"COMSPEC": "sht_shell.exe"}):
+            term = self.start()
+
+        def script():
+            term.write("exit 4\r")
+            yield lambda: self.exits
+        self.drive(script())
+        self.assertEqual(self.exits, [4])
 
 
 if __name__ == "__main__":

@@ -23,8 +23,17 @@ Call everything here on the app's loop thread; the callbacks run there too.
 
 What differs on Windows
 -----------------------
-* ``argv`` defaults to ``%COMSPEC%`` (cmd.exe), and ``argv[0]`` is looked up
-  on the PATH of this process, not on one given in ``env``.
+* ``argv`` defaults to ``%COMSPEC%`` (cmd.exe).
+* A bare program name is looked for in the absolute directories of PATH (the
+  one in ``env``, else this process's) and nowhere else: not in the current
+  directory, where Windows itself would look before PATH. Without an extension it
+  gets those of PATHEXT that can be started (.com, .exe, .bat, .cmd). A
+  relative name with a directory (``.\\tool.exe``) is taken from ``cwd``. The
+  program receives its full path as ``argv[0]``. This is about starting the
+  program: a cmd.exe that runs here still looks in its current directory
+  first for what is typed into it, unless its environment has
+  ``NoDefaultCurrentDirectoryInExePath``.
+* A .bat or .cmd file is run by the cmd.exe of the system directory.
 * ``argv`` becomes one command line by the rules of
   ``subprocess.list2cmdline``. When ``argv[0]`` is cmd.exe or a .bat or .cmd
   file, cmd reads that line again, and its own characters (``& | < > ^ %``)

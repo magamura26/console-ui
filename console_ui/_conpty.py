@@ -23,10 +23,16 @@ ends it, and what it started, with the last handle to the job: that is ours,
 so any end of this process does it. Once the program itself has gone the job
 lets go, and a window it had opened (``start notepad``) lives on. Without a
 job (a parent job can forbid it) an atexit handler ends the program.
+
+Finding the program. CreateProcess looks for a bare name in the current
+directory before PATH, and that can be a folder of anybody's files. It never
+gets to search here: ``_find`` names the file, and a program is started by
+its full path.
 """
 import atexit
 import ctypes as C
 from ctypes import wintypes as W
+import errno
 import os
 import subprocess
 import threading
@@ -136,21 +142,85 @@ def _job(process):
     return None
 
 
-def _command(argv, cwd):
-    """The command line and the directory for CreateProcess, which would
-    stop reading either at a NUL."""
-    cmd = subprocess.list2cmdline(argv)
+#: What CreateProcess, or cmd.exe for the last two, can start.
+_RUNS = (".com", ".exe", ".bat", ".cmd")
+
+
+def _variable(env, name):
+    """``name`` as ``env`` sets it, else as this process has it."""
+    for k, v in (env or {}).items():
+        if v is not None and str(k).upper() == name:
+            return str(v)
+    return os.environ.get(name, "")
+
+
+def _absolute(path):
+    # Not os.path.isabs: before Python 3.13 it takes "\\dir", which is on
+    # whatever drive is the current one.
+    drive, rest = os.path.splitdrive(path)
+    return rest[:1] in ("\\", "/") if drive[1:] == ":" else drive[:2] in ("\\\\", "//")
+
+
+def _find(name, cwd=None, env=None):
+    """The full path of the program ``name``, or FileNotFoundError.
+
+    A bare name is looked for in the absolute entries of PATH only, never in
+    the current directory (``shutil.which`` starts there). A name with a
+    directory part is taken from ``cwd``. A name without an extension gets
+    those of PATHEXT, in their order, that can be started."""
+    if os.path.dirname(name):
+        places = [os.path.join(cwd or os.curdir, name)]
+    else:
+        entries = (e.strip().strip('"') for e in _variable(env, "PATH").split(";"))
+        places = [os.path.join(e, name) for e in entries if _absolute(e)]
+    known = [e.strip().lower() for e in _variable(env, "PATHEXT").split(";")]
+    known = [e for e in known if e in _RUNS] or list(_RUNS)
+    if os.path.splitext(name)[1]:
+        endings = [""] + known
+    elif os.path.dirname(name):
+        endings = known + [""]
+    else:
+        endings = known
+    if name not in ("", ".", ".."):
+        for place in places:
+            for ending in endings:
+                # (abspath also drops the trailing dots and spaces that
+                # Windows ignores, so the extension is the real one)
+                path = os.path.abspath(place + ending)
+                if os.path.isfile(path):
+                    return path
+    raise FileNotFoundError(errno.ENOENT, "program not found", name)
+
+
+def _cmd_exe():
+    return os.path.join(os.environ.get("SystemRoot") or "C:\\Windows",
+                        "System32", "cmd.exe")
+
+
+def _command(argv, cwd, env=None):
+    """``(program, command line, directory)`` for CreateProcess, which
+    would stop reading any of them at a NUL."""
+    argv = [os.fsdecode(a) for a in argv]
+    if not argv:
+        raise ValueError("no program to run")
     directory = os.fsdecode(cwd) if cwd is not None else None
-    if "\0" in cmd or "\0" in (directory or ""):
+    if any("\0" in a for a in argv) or "\0" in (directory or ""):
         raise ValueError("embedded null character")
-    return cmd, directory
+    program = _find(argv[0], directory, env)
+    if not program.lower().endswith((".bat", ".cmd")):
+        return program, subprocess.list2cmdline([program] + argv[1:]), directory
+    # CreateProcess hands a batch file to cmd.exe without the quotes a name
+    # with "&" needs. /s: cmd takes off the outer pair and keeps the rest. A
+    # "%" of the path is followed by a variable that is always empty, so that
+    # no two of them name one.
+    script = '"%s"' % program.replace("%", "%%cd:~,%")
+    line = " ".join([script] + ([subprocess.list2cmdline(argv[1:])] if argv[1:] else []))
+    cmd = _cmd_exe()
+    return cmd, '"%s" /d /e:ON /v:OFF /s /c "%s"' % (cmd, line), directory
 
 
 def _default_shell():
-    # A bare "cmd.exe" would be looked for in the application's directory
-    # and in the current one first.
-    return os.environ.get("COMSPEC") or os.path.join(
-        os.environ.get("SystemRoot") or "C:\\Windows", "System32", "cmd.exe")
+    return os.environ.get("COMSPEC") or _cmd_exe()
 
 
 def _environment(env):
@@ -176,7 +246,7 @@ def _environment(env):
     return C.create_unicode_buffer(text or "\0")
 
 
-def _start(console, cmd, directory, block):
+def _start(console, program, cmd, directory, block):
     api = _api
     size = C.c_size_t()
     api.InitializeProcThreadAttributeList(None, 1, 0, C.byref(size))
@@ -196,7 +266,7 @@ def _start(console, cmd, directory, block):
         si.attributes = C.addressof(data)
         # EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT |
         # CREATE_SUSPENDED: it is in its job before it can start anything.
-        if not api.CreateProcessW(None, C.create_unicode_buffer(cmd), None, None, False,
+        if not api.CreateProcessW(program, C.create_unicode_buffer(cmd), None, None, False,
                                   0x80404, block, directory, C.byref(si), C.byref(pi)):
             raise C.WinError(C.get_last_error())
         job = _job(pi.process)
@@ -221,7 +291,7 @@ def _spawn(argv, w, h, cwd, env):
     api = _api
     if not hasattr(api, "CreatePseudoConsole"):
         raise OSError("Shell windows need Windows 10 version 1809 or later (ConPTY)")
-    cmd, directory = _command(argv, cwd)
+    program, cmd, directory = _command(argv, cwd, env)
     block = _environment(env)
     console = W.HANDLE()
     child_in, writer = os.pipe()
@@ -233,7 +303,7 @@ def _spawn(argv, w, h, cwd, env):
                                          C.byref(console))
             if hr:
                 raise C.WinError(hr)
-            process, job, pid = _start(console, cmd, directory, block)
+            process, job, pid = _start(console, program, cmd, directory, block)
         finally:
             os.close(child_out)
     except BaseException:
