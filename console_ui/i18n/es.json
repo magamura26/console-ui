@@ -11,6 +11,11 @@
   "dialog.no": "No",
   "dialog.input.hint": "Enter: aceptar    Esc: cancelar",
   "dialog.choose.hint": "↑↓ mover   Enter: elegir   Esc: cancelar",
+  "dialog.pause": "Pausar",
+  "dialog.resume": "Reanudar",
+  "dialog.background": "Segundo plano",
+  "dialog.eta": "Restante",
+  "dialog.rate": "{size}/s",
 
   "file.path": "Ruta",
   "file.all": "Todos los archivos",

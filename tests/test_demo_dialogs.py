@@ -3,7 +3,7 @@ The dialogs page: every button opens its dialog through ``app.modal`` and
 Esc closes it, answers are logged (a masked one by length only), ``choose``
 previews themes and puts the old one back on cancel, the custom modal, the
 toasts, the three tooltip forms found under the pointer, the right-click
-menus, and ``hover`` / ``mouse_capture`` put back when the page is left.
+menus, the form, the popup menu and the copy job with its progress box, and ``hover`` / ``mouse_capture`` put back when the page is left.
 
 Headless: nothing reaches a terminal.
 """
@@ -54,6 +54,8 @@ class DialogsPageTests(unittest.TestCase):
 
     def test_every_dialog_opens_and_escape_closes_it(self):
         for key, _box, _api, _fn in dialogs.DIALOGS:
+            if key == "job":            # not modal: see the job tests
+                continue
             with self.subTest(dialog=key):
                 self.opened.clear()
                 role, text = self.open(key, ["ESCAPE"])
@@ -129,6 +131,88 @@ class DialogsPageTests(unittest.TestCase):
         menu = log.context_menu(app, 1, 1)
         menu[0][1](app)
         self.assertEqual(log.lines, [])
+
+    def test_the_form_returns_its_values_without_the_password(self):
+        role, text = self.open("form", ["TAB"], ["TAB"], ["x", "y", "z", "q"], ["ENTER"])
+        self.assertEqual(role, "ok")
+        self.assertIn("backup-01", text)
+        self.assertIn("/srv/", text)
+        self.assertIn("4", text)
+        self.assertNotIn("xyzq", text)
+
+    def test_the_popup_menu_checks_and_opens_its_submenu(self):
+        role, text = self.open("menu", ["s"], ["z"])
+        self.assertEqual((role, self.page.state["order"]), ("ok", "size"))
+        self.assertIn("Size", text)
+        self.open("menu", ["h"])
+        self.assertTrue(self.page.state["hidden"])
+
+    def press(self, *batches):
+        Harness(self.app, size=SIZE).run([[]] + [list(b) for b in batches])
+
+    def start_job(self):
+        clock = [100.0]
+        self.app.clock = lambda: clock[0]
+        self.page.buttons["job"].on_activate(self.app)
+
+        def later(seconds):
+            clock[0] += seconds
+            return self.page.tick(self.app, clock[0])
+        return later
+
+    def shown(self):
+        return Harness(self.app, size=SIZE).frame().text()
+
+    def logged(self):
+        return self.page.log.lines[-1][1]
+
+    def test_the_job_moves_with_the_clock_and_finishes(self):
+        later = self.start_job()
+        self.assertIn("photos.zip", self.shown())
+        self.assertFalse(later(0))                  # nothing moved
+        self.assertTrue(later(6))                   # 48 of 96 MB
+        text = self.shown()
+        self.assertIn("report.pdf", text)
+        self.assertIn(" 50%", text)
+        later(7)
+        self.assertIsNone(self.page.box)
+        self.assertNotIn("job", self.page.state)
+        self.assertEqual(self.app.widgets.count(self.page.root), 1)
+        self.assertIn("finished", self.logged())
+
+    def test_the_job_pauses_goes_to_the_background_and_cancels(self):
+        later = self.start_job()
+        self.press(["ENTER"])                       # Pause
+        self.assertFalse(later(5))
+        self.assertEqual(self.page.state["job"]["moved"], 0)
+        self.press(["ENTER"])                       # Resume
+        self.assertTrue(later(1))
+        self.press(["TAB"], ["ENTER"])              # Background
+        self.assertFalse(self.page.box.shown)
+        self.assertIn("background", self.logged())
+        self.assertTrue(later(1))                   # it goes on
+        self.page.buttons["job"].on_activate(self.app)
+        self.assertTrue(self.page.box.shown)
+        self.press(["ESCAPE"])                      # Cancel
+        self.assertIsNone(self.page.box)
+        self.assertIn("cancelled", self.logged())
+        self.assertFalse(later(5))
+
+    def test_leaving_the_page_takes_the_box_down_and_coming_back_shows_it(self):
+        app = self.app
+        before = self.page.state["prev_capture"]   # under the page's own link
+        draw_hook = app.before_draw
+        later = self.start_job()
+        later(1)
+        nav.home(app)
+        self.assertEqual(list(app._blockers), [])
+        self.assertIs(app.mouse_capture, before)
+        self.assertIs(app.before_draw, draw_hook)
+        app.pm.goto(app.page("dialogs"))
+        self.page = app.pm.current
+        self.assertTrue(self.page.box.shown)
+        self.page.box.press("cancel")
+        self.assertEqual(list(app._blockers), [])
 
     def test_hover_and_the_capture_are_put_back_on_leaving(self):
         app = demo.build(*SIZE, static=True, page="home")

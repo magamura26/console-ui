@@ -11,6 +11,11 @@
   "dialog.no": "Nein",
   "dialog.input.hint": "Enter: OK    Esc: Abbrechen",
   "dialog.choose.hint": "↑↓ bewegen   Enter: wählen   Esc: abbrechen",
+  "dialog.pause": "Pause",
+  "dialog.resume": "Fortsetzen",
+  "dialog.background": "Hintergrund",
+  "dialog.eta": "Restzeit",
+  "dialog.rate": "{size}/s",
 
   "file.path": "Pfad",
   "file.all": "Alle Dateien",

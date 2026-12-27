@@ -3,6 +3,10 @@
 ## Unreleased
 
 - Added Spanish (`es`) and French (`fr`) string tables. The library now ships five languages: English, German, Spanish, French and Hungarian. An application with `lang="auto"` on a Spanish or French system now shows them. The demo offers all five.
+- Added `dialogs.form_dialog`: a modal form with text, masked, check box, radio group, history combo and path-completion fields, custom buttons and a `validate` hook, for keyboard and mouse.
+- Added `dialogs.progress_dialog`: a progress box that does not block its caller, with a current-file bar and a total bar, speed and time left, and Pause, Background and Cancel. It blocks keys and clicks outside it, stays on top and fits small screens.
+- Added `menus.popup_menu`: a popup (context) menu with separators, disabled and checked rows, key hints and one level of submenu. `App.popup_list` is unchanged.
+- Demo: the Dialogs page shows the form, the popup menu and a copy job with its progress box.
 
 ## 1.1.2
 

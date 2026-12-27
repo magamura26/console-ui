@@ -11,6 +11,11 @@
   "dialog.no": "No",
   "dialog.input.hint": "Enter: OK    Esc: Cancel",
   "dialog.choose.hint": "↑↓ move   Enter: select   Esc: cancel",
+  "dialog.pause": "Pause",
+  "dialog.resume": "Resume",
+  "dialog.background": "Background",
+  "dialog.eta": "ETA",
+  "dialog.rate": "{size}/s",
 
   "file.path": "Path",
   "file.all": "All files",

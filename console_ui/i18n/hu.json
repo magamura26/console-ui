@@ -11,6 +11,11 @@
   "dialog.no": "Nem",
   "dialog.input.hint": "Enter: OK    Esc: Mégse",
   "dialog.choose.hint": "↑↓ mozgás   Enter: kiválaszt   Esc: mégse",
+  "dialog.pause": "Szünet",
+  "dialog.resume": "Folytatás",
+  "dialog.background": "Háttérbe",
+  "dialog.eta": "Hátravan",
+  "dialog.rate": "{size}/mp",
 
   "file.path": "Útvonal",
   "file.all": "Minden fájl",

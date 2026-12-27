@@ -10,6 +10,11 @@ scratch on ``app.modal`` that also closes by itself after ``MODAL_SECONDS``
 through ``finished=``) and a toast in each role. What a dialog returns is
 written to a ``StatusLog``.
 
+``dialogs.form_dialog`` and ``menus.popup_menu`` (checked, disabled and
+submenu rows) have a button each, and so has ``dialogs.progress_dialog``:
+it starts a made-up copy job that ``tick`` moves by ``app.clock()``, with
+Pause, Background (the button then brings the box back) and Cancel.
+
 The hover box shows the three tooltip forms (a string, a list of lines, a
 function called each time) and a pad with a right-click menu; the results
 log has one too. ``enter`` turns ``app.hover`` on and ``leave`` puts it
@@ -26,7 +31,9 @@ import os
 import time
 
 from console_ui import App, i18n
+from console_ui.dialogs import ProgressDialog, form_dialog, progress_dialog
 from console_ui.forms import StatusLog
+from console_ui.menus import popup_menu
 from console_ui.screen import display_width
 from console_ui.themes import THEMES, ordered
 from console_ui.widgets import Button, Checkbox, Label, Toggle, Widget
@@ -46,6 +53,12 @@ TOASTS = ("info", "success", "warning", "danger")
 ROLES = ("accent", "info", "success", "warning", "danger")
 #: Seconds after which the custom modal closes by itself (``finished``).
 MODAL_SECONDS = 20
+#: The made-up copy job: (file name, bytes), and the bytes it moves a second.
+JOB_FILES = (("photos.zip", 40 * 2 ** 20), ("report.pdf", 12 * 2 ** 20),
+             ("music.flac", 44 * 2 ** 20))
+JOB_RATE = 8 * 2 ** 20
+#: What the form's path field completes from (no file system is read).
+FORM_PATHS = ("/srv/backup/", "/srv/media/", "/var/log/")
 
 
 def _t(key, **kw):
@@ -229,6 +242,66 @@ def _modal(page, app, button):
     return role_picker(app, page.state.get("role", 0), seconds=MODAL_SECONDS)
 
 
+def _form(page, app, button):
+    def complete(text):
+        return [path for path in FORM_PATHS if path.startswith(text)]
+
+    fields = [
+        {"kind": "label", "label": _t("form.intro")},
+        {"id": "name", "kind": "text", "label": _t("form.name"), "value": "backup-01"},
+        {"id": "to", "kind": "path", "label": _t("form.to"), "value": "/srv/",
+         "complete": complete},
+        {"id": "secret", "kind": "password", "label": _t("form.secret")},
+        {"id": "verify", "kind": "check", "label": _t("form.verify"), "value": True},
+        {"id": "mode", "kind": "radio", "label": _t("form.mode"), "value": "ask",
+         "choices": [(v, _t("form.mode." + v)) for v in ("ask", "overwrite", "skip")]},
+        {"id": "mask", "kind": "combo", "label": _t("form.mask"), "value": "*",
+         "history": ["*.log", "*.py;*.md", "*"]},
+    ]
+    got = form_dialog(app, _t("form.title"), fields,
+                      validate=lambda v: None if v["name"].strip() else _t("form.noname"))
+    if got is None:
+        return None
+    return _t("form.result", name=got["name"], to=got["to"], mode=got["mode"],
+              mask=got["mask"], n=len(got["secret"]))
+
+
+def _menu(page, app, button):
+    state = page.state
+    order = state.setdefault("order", "name")
+
+    def sorter(key):
+        return {"label": _t("popup." + key), "checked": order == key,
+                "action": lambda a: state.__setitem__("order", key)}
+
+    def hidden(a):
+        state["hidden"] = not state.get("hidden", False)
+
+    items = [
+        {"label": _t("popup.copy"), "hint": "F5"},
+        {"label": _t("popup.paste"), "disabled": True},
+        "-",
+        {"label": _t("popup.hidden"), "checked": state.get("hidden", False),
+         "action": hidden},
+        {"label": _t("popup.sort"), "submenu": [sorter("name"), sorter("size")]},
+    ]
+    pick = popup_menu(app, button.x, button.y + 1, items)
+    return None if pick is None else pick["label"].replace("&", "")
+
+
+def _job(page, app, button):
+    """Start the made-up copy job, or bring back one that runs out of sight."""
+    job = page.state.get("job")
+    if job is None:
+        job = page.state["job"] = {"moved": 0.0, "at": app.clock(), "paused": False,
+                                   "hidden": False}
+        page.open_box(app)
+    else:
+        job["hidden"] = False
+        page.box.show()
+    return _t("job.started")
+
+
 #: (key, box, api call shown as the button's tooltip, fn).
 DIALOGS = (
     ("info", "messages", "app.message_box('info', title, lines)", _message("info", ("ok",))),
@@ -245,12 +318,15 @@ DIALOGS = (
     ("open", "input", "app.file_dialog(title, start, mode='open', filters)", _open),
     ("save", "input", "app.file_dialog(title, start, mode='save', filters)", _save),
     ("folder", "input", "app.file_dialog(title, start, mode='dir')", _folder),
+    ("form", "input", "dialogs.form_dialog(app, title, fields, validate=fn)", _form),
+    ("job", "input", "dialogs.progress_dialog(app, title, on_cancel=fn)", _job),
     ("palette", "pickers", "app.command_palette([(label, fn, keys)], title)", _palette),
     ("keys", "pickers", "app.keys_dialog()", _keys),
     ("helppop", "pickers", "app.help_popup(lines, title)", _helppop),
     ("list", "pickers", "app.popup_list(x, y, None, items)", _list),
     ("calendar", "pickers", "app.popup_calendar(x, y, date)", _calendar),
     ("modal", "pickers", "app.modal(handle, draw, finished=fn)", _modal),
+    ("menu", "pickers", "menus.popup_menu(app, x, y, items)", _menu),
 )
 
 
@@ -328,7 +404,7 @@ class DialogsPage(DemoPage):
     min_size = (76, 20)
     tick_interval = 0.25
 
-    root = log = status = hover = pad = None
+    root = log = status = hover = pad = box = None
     buttons = {}
 
     # ---- the page -----------------------------------------------------------
@@ -375,7 +451,7 @@ class DialogsPage(DemoPage):
         self.status = Line(_t("ready"), role="textMuted")
 
         self.root = Grid(
-            fill=True, columns=["1fr", "1fr", "1fr"], rows=[8, 6, "1fr", 1], gap=(0, 1),
+            fill=True, columns=["1fr", "1fr", "1fr"], rows=[9, 6, "1fr", 1], gap=(0, 1),
             children=cols + [toast_box, hover_box, self.log, self.status],
             cells=[[0, 0], [0, 1], [0, 2], [1, 0], [1, 1, 1, 2], [2, 0, 1, 3], [3, 0, 1, 3]])
         self.root.tooltip = self._tip_at
@@ -410,6 +486,56 @@ class DialogsPage(DemoPage):
             self.log.append({"info": "info", "success": "ok", "warning": "warn",
                              "danger": "error"}[role], "toast(%r)" % role)
         return go
+
+    # ---- the copy job ---------------------------------------------------------
+    def open_box(self, app):
+        """The progress box of the running job, showing where it is."""
+        job = self.state["job"]
+
+        def cancel(a):
+            self._end_job()
+            self.log.append("warn", _t("job.cancelled"))
+
+        def pause(a, paused):
+            self._advance(a)
+            job["paused"] = paused
+
+        def background(a):
+            job["hidden"] = True
+            self.log.append("info", _t("job.background"))
+
+        self.box = progress_dialog(app, _t("job.title"), on_cancel=cancel, on_pause=pause,
+                                   on_background=background)
+        self.box.paused = job["paused"]
+        self._report()
+
+    def _advance(self, app):
+        """Move the job by the time that passed; True when it moved."""
+        job = self.state["job"]
+        now = app.clock()
+        passed, job["at"] = now - job["at"], now
+        if job["paused"] or passed <= 0:
+            return False
+        job["moved"] += passed * JOB_RATE
+        return True
+
+    def _report(self):
+        moved = self.state["job"]["moved"]
+        total = sum(size for _name, size in JOB_FILES)
+        left = moved
+        for name, size in JOB_FILES:
+            if left < size:
+                break
+            left -= size
+        self.box.update(_t("job.file", name=name), min(moved, total), total,
+                        speed=JOB_RATE, eta=max(0, total - moved) / JOB_RATE,
+                        file_done=min(left, size), file_total=size)
+
+    def _end_job(self):
+        self.state.pop("job", None)
+        if self.box is not None:
+            self.box.close()
+            self.box = None
 
     # ---- tooltips -------------------------------------------------------------
     def _called(self, widget, app):
@@ -452,8 +578,16 @@ class DialogsPage(DemoPage):
         app.set_hover(self.hover.on)    # the terminal learns it now, not at the next run
         if not self.log.lines:
             self.log.append("info", _t("log.hint"))
+        job = self.state.get("job")
+        if job is not None:             # a remount, or back to the page
+            self.open_box(app)
+            if job["hidden"]:
+                self.box.hide()
 
     def leave(self, app):
+        if isinstance(self.box, ProgressDialog):
+            self.box.close()            # first: it chains the capture below
+            self.box = None
         app.set_hover(self.state.pop("saved_hover", False))
         prev = self.state.pop("prev_capture", None)
         if app.mouse_capture is getattr(self, "_capture", None):
@@ -466,9 +600,16 @@ class DialogsPage(DemoPage):
         if on != self.state.get("hover", True) or app.hover != on:
             self.state["hover"] = on
             app.set_hover(on)
-        return False
+        if self.state.get("job") is None or not self._advance(app):
+            return False
+        self._report()
+        if self.state["job"]["moved"] >= sum(size for _name, size in JOB_FILES):
+            self._end_job()
+            self.log.append("ok", _t("job.done"))
+        return True
 
 
 PAGE = PageInfo("dialogs", order=100, title="@demo.dialogs.title", blurb="@demo.dialogs.blurb",
                 factory=DialogsPage, tags=("modal", "toast", "tooltip", "context menu",
-                                           "file dialog", "palette"))
+                                           "file dialog", "palette", "form", "progress",
+                                           "popup menu"))
