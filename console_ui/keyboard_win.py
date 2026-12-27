@@ -20,6 +20,10 @@ The console backend reports a dead console handle (ReadConsoleInputW
 failing) once as the plain key "EOF", the same event the POSIX decoder
 emits for a closed stdin; the msvcrt backend has no way to detect it.
 
+The opt-in switches of keyboard.py (``set_extended_keys``,
+``set_keypad_names``, ``set_mod_events``) hold here too; the msvcrt backend
+only knows the name of Ctrl+\\, since getwch() carries no modifiers.
+
 All ctypes/msvcrt usage is confined to functions that need it, so this
 module (and in particular the pure `decode()` function) can be imported
 and unit-tested on any platform.
@@ -36,7 +40,9 @@ from collections import deque
 # and is still half-initialised.
 from .keyboard import PUMP_MAX, _coalesce_append
 from .keyboard import inline_layout, inline_reanchor, inline_restore, inline_rows
-from .keynames import control_key, modified
+from .keyboard import MOD_ALT, MOD_CTRL, MOD_SHIFT, _with_mods
+from .keyboard import _extended, _keypad, _mod_events, _mods_held   # the opt-in switches
+from .keynames import BACKSLASH_BYTE, CTRL_BACKSLASH, control_key, modified
 from . import termsize
 from . import _lazy
 
@@ -274,6 +280,8 @@ def decode(first_char, second_char=None):
                 return chr(cp)
         return "UNKNOWN"
 
+    if o == BACKSLASH_BYTE and _extended[0]:
+        return CTRL_BACKSLASH
     return control_key(o) or first_char  # named control byte, else printable
 
 
@@ -402,6 +410,7 @@ _ENABLE_VIRTUAL_TERMINAL_INPUT = 0x0200
 _KEY_EVENT = 0x0001
 _MOUSE_EVENT = 0x0002
 _WINDOW_BUFFER_SIZE_EVENT = 0x0004
+_FOCUS_EVENT = 0x0010
 _MOUSE_MOVED = 0x0001
 _DOUBLE_CLICK = 0x0002
 _MOUSE_WHEELED = 0x0004
@@ -414,6 +423,7 @@ _RIGHT_CTRL = 0x0004
 _LEFT_ALT = 0x0002
 _RIGHT_ALT = 0x0001
 _SHIFT = 0x0010
+_ENHANCED_KEY = 0x0100               # the numeric pad's Enter, not the main one
 _WAIT_OBJECT_0 = 0x0000
 
 # Virtual-key codes for keys that carry no character.
@@ -426,6 +436,9 @@ _VK = {
     0x7A: "F11", 0x7B: "F12",
 }
 _VK_MODIFIERS = {0x10, 0x11, 0x12, 0x14, 0x90, 0x91}  # shift/ctrl/alt/caps/num/scroll
+# Numeric-pad keys with a name of their own (``set_keypad_names``); Enter is
+# told from the main one by ``_ENHANCED_KEY``.
+_VK_KEYPAD = {0x6A: "KP_STAR", 0x6B: "KP_PLUS", 0x6D: "KP_MINUS"}
 
 _console = {}          # lazily built ctypes bindings
 # ReadConsoleInputW failed (the console handle is gone): reported once as
@@ -534,12 +547,30 @@ def _sgr_button(state):
     return None
 
 
+def _mod_bits(cks):
+    """``dwControlKeyState`` as ``MOD_SHIFT`` / ``MOD_ALT`` / ``MOD_CTRL``
+    bits, the ones the SGR mouse decoder reports."""
+    return ((MOD_SHIFT if cks & _SHIFT else 0)
+            | (MOD_ALT if cks & (_LEFT_ALT | _RIGHT_ALT) else 0)
+            | (MOD_CTRL if cks & (_LEFT_CTRL | _RIGHT_CTRL) else 0))
+
+
 def decode_mouse(m):
     """Pure-ish decode of one MOUSE_EVENT_RECORD to a conui mouse tuple, or
-    None for events that carry no state change worth reporting.
+    None for events that carry no state change worth reporting. With Shift,
+    Alt or Ctrl held it is a ``keyboard.MouseEvent``: the same tuple plus
+    ``mods``.
 
     Kept module-level and free of I/O so it can be exercised with a stub
     record in tests on any platform."""
+    ev = _mouse_tuple(m)
+    if ev is None:
+        return None
+    return _with_mods(ev, _mod_bits(getattr(m, "dwControlKeyState", 0)))
+
+
+def _mouse_tuple(m):
+    """``decode_mouse`` without the modifiers."""
     x, y = m.dwMousePosition.X, m.dwMousePosition.Y
     flags = m.dwEventFlags
     state = m.dwButtonState
@@ -574,8 +605,30 @@ def decode_mouse(m):
     return None
 
 
+def _held_name(vk, ch, ctrl, shift):
+    """The name of a character key pressed with Ctrl (``ctrl`` True) or with
+    Alt: ``CTRL_BACKSLASH``, ``CTRL_1``, ``ALT_1``, ``ALT_;``. None for any
+    other key. Ctrl+Shift+1 is ``CTRL_SHIFT_1`` with the extended keys, else
+    ``CTRL_1``. Alt+letter and Ctrl+letter are named by the caller."""
+    digit = chr(vk) if 0x30 <= vk <= 0x39 else None
+    if ctrl:
+        if ch == chr(BACKSLASH_BYTE) or ch == "\\":
+            return CTRL_BACKSLASH
+        return modified(digit, True, False, shift and _extended[0]) if digit else None
+    if 0x60 <= vk <= 0x6F:
+        return None                       # Alt+065 on the numeric pad types a character
+    if ch and ord(ch) and ch.isprintable() and not ch.isspace():
+        return "ALT_" + ch.lower()        # Alt+Shift+1 is ALT_!, as ESC ! reads
+    return "ALT_" + digit if digit else None
+
+
 def decode_key_record(ke):
-    """Decode one KEY_EVENT_RECORD to a conui key name / char, or None."""
+    """Decode one KEY_EVENT_RECORD to a conui key name / char, or None.
+
+    Ctrl+\\ and Ctrl+digit have a name of their own when the console sends no
+    character for them. Where it does send one, and for Alt+digit and
+    Alt+punctuation, the character is what applications have always got: the
+    name replaces it only with ``keyboard.set_extended_keys(True)``."""
     vk = ke.wVirtualKeyCode
     cks = ke.dwControlKeyState
     ctrl = bool(cks & (_LEFT_CTRL | _RIGHT_CTRL))
@@ -588,7 +641,10 @@ def decode_key_record(ke):
     if vk == 0x1B:
         return "ESCAPE"
     if vk == 0x0D:
-        return modified("ENTER", ctrl, alt, shift)     # SHIFT_ENTER, as CSI u
+        pad = _keypad[0] and cks & _ENHANCED_KEY
+        return modified("KP_ENTER" if pad else "ENTER", ctrl, alt, shift)   # as CSI u
+    if _keypad[0] and vk in _VK_KEYPAD:
+        return modified(_VK_KEYPAD[vk], ctrl, alt, shift)
     if vk == 0x09:
         return "BACKTAB" if shift else "TAB"
     if vk == 0x08:
@@ -598,6 +654,16 @@ def decode_key_record(ke):
         # SHIFT_UP, CTRL_SHIFT_RIGHT, SHIFT_F11.
         return modified(_VK[vk], ctrl, alt, shift)
 
+    name = _char_key(ch, ctrl, alt)
+    # Ctrl and Alt together are AltGr: a typed character.
+    if ctrl != alt and (name is None or _extended[0]):
+        return _held_name(vk, ch, ctrl, shift) or name
+    return name
+
+
+def _char_key(ch, ctrl, alt):
+    """The key name or character of a record that is no named key, from the
+    character the console sent; None when there is none to report."""
     o = ord(ch) if ch else 0
     if o == 0:
         return None
@@ -670,6 +736,7 @@ class ConsoleRawMode(_ScreenModes):
             vt = bool(k32.SetConsoleMode(self._hout, self._saved_out | ENABLE_VT_PROCESSING))
 
         _prev_buttons[0] = 0
+        _mods_held[0] = 0
         _eof[0] = False
         if not self.plain:
             _pending.clear()
@@ -725,6 +792,26 @@ def _decode_record(rec):
     if et == _WINDOW_BUFFER_SIZE_EVENT:
         return _resize_event(decode_resize_record(rec.Event.WindowBufferSizeEvent))
     return None
+
+
+def _mods_event(rec):
+    """``("MODS", bits)`` when ``rec`` shows other modifier keys held than
+    the last one did, else None. Every key and mouse record carries the
+    state, so a release that went to another window (Alt+Tab) is seen at the
+    next record; losing the focus counts as letting go."""
+    et = rec.EventType
+    if et == _KEY_EVENT:
+        bits = _mod_bits(rec.Event.KeyEvent.dwControlKeyState)
+    elif et == _MOUSE_EVENT:
+        bits = _mod_bits(rec.Event.MouseEvent.dwControlKeyState)
+    elif et == _FOCUS_EVENT:
+        bits = 0
+    else:
+        return None
+    if bits == _mods_held[0]:
+        return None
+    _mods_held[0] = bits
+    return ("MODS", bits)
 
 
 # Records per ReadConsoleInputW call. One array of this many INPUT_RECORDs
@@ -986,6 +1073,10 @@ def console_read_key(fd=None, timeout=None):
         if count == 0:
             return None
         for i in range(min(count, READ_BATCH)):
+            if _mod_events[0]:
+                ev = _mods_event(arr[i])         # before the key it belongs to
+                if ev is not None:
+                    _pending.append(ev)
             ev = _decode_record(arr[i])
             if ev is not None:
                 _pending.append(ev)

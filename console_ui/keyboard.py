@@ -41,7 +41,49 @@ paste= for parity but delivers native key records, so nothing changes there.
 kitty keyboard protocol (CSI u) sequences are always decoded — ESC [ 13;2 u
 is "SHIFT_ENTER", ESC [ 9;5 u "CTRL_TAB", ESC [ 97;5 u "CTRL_A", otherwise
 the plain character with its modifier prefixes — but the terminal is only
-asked to send them with RawMode(kitty=True) (ESC [ > 1 u, popped on exit).
+asked to send them with RawMode(kitty=True) (ESC [ > 1 u, popped on exit) or
+with ``set_kitty_keys(True)`` below. Whatever the switches say, the decoder
+reads these kitty forms so:
+
+* a third parameter is the text of the key and wins over its code point
+  unless Ctrl or Alt is held: ESC [ 32;;97 u is "a". A key code of 0 with a
+  text is that text. Text of more than one code point is a ("PASTE", text)
+  event, which an App drops, like any paste, while a modal window blocks
+  input. Malformed text makes the report "UNKNOWN";
+* a second code point in the first parameter is the shifted character:
+  ESC [ 49:33;2 u is "!";
+* the numeric pad's codes (57399 to 57426) are the keys they stand for:
+  ESC [ 57414 u is "ENTER", ESC [ 57417;5 u "CTRL_LEFT";
+* modifier keys (57441 to 57454), Caps Lock, Scroll Lock and Num Lock (57358
+  to 57360) are no event;
+* the kind of event after the modifiers: a press or repeat is the key
+  (ESC [ 1;5:1 C is "CTRL_RIGHT"), a release (ESC [ 1;5:3 C, ESC [ 97;1:3 u)
+  is no event;
+* Shift+Backspace is "BACKSPACE", as on Windows.
+
+Four switches, all off by default, report more. Each holds for the whole
+process; the first three for both backends:
+
+* ``set_extended_keys(True)``: Ctrl+\\ is "CTRL_BACKSLASH" (else the raw
+  "\\x1c" from a POSIX terminal, "CTRL_\\" from the kitty protocol),
+  Ctrl+Shift+digit is "CTRL_SHIFT_1" (else "CTRL_1"), and the Windows console
+  reports "CTRL_1", "ALT_1" and "ALT_;" where it otherwise delivers the bare
+  character.
+* ``set_keypad_names(True)``: the numeric pad's + - * and Enter are "KP_PLUS",
+  "KP_MINUS", "KP_STAR" and "KP_ENTER", with the usual prefixes, instead of
+  the main keyboard's names. ``keynames.keypad_fallback`` gives the plain key
+  back for a widget that does not bind them.
+* ``set_mod_events(True)``: ("MODS", bits), a 2-tuple, whenever the held Shift,
+  Alt and Ctrl keys change (bits: ``MOD_SHIFT``, ``MOD_ALT``, ``MOD_CTRL``; 0
+  when all are up), and with 0 when the terminal reports that it lost the
+  focus. On POSIX that report has to be asked for (RawMode(focus=True)):
+  without it a key released over another window is only noticed when the next
+  modifier key moves.
+* ``set_kitty_keys(True)``: every RawMode asks a POSIX terminal for the
+  reports the other three need there, and gives them back on exit. Without
+  the kitty protocol a terminal sends the same bytes for both + keys,
+  Ctrl+Enter is Enter and a bare modifier sends nothing. No effect on Windows,
+  whose console delivers native key records.
 
 End of input (stdin closed, the tty hung up: os.read returns b"" or raises)
 is delivered once as the plain key name "EOF" — read_key() returns "EOF",
@@ -67,7 +109,8 @@ import time
 import os
 import sys
 
-from .keynames import control_key, modified
+from .keynames import (BACKSLASH_BYTE, CTRL_BACKSLASH, KEYPAD_KEYS, control_key,
+                       modified)
 
 # pump_input() never consumes more than this many events per call — bounds
 # the time spent draining before the frame is painted.
@@ -117,6 +160,120 @@ def _coalesce_append(events, ev):
     events.append(ev)
 
 
+# ---------------------------------------------------------------------------
+# Opt-in key reports (see the module docstring). One-element lists, shared
+# with keyboard_win.py, which reads the same objects.
+# ---------------------------------------------------------------------------
+_extended = [False]
+_keypad = [False]
+_mod_events = [False]
+_kitty = [False]
+# Modifier bits of the last ("MODS", bits) event, for both backends.
+_mods_held = [0]
+
+
+def set_extended_keys(flag):
+    """Turn the distinct names of Ctrl+\\, Ctrl+digit, Alt+digit and
+    Alt+punctuation on or off, for the backends that otherwise deliver a
+    plain character for them, and ``CTRL_SHIFT_1`` apart from ``CTRL_1``.
+    Off by default."""
+    _extended[0] = bool(flag)
+
+
+def get_extended_keys():
+    """Current state of ``set_extended_keys``."""
+    return _extended[0]
+
+
+def set_keypad_names(flag):
+    """Report the numeric pad's + - * and Enter as ``KP_PLUS``, ``KP_MINUS``,
+    ``KP_STAR`` and ``KP_ENTER`` (True), or as the main keys (the default).
+    A POSIX terminal tells them apart only with ``set_kitty_keys(True)``."""
+    _keypad[0] = bool(flag)
+
+
+def get_keypad_names():
+    """Current state of ``set_keypad_names``."""
+    return _keypad[0]
+
+
+def set_mod_events(flag):
+    """Turn ``("MODS", bits)`` events on or off (off by default). A POSIX
+    terminal needs ``set_kitty_keys(True)`` for them, and is asked for the
+    key releases they need when a ``RawMode`` is entered with this switch
+    on. The msvcrt fallback backend never reports them."""
+    _mod_events[0] = bool(flag)
+    _mods_held[0] = 0
+
+
+def get_mod_events():
+    """Current state of ``set_mod_events``."""
+    return _mod_events[0]
+
+
+def set_kitty_keys(flag):
+    """Make every ``RawMode`` ask a POSIX terminal for the kitty keyboard
+    protocol from its next ``__enter__`` on (off by default).
+
+    Entering then pushes one level (``kitty_keys(True)``, with the releases
+    when ``set_mod_events`` is on at that moment) and exiting pops one, so
+    ``App.suspend`` hands the terminal back clean and takes the protocol up
+    again:
+
+    ================================  ==============  =====
+    entered with                      push            pop
+    ================================  ==============  =====
+    switch on                         one, all flags  one
+    switch on and ``kitty=True``      one, all flags  one
+    switch off, ``kitty=True``        one, flag 1     one
+    both off                          none            one
+    the last row with ``plain=True``  none            none
+    ================================  ==============  =====
+
+    (The pop without a push has always been in the exit string; it is
+    ignored where nothing was pushed.) Changing the switch while a
+    ``RawMode`` is entered does not touch the terminal until the next
+    enter."""
+    _kitty[0] = bool(flag)
+
+
+def get_kitty_keys():
+    """Current state of ``set_kitty_keys``."""
+    return _kitty[0]
+
+
+#: kitty keyboard protocol flags ``kitty_keys`` asks for: disambiguate (1),
+#: alternate keys (4), all keys as escape codes (8, without which the two +
+#: keys are the same text), associated text (16).
+KITTY_FLAGS = 1 | 4 | 8 | 16
+#: Report key releases; added for ``("MODS", bits)`` events.
+KITTY_RELEASES = 2
+
+
+_KITTY_POP = "\x1b[<u"
+
+
+def _kitty_push():
+    return "\x1b[>%du" % (KITTY_FLAGS | (KITTY_RELEASES if _mod_events[0] else 0))
+
+
+def kitty_keys(on=True, out=None):
+    """The escape string that asks the terminal for the kitty keyboard
+    protocol with ``KITTY_FLAGS`` (``on`` True: one push) or gives it back
+    (one pop); written to ``out`` and flushed when that is given. A terminal
+    without the protocol ignores both. Empty on Windows.
+
+    An application uses ``set_kitty_keys`` instead, which does this at every
+    enter and exit. This is for whoever writes to a terminal without a
+    ``RawMode``: each push needs its own pop, on the same screen (the
+    alternate screen has a stack of its own)."""
+    if sys.platform == "win32":
+        return ""
+    seq = _kitty_push() if on else _KITTY_POP
+    if out is not None:
+        out.write(seq)
+        out.flush()
+    return seq
 
 
 # ---------------------------------------------------------------------------
@@ -171,6 +328,7 @@ def _reset():
     _esc_expired[0] = False
     _esc_t0[0] = None
     _buf_src[0] = None
+    _mods_held[0] = 0
 
 
 def _lone_esc():
@@ -191,6 +349,7 @@ def _claim(fd):
             _eof[0] = _eof[1] = False
             _esc_expired[0] = False
             _esc_t0[0] = None
+            _mods_held[0] = 0
         _buf_src[0] = src
 
 
@@ -221,7 +380,8 @@ class MouseEvent(tuple):
     and unpacked like, a plain one) that also carries ``mods``, the modifier
     keys held while it happened, as the bits ``MOD_SHIFT``, ``MOD_ALT`` and
     ``MOD_CTRL``. Only events with a modifier are of this class (a terminal
-    reports them in SGR mouse mode); read it with ``getattr(ev, "mods", 0)``."""
+    reports them in SGR mouse mode, the Windows console in every mouse
+    record); read it with ``getattr(ev, "mods", 0)``."""
     mods = 0
 
 
@@ -273,28 +433,93 @@ def _modifiers(code):
     return bool(bits & 4), bool(bits & 10), bool(bits & 1)
 
 
+# kitty functional key codes. The numeric pad: the key each one is.
+_KITTY_PAD = {57399 + _i: str(_i) for _i in range(10)}
+_KITTY_PAD.update({
+    57409: ".", 57410: "/", 57411: "KP_STAR", 57412: "KP_MINUS", 57413: "KP_PLUS",
+    57414: "KP_ENTER", 57415: "=", 57416: ",", 57417: "LEFT", 57418: "RIGHT",
+    57419: "UP", 57420: "DOWN", 57421: "PGUP", 57422: "PGDN", 57423: "HOME",
+    57424: "END", 57425: "INSERT", 57426: "DELETE"})
+# Left and right modifier keys: the bit each one holds down. 0: super, hyper,
+# meta and the ISO level shifts, which have no bit here.
+_KITTY_MODS = {57441: MOD_SHIFT, 57442: MOD_CTRL, 57443: MOD_ALT,
+               57444: 0, 57445: 0, 57446: 0,
+               57447: MOD_SHIFT, 57448: MOD_CTRL, 57449: MOD_ALT,
+               57450: 0, 57451: 0, 57452: 0, 57453: 0, 57454: 0}
+_KITTY_LOCKS = frozenset((57358, 57359, 57360))      # caps, scroll, num lock
+
+
+def _u_text(field):
+    """The associated text of a CSI u report (code points joined by ``:``),
+    "" when it is absent or holds a control character. ValueError when it is
+    malformed."""
+    text = "".join(chr(int(c)) for c in field.split(":") if c)
+    for ch in text:
+        if 0xd800 <= ord(ch) <= 0xdfff:
+            raise ValueError(field)
+        if ord(ch) < 0x20 or 0x7f <= ord(ch) <= 0x9f:
+            return ""
+    return text
+
+
 def _csi_u_event(params):
     """kitty keyboard protocol ``ESC [ code;mod u``: ``code`` is the key's
     code point (optionally ``code:shifted:base``), ``mod`` the xterm-style
     modifier parameter (optionally ``mod:event``). Named keys take the usual
     prefixes (``SHIFT_ENTER``, ``CTRL_TAB``), letters become ``CTRL_A`` /
     ``ALT_a`` as the legacy encodings do, and anything else is the plain
-    character, prefixed when Ctrl or Alt is held."""
+    character, prefixed when Ctrl or Alt is held.
+
+    What a terminal adds under ``KITTY_FLAGS`` is read too: the text of the
+    key (a third parameter; more than one character of it is a
+    ``("PASTE", text)`` event, which an App drops while a modal window
+    blocks), the shifted character, the numeric pad's codes, bare modifier
+    keys (``("MODS", bits)`` when asked for, else skipped), lock keys
+    (skipped) and key releases (``event`` 3, skipped)."""
     parts = params.split(";")
     try:
-        cp = int(parts[0].split(":")[0])
-        mod = int(parts[1].split(":")[0]) if len(parts) > 1 and parts[1] else 1
-    except ValueError:
+        codes = parts[0].split(":")
+        cp = int(codes[0])
+        shifted = int(codes[1]) if len(codes) > 1 and codes[1] else 0
+        mod_s, _sep, kind = (parts[1] if len(parts) > 1 else "").partition(":")
+        mod = int(mod_s) if mod_s else 1
+        text = _u_text(parts[2]) if len(parts) > 2 else ""
+    except (ValueError, OverflowError):
         return "UNKNOWN"
     if mod < 1 or cp < 0 or cp > 0x10ffff or 0xd800 <= cp <= 0xdfff:
         return "UNKNOWN"
     ctrl, alt, shift = _modifiers(mod)
+    bit = _KITTY_MODS.get(cp)
+    if bit is not None:
+        if not bit or kind == "2" or not _mod_events[0]:
+            return _SKIP
+        # The report's modifiers include the key's own press or release; a
+        # second Shift still held keeps the bit when the first goes up.
+        held = mod - 1
+        bits = ((MOD_SHIFT if held & 1 else 0) | (MOD_ALT if held & 2 else 0)
+                | (MOD_CTRL if held & 4 else 0))
+        return ("MODS", bits if kind == "3" else bits | bit)
+    if kind == "3" or cp in _KITTY_LOCKS:
+        return _SKIP                              # a key going up; no key, as on Windows
+    pad = _KITTY_PAD.get(cp)
+    if pad is not None:
+        if pad in KEYPAD_KEYS and not _keypad[0]:
+            pad = KEYPAD_KEYS[pad]
+        if len(pad) > 1:
+            return modified(pad, ctrl, alt, shift)
+        cp, shifted = ord(pad), 0
     name = control_key(cp) if cp < 0x20 or cp == 0x7f else None
     if name is not None:
         if name.startswith("CTRL_"):
             ctrl = False                          # a C0 Ctrl+letter code already says so
+        elif name == "BACKSPACE" and not ctrl and not alt:
+            shift = False                         # still deletes with Shift down, as on Windows
         return modified(name, ctrl, alt, shift)
+    if text and not ctrl and not alt:
+        return text if len(text) == 1 else ("PASTE", text)
     if cp < 0x20 or cp >= 0xe000:                 # unnamed control / kitty functional key
+        if cp == BACKSLASH_BYTE and _extended[0]:
+            return CTRL_BACKSLASH
         return "UNKNOWN"
     ch = chr(cp)
     if ch.isalpha() and len(ch.upper()) == 1:
@@ -303,6 +528,12 @@ def _csi_u_event(params):
         if alt:
             return "ALT_" + (ch.upper() if shift else ch.lower())
         return ch.upper() if shift else ch
+    if ctrl and not alt and ch == "\\" and _extended[0]:
+        return CTRL_BACKSLASH
+    if ctrl and shift and not alt and "0" <= ch <= "9" and _extended[0]:
+        return modified(ch, True, False, True)    # CTRL_SHIFT_1
+    if shift and not ctrl and 0x20 < shifted < 0xd800:
+        ch = chr(shifted)                         # "!", ALT_! as ESC ! reads
     if ctrl or alt:
         return modified(ch, ctrl, alt, False)
     return ch
@@ -313,12 +544,15 @@ def _csi_event(params, final):
     edit / function key named by the final byte (or by the first parameter
     for ``~``), prefixed with the modifiers in the second parameter —
     ``ESC [ 1;5 C`` is ``CTRL_RIGHT``, ``ESC [ 3;2 ~`` is ``SHIFT_DELETE``,
-    ``ESC [ 1;5 P`` is ``CTRL_F1``."""
+    ``ESC [ 1;5 P`` is ``CTRL_F1``. The kitty protocol may add the kind of
+    event to the modifiers (``ESC [ 1;5:3 C``): 3, a key going up, is
+    skipped."""
     if final == "u":
         return _csi_u_event(params)
     parts = params.split(";") if params else []
+    mod_s, _sep, kind = (parts[1] if len(parts) > 1 else "").partition(":")
     try:
-        mod = int(parts[1]) if len(parts) > 1 and parts[1] else 1
+        mod = int(mod_s) if mod_s else 1
     except ValueError:
         return "UNKNOWN"
     if final == "~":
@@ -329,6 +563,8 @@ def _csi_event(params, final):
             name = None                       # unknown first parameter
     if name is None or mod < 1:
         return "UNKNOWN"
+    if kind == "3":
+        return _SKIP
     return modified(name, *_modifiers(mod))
 
 
@@ -336,10 +572,12 @@ def _decode(buf):
     """Decode the event at the front of ``buf`` (bytes-like, non-empty).
 
     Returns ``(event, n)``: ``event`` is a key name, a character, a mouse
-    tuple, or ``_SKIP`` (a terminal reply string that was swallowed), and
+    tuple, or ``_SKIP`` (a terminal reply string that was swallowed, a key
+    release), and
     ``n`` the number of bytes it occupied. Returns ``(_MORE, 0)`` when the
     buffer ends inside a sequence and ``(_MORE_STRING, 0)`` when it ends
-    inside an OSC/DCS/APC/PM reply string. Pure: no I/O, no module state."""
+    inside an OSC/DCS/APC/PM reply string. Pure: no I/O, no module state but
+    the opt-in switches (``set_extended_keys`` and the others)."""
     o = buf[0]
     ln = len(buf)
 
@@ -407,6 +645,8 @@ def _decode(buf):
 
     if o < 0x80:
         name = control_key(o)
+        if name is None and o == BACKSLASH_BYTE and _extended[0]:
+            name = CTRL_BACKSLASH
         return (name if name is not None else chr(o)), 1
 
     # UTF-8 multibyte: lead byte + continuation bytes.
@@ -426,15 +666,32 @@ def _decode(buf):
         return "UNKNOWN", j
 
 
+def _track_mods(ev):
+    """``(event, again)``: a decoded event with ``("MODS", bits)`` reduced to
+    changes of ``_mods_held`` (``_SKIP`` when nothing changed). When the focus
+    is lost with a key down, ``("MODS", 0)`` comes first: ``again`` is then
+    True and the bytes of the focus report stay for the next call."""
+    if ev == "FOCUS_OUT":
+        if _mods_held[0]:
+            _mods_held[0] = 0
+            return ("MODS", 0), True
+    elif isinstance(ev, tuple) and ev[0] == "MODS":
+        if ev[1] == _mods_held[0]:
+            return _SKIP, False
+        _mods_held[0] = ev[1]
+    return ev, False
+
+
 def decode_bytes(buf, flush=False):
     """Decode every complete event at the front of ``buf`` (a bytearray),
     consuming the bytes used, and return the events as a list. Bytes of an
     incomplete trailing sequence stay in ``buf`` for the next call, unless
     ``flush`` is True: a lone trailing ESC is then "ESCAPE", a truncated
     reply string is dropped and any other partial tail is reported as
-    "UNKNOWN". Pure (no fd, no module state) — the chunked decoder for an
-    embedding that receives terminal bytes from somewhere other than a tty
-    (a WebSocket, a pty, a test)."""
+    "UNKNOWN". Pure (no fd, no module state but the opt-in switches and,
+    with ``set_mod_events(True)``, the modifiers held: one set per process)
+    — the chunked decoder for an embedding that receives terminal bytes from
+    somewhere other than a tty (a WebSocket, a pty, a test)."""
     events = []
     while buf:
         ev, n = _decode(buf)
@@ -447,6 +704,10 @@ def decode_bytes(buf, flush=False):
                 ev, n = _SKIP, len(buf)
             else:
                 ev, n = "UNKNOWN", len(buf)
+        if _mod_events[0]:
+            ev, again = _track_mods(ev)
+            if again:
+                n = 0
         del buf[:n]
         if ev is _SKIP:
             continue
@@ -720,7 +981,9 @@ class _PosixRawMode:
     ``kitty=True`` pushes the kitty keyboard protocol's disambiguate flag
     (``ESC [ > 1 u``), under which the terminal reports Shift+Enter,
     Ctrl+Tab, Ctrl+letter and friends as CSI u sequences that the decoder
-    always understands. Exit pops it (``ESC [ < u``). Off by default.
+    always understands. Exit pops it (``ESC [ < u``). Off by default. With
+    ``set_kitty_keys(True)`` every instance pushes the full set of flags
+    instead, still one level (see there).
 
     ``inline=N`` (``App.inline``) enters without the alternate screen and
     without clearing it (``ENTER_INLINE``): after the enter string it asks
@@ -784,6 +1047,14 @@ class _PosixRawMode:
         #: 0-based terminal row of the region's top (mouse reports).
         self.mouse_offset = 0
         self._fallback = False
+        # Whether __enter__ pushed a kitty keyboard level; None outside.
+        self._pushed = None
+
+    def _kitty_sequence(self):
+        """The one kitty keyboard push of an enter, or ""."""
+        if _kitty[0]:
+            return _kitty_push()
+        return self.KITTY_ON if self.kitty else ""
 
     def enter_sequence(self):
         """The escape string ``__enter__`` writes for this instance (before
@@ -796,8 +1067,7 @@ class _PosixRawMode:
             seq = self.ENTER_HOVER if self.hover else self.ENTER
         if self.paste:
             seq += self.PASTE_ON
-        if self.kitty:
-            seq += self.KITTY_ON
+        seq += self._kitty_sequence()
         if self.focus:
             seq += self.FOCUS_ON
         return seq
@@ -808,8 +1078,9 @@ class _PosixRawMode:
         mode undoes only what it asked for."""
         if self.plain:
             seq = ""
-            if self.kitty:
-                seq += "\x1b[<u"
+            pushed = self._pushed
+            if self._kitty_sequence() if pushed is None else pushed:
+                seq += _KITTY_POP
             if self.focus:
                 seq += "\x1b[?1004l"
             if self.paste:
@@ -831,7 +1102,10 @@ class _PosixRawMode:
         h = self._height()
         if not inline_rows(self.inline, h):
             self._fallback = True
-            sys.stdout.write(self.INLINE_FALLBACK)
+            # The kitty level was pushed on the main screen and the exit pops
+            # on the alternate one: move it over.
+            push = self._kitty_sequence()
+            sys.stdout.write((_KITTY_POP if push else "") + self.INLINE_FALLBACK + push)
             sys.stdout.flush()
             return
         pos = query_cursor_pos(self.fd, sys.stdout, INLINE_CPR_TIMEOUT)
@@ -871,6 +1145,7 @@ class _PosixRawMode:
         if not self.plain:
             _reset()               # nothing read ahead belongs to this session
         self.region, self._fallback = None, False
+        self._pushed = bool(self._kitty_sequence())
         try:
             sys.stdout.write(self.enter_sequence())
             sys.stdout.flush()
@@ -906,7 +1181,7 @@ class _PosixRawMode:
             # tcsetattr must run even when the write fails (BrokenPipe/EIO
             # at exit used to leave the shell in raw mode) or the wait is
             # interrupted. Plain mode (a prompt) keeps type-ahead.
-            self.region = None
+            self.region = self._pushed = None
             self._restore(termios, termios.TCSADRAIN if self.plain else termios.TCSAFLUSH)
 
     def _restore(self, termios, when):
@@ -1083,9 +1358,16 @@ else:
         incomplete tail waits ESC_TIMEOUT (STRING_TIMEOUT for a reply
         string) for the rest once: then a lone ESC is ESCAPE, an
         unterminated reply string is dropped, and any other partial
-        sequence stays buffered for the next call."""
+        sequence stays buffered for the next call.
+
+        Input that reports nothing (a key release) does not end a blocking
+        wait; the wait for what follows it watches the wake pipe and the
+        reader fds, as ``_wait`` does."""
+        skipped = False
         while True:
             if not _BUF:
+                if block and skipped:
+                    _select(fd, None)          # raises _Woken
                 if not _fill(fd, None if block else 0):
                     return _eof_event()
             ev, n = _decode(_BUF)
@@ -1113,8 +1395,13 @@ else:
                     if ev is _MORE_STRING:
                         _BUF.clear()           # truncated reply: never a key
                     return None                # other partials keep waiting
+            if _mod_events[0]:
+                ev, again = _track_mods(ev)
+                if again:
+                    return ev                  # the focus report stays buffered
             del _BUF[:n]
             if ev is _SKIP:
+                skipped = True
                 continue
             return ev
 

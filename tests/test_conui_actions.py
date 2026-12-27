@@ -447,7 +447,7 @@ class Reports(unittest.TestCase):
                          [("CTRL_1", ("app.sym",)), ("CTRL_I", ("app.tab",)),
                           ("CTRL_SHIFT_P", ("app.palette",))])
         self.assertEqual(km.unreachable("win32", classes=[]),
-                         [("CTRL_1", ("app.sym",)), ("CTRL_SHIFT_P", ("app.palette",))])
+                         [("CTRL_SHIFT_P", ("app.palette",))])
         self.assertIsInstance(km.unreachable(classes=[]), list)
 
 

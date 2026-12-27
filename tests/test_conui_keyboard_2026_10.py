@@ -421,7 +421,7 @@ class TestCsiU(unittest.TestCase):
             self.assertEqual(self._one(raw), name, raw)
 
     def test_functional_and_invalid_codes_are_unknown(self):
-        for raw in (b"\x1b[57358u", b"\x1b[;5u", b"\x1b[97;0u", b"\x1b[55296u"):
+        for raw in (b"\x1b[57361u", b"\x1b[;5u", b"\x1b[97;0u", b"\x1b[55296u"):
             self.assertEqual(self._one(raw), "UNKNOWN", raw)
         self.assertEqual(self._one(b"\x1b[1;5u"), "CTRL_A")    # C0 code, Ctrl not doubled
 

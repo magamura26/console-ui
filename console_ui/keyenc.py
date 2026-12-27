@@ -59,12 +59,20 @@ exactly:
 * Application cursor keys (DECCKM): ``ESC O A`` .. ``ESC O D`` is what the
   pane asked for, and the decoder reads it as ``"UNKNOWN"``. HOME and END
   (``ESC O H`` / ``ESC O F``) and every modified key round-trip.
-* Application keypad (DECKPAM): keyboard.py emits no keypad names (a keypad
-  digit arrives as the digit), so the ``keypad`` mode only matters for the
-  names ``KP_0``..``KP_9``, ``KP_ENTER``, ``KP_PLUS``, ``KP_MINUS``,
-  ``KP_MULTIPLY``, ``KP_DIVIDE``, ``KP_DECIMAL``, ``KP_EQUAL``,
-  ``KP_SEPARATOR`` (``ESC O p`` ..; the decoder reads those as ``UNKNOWN``).
-  Unmodified in normal mode they are the plain character.
+* Application keypad (DECKPAM): keyboard.py emits keypad names only after
+  ``set_keypad_names(True)``, and then ``KP_PLUS``, ``KP_MINUS``, ``KP_STAR``
+  and ``KP_ENTER`` (a keypad digit arrives as the digit). This module also
+  takes ``KP_0``..``KP_9``, ``KP_MULTIPLY`` (the same key as ``KP_STAR``),
+  ``KP_DIVIDE``, ``KP_DECIMAL``, ``KP_EQUAL`` and ``KP_SEPARATOR``. With the
+  ``keypad`` mode they are ``ESC O p`` .. (the decoder reads those as
+  ``UNKNOWN``), with kitty flag 8 the pad's own CSI u codes (57399 ..), else
+  the plain character.
+* ``CTRL_BACKSLASH`` (``set_extended_keys(True)``) is the key ``CTRL_\\``: 0x1c
+  in legacy mode, CSI u in kitty mode. It reads back as ``CTRL_BACKSLASH``
+  with the switch on. ``CTRL_SHIFT_1`` (same switch) has no legacy encoding,
+  like ``CTRL_1``; its CSI u form reads back as ``CTRL_1`` with the switch off.
+* ``SHIFT_BACKSPACE`` in kitty mode (``ESC [ 127 ; 2 u``) reads back as
+  BACKSPACE: the decoder drops that Shift, as the Windows console does.
 * Kitty spellings the decoder produces from CSI u with a control code and a
   modifier (``ALT_CTRL_A``, ``SHIFT_CTRL_A``) are the keys CTRL_ALT_A and
   CTRL_A; they encode as those and read back under the canonical spelling.
@@ -205,8 +213,16 @@ _C0 = {"ENTER": (b"\r", 13), "TAB": (b"\t", 9), "BACKSPACE": (b"\x7f", 127),
 _KEYPAD = {"KP_%d" % i: (str(i), chr(ord("p") + i)) for i in range(10)}
 _KEYPAD.update({"KP_ENTER": ("\r", "M"), "KP_PLUS": ("+", "k"),
                 "KP_MINUS": ("-", "m"), "KP_MULTIPLY": ("*", "j"),
+                "KP_STAR": ("*", "j"),
                 "KP_DIVIDE": ("/", "o"), "KP_DECIMAL": (".", "n"),
                 "KP_EQUAL": ("=", "X"), "KP_SEPARATOR": (",", "l")})
+# Their CSI u codes, sent while the pane has kitty flag 8 (all keys).
+_KEYPAD_U = {"KP_%d" % i: 57399 + i for i in range(10)}
+_KEYPAD_U.update({"KP_DECIMAL": 57409, "KP_DIVIDE": 57410, "KP_MULTIPLY": 57411,
+                  "KP_STAR": 57411, "KP_MINUS": 57412, "KP_PLUS": 57413,
+                  "KP_ENTER": 57414, "KP_EQUAL": 57415, "KP_SEPARATOR": 57416})
+# A second spelling of a key (keynames.CTRL_BACKSLASH).
+_ALIASES = {"CTRL_BACKSLASH": "CTRL_\\"}
 _NAMED_SEQ = frozenset(list(_CURSOR) + list(_SS3_F) + list(_TILDE) + list(_C0)
                        + ["BACKTAB"] + list(_KEYPAD))
 # After ESC these bytes start a sequence in the pane; Alt+<them> is dropped.
@@ -332,6 +348,7 @@ def encode_key(name, modes=None):
             if r is not None:
                 return r
         return name.encode("utf-8")
+    name = _ALIASES.get(name, name)
     parts = _split(name)
     if parts is None:
         return b""
@@ -372,6 +389,8 @@ def _encode(name, ctrl, alt, shift, base, m):
         ch, final = _KEYPAD[base]
         if m.keypad and not mods:
             return SS3 + final.encode("ascii")
+        if kitty & 8:
+            return _csi_u(_KEYPAD_U[base], _mod(ctrl, alt, shift))
         base = ch
         if base == "\r":
             return _encode(name, ctrl, alt, shift, "ENTER", m)

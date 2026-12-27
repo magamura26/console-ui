@@ -23,6 +23,16 @@ for _o in range(1, 27):
     CONTROL_KEYS.setdefault(_o, "CTRL_" + chr(_o + 64))
 del _o
 
+# Ctrl+\, the control byte 0x1c. Not in CONTROL_KEYS: the POSIX decoder has
+# always delivered the raw character, and applications bind that; the name is
+# used where the key had none, or with ``keyboard.set_extended_keys(True)``.
+BACKSLASH_BYTE = 0x1c
+CTRL_BACKSLASH = "CTRL_BACKSLASH"
+
+# The numeric-pad keys with a name of their own, and the key each one is
+# without it (``keyboard.set_keypad_names`` chooses which is reported).
+KEYPAD_KEYS = {"KP_PLUS": "+", "KP_MINUS": "-", "KP_STAR": "*", "KP_ENTER": "ENTER"}
+
 # Modifier prefixes in the order they are spelled: "CTRL_ALT_SHIFT_RIGHT".
 MOD_ORDER = ("CTRL", "ALT", "SHIFT")
 
@@ -50,3 +60,22 @@ def modified(name, ctrl=False, alt=False, shift=False):
         parts.append("SHIFT")
     parts.append(name)
     return "_".join(parts)
+
+
+def keypad_fallback(name):
+    """The key a numeric-pad name stands for when nothing binds it:
+    ``"KP_PLUS"`` -> ``"+"``, ``"CTRL_KP_ENTER"`` -> ``"CTRL_ENTER"``. Shift
+    is dropped in front of a character (``"SHIFT_KP_PLUS"`` -> ``"+"``).
+    None when ``name`` is not a numeric-pad name."""
+    if not isinstance(name, str) or "KP_" not in name:
+        return None
+    held, rest = set(), name
+    for mod in MOD_ORDER:
+        if rest.startswith(mod + "_"):
+            held.add(mod)
+            rest = rest[len(mod) + 1:]
+    plain = KEYPAD_KEYS.get(rest)
+    if plain is None:
+        return None
+    return modified(plain, "CTRL" in held, "ALT" in held,
+                    "SHIFT" in held and len(plain) > 1)

@@ -20,7 +20,10 @@ Key string
     A key name as ``keyboard.read_key`` returns it: ``"F5"``, ``"CTRL_K"``,
     ``"ALT_x"``, ``"a"``, ``" "``. A **chord** is two or three key names
     joined by one space: ``"CTRL_K CTRL_S"``. (The space key itself cannot be
-    part of a chord.) ``"SHIFT_TAB"`` is read as ``"BACKTAB"``.
+    part of a chord.) ``"SHIFT_TAB"`` is read as ``"BACKTAB"``. The names
+    ``"KP_PLUS"``, ``"KP_MINUS"``, ``"KP_STAR"``, ``"KP_ENTER"`` (the numeric
+    pad) and ``"CTRL_BACKSLASH"`` arrive once the application asks for them
+    (``keyboard.set_keypad_names``, ``keyboard.set_extended_keys``).
 Action id
     Dotted lower-case ASCII, ``[a-z0-9_]+(\\.[a-z0-9_]+)+``.
 Handler
@@ -133,7 +136,7 @@ MAX_CHORD = 3
 PRIORITY = 50
 
 _ID = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)+$")
-_NAME = re.compile(r"^[A-Z][A-Z0-9]*$")
+_NAME = re.compile(r"^(?:KP_)?[A-Z][A-Z0-9]*$")      # F5, PGUP, KP_PLUS
 _MODS = ("CTRL", "ALT", "SHIFT", "META")
 _MOD_TEXT = {"CTRL": "Ctrl", "SHIFT": "Shift", "ALT": "Alt", "META": "Meta"}
 
@@ -214,6 +217,8 @@ def _keys_tuple(keys):
 
 
 _KEY_TEXT = {}          # key string -> display text (key_text)
+_NAME_TEXT = {"KP_PLUS": "Num+", "KP_MINUS": "Num-", "KP_STAR": "Num*",
+              "KP_ENTER": "NumEnter", "BACKSLASH": "\\"}
 
 
 def key_text(key):
@@ -235,7 +240,7 @@ def key_text(key):
         while len(parts) > 1 and parts[0] in _MOD_TEXT:
             mods.append(_MOD_TEXT[parts.pop(0)])
         rest = "_".join(parts)
-        mods.append(rest if len(rest) <= 3 else rest.title())
+        mods.append(_NAME_TEXT.get(rest) or (rest if len(rest) <= 3 else rest.title()))
         out.append("+".join(mods))
     text = " ".join(out)
     if len(_KEY_TEXT) < 512:
@@ -597,10 +602,17 @@ class ActionRegistry:
 # ---------------------------------------------------------------------------
 # Keymap
 # ---------------------------------------------------------------------------
-def _reachable(key, platform):
+def _reachable(key, platform, kitty=False, extended=False):
     """False when ``platform``'s reader cannot report ``key`` (a heuristic
-    over the decoders in ``keyboard.py`` / ``keyboard_win.py``; the kitty
-    keyboard protocol, when a terminal speaks it, reports more)."""
+    over the decoders in ``keyboard.py`` / ``keyboard_win.py``). ``kitty``:
+    the terminal speaks the kitty keyboard protocol and was asked for it
+    (``keyboard.set_kitty_keys``; POSIX only). ``extended``:
+    ``keyboard.set_extended_keys`` is on. A numeric-pad name counts as
+    reported on Windows, where only ``keyboard.set_keypad_names`` is
+    needed."""
+    if key == "\x1c":
+        # Ctrl+\ from a POSIX terminal, until it is named CTRL_BACKSLASH
+        return not (extended or platform.startswith("win"))
     if len(key) == 1:
         return True
     parts = key.split("_")
@@ -608,22 +620,38 @@ def _reachable(key, platform):
     while len(parts) > 1 and parts[0] in _MODS:
         mods.append(parts.pop(0))
     rest = "_".join(parts)
-    if not mods:
-        return True
+    win = platform.startswith("win")
+    kitty = kitty and not win
     if "META" in mods:
         return False
-    win = platform.startswith("win")
+    if rest.startswith("KP_"):
+        from .keynames import KEYPAD_KEYS       # here: this module loads alone
+        # without kitty a POSIX terminal sends the same bytes as the main key
+        return (win or kitty) and rest in KEYPAD_KEYS
+    if not mods:
+        return True
+    if rest == "BACKSLASH":
+        return mods == ["CTRL"] and (win or extended)
     if len(rest) == 1:
         # a printable base: Ctrl+letter and Alt+letter are all there is
+        # (and with the kitty protocol Ctrl, Alt or both with any character)
+        if kitty and mods in (["CTRL"], ["ALT"], ["CTRL", "ALT"]):
+            return not (extended and key == "CTRL_\\")     # CTRL_BACKSLASH then
+        if mods == ["CTRL", "SHIFT"] and rest in "0123456789":
+            return extended and (win or kitty)
         if mods == ["CTRL"]:
+            if win and rest in "0123456789":
+                return True
             if not rest.isalpha() or not rest.isascii():
                 return False
             if win:
                 return True
             return rest.upper() not in ("H", "I", "J", "M")   # BACKSPACE TAB ENTER
         if mods == ["ALT"]:
-            return rest.isalpha() if win else True
+            return rest.isalpha() or extended if win else True
         return False                    # Ctrl+Shift+P, Shift+a, Ctrl+Alt+x
+    if kitty:
+        return key != "SHIFT_BACKSPACE"         # reported as BACKSPACE
     if rest in ("TAB", "BACKTAB", "ESCAPE", "BACKSPACE"):
         return False if win else mods == ["ALT"]
     if rest == "ENTER":
@@ -919,10 +947,12 @@ class Keymap:
                 out.append((key, scope, cls, uniq))
         return out
 
-    def unreachable(self, platform=None, classes=None):
+    def unreachable(self, platform=None, classes=None, kitty=False, extended=False):
         """Bound keys the platform's reader cannot report, as ``[(key
         string, (action id, ...))]``. ``platform``: a ``sys.platform`` value
-        (default: this one). A heuristic, see ``_reachable``."""
+        (default: this one). ``kitty``: the terminal reports keys through
+        the kitty protocol; ``extended``: ``keyboard.set_extended_keys`` is
+        on. A heuristic, see ``_reachable``."""
         platform = sys.platform if platform is None else platform
         found = {}
         for _scope, _cls, table in self._scan(classes):
@@ -930,7 +960,7 @@ class Keymap:
                 ids = [a.id for a in entries if not isinstance(a, _ChordStart)]
                 if not ids:
                     continue
-                if all(_reachable(p, platform) for p in split_keys(key)):
+                if all(_reachable(p, platform, kitty, extended) for p in split_keys(key)):
                     continue
                 cur = found.setdefault(key, [])
                 for i in ids:
