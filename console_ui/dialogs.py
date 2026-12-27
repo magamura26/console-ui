@@ -2309,9 +2309,11 @@ class ProgressDialog(Widget):
         widgets = app.widgets
         if self not in widgets:
             app.add(self)
+            app.invalidate()
         elif any(w not in app._blockers for w in widgets[widgets.index(self) + 1:]):
             widgets.remove(self)
             widgets.append(self)
+            app.invalidate()
 
     # ---- buttons --------------------------------------------------------------
     def _labels(self):
