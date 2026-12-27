@@ -145,8 +145,9 @@ extend the package generically rather than reach around it.
 `console_ui` stays pure Python and needs nothing else. The hot paths (the
 lean renderer, colour and SGR building, the drawing primitives `text`,
 `fill`, `cells`, the dirty-cell settle, character widths, the terminal
-emulator with its history, the syntax tokenizer, and the PNG, GIF and JPEG
-decoders and image scaling) also exist as a compiled extension,
+emulator with its history, the syntax tokenizer, the PNG, GIF and JPEG
+decoders, image scaling, the cells of the `Image` widget and the sixel
+encoder) also exist as a compiled extension,
 `console_ui_core`, written in Rust with PyO3 (source in `rust/`). When it is
 importable it is used; when it is not, nothing changes. Output is the same
 byte for byte: the test suite runs on both backends.

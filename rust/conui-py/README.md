@@ -37,6 +37,8 @@ The environment variable `CONUI_CORE` forces one: `py`, `rust` or `auto`
 - the terminal emulator and its history
 - the syntax tokenizer
 - the PNG, GIF and JPEG decoders and image scaling
+- pictures on the screen: the cells of the `Image` widget and the sixel
+  encoder
 
 ## Wheels
 

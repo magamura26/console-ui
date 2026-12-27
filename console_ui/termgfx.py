@@ -26,10 +26,16 @@ chosen by the application.
 import os
 import re
 
-from . import _lazy
+from . import _accel, _lazy
 
 __all__ = ["kitty_upload", "kitty_place", "kitty_unplace", "kitty_delete",
            "sixel", "auto_protocol", "new_id"]
+
+#: The compiled accelerator or None (see _accel). Its ``sixel`` gives the
+#: string the code below gives. It is found by name: an accelerator
+#: without it (an older wheel of the same ``CORE_ABI``) loads and this
+#: module does the work.
+_core = _accel.core
 
 _ESC = "\x1b"
 _ST = "\x1b\\"
@@ -121,6 +127,11 @@ def sixel(bitmap):
     if not w or not h:
         return ""
     d = bitmap.data
+    kernel = getattr(_core, "sixel", None)
+    if kernel is not None:
+        out = kernel(d, w, h)
+        if out is not None:          # None: left to the code below
+            return out
     n = w * h
     # palette index per pixel, by adding the three channels' shares as one
     # big number (no byte can overflow: the largest index is 251) ...

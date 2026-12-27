@@ -2,7 +2,8 @@
 
 The optional Rust accelerator of `console-ui`: the lean renderer, colour and
 SGR building, the drawing primitives, the dirty-cell settle, character widths,
-the PNG, GIF and JPEG decoders, image scaling, the terminal-emulator kernels
+the PNG, GIF and JPEG decoders, image scaling, the cells of the `Image`
+widget, the sixel encoder, the terminal-emulator kernels
 used by conmux and the syntax tokenizer. Output is the same byte for byte as
 the pure-Python code; `console-ui` uses it when it is installed and matches
 `CORE_ABI`, and works without it.

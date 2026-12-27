@@ -6,6 +6,7 @@
 
 pub mod colour;
 pub mod drain;
+pub mod gfx;
 pub mod image;
 pub mod settle;
 pub mod syntax;

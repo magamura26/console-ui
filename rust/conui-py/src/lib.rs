@@ -15,6 +15,7 @@ use pyo3::ffi;
 use pyo3::prelude::*;
 
 mod write;
+mod gfx;
 mod image;
 mod lists;
 mod oracle;
@@ -160,6 +161,8 @@ fn console_ui_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(image::jpeg_scan, m)?)?;
     m.add_function(wrap_pyfunction!(image::scale_rgba, m)?)?;
     m.add_function(wrap_pyfunction!(image::jpeg_rgba, m)?)?;
+    m.add_function(wrap_pyfunction!(gfx::image_cells, m)?)?;
+    m.add_function(wrap_pyfunction!(gfx::sixel, m)?)?;
     m.add_class::<syntax::SyntaxEngine>()?;
     m.add_function(wrap_pyfunction!(syntax::syntax_new, m)?)?;
     m.add_function(wrap_pyfunction!(syntax::syntax_unicode, m)?)?;

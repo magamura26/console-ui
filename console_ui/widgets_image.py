@@ -29,12 +29,19 @@ picture becomes a brightness ramp of ASCII characters.
 """
 import time
 
-from . import termgfx
+from . import _accel, termgfx
 from .imagefmt import ImageError, load_frames
 from .screen import hex_to_rgb
 from .widgets import Widget, register
 
 __all__ = ["Image"]
+
+#: The compiled accelerator or None (see _accel). Its kernel
+#: ``image_cells`` turns the pixels of a frame into cells and gives what
+#: the code below gives. It is found by name: an accelerator without it
+#: (an older wheel of the same ``CORE_ABI``) loads and this module does
+#: the work.
+_core = _accel.core
 
 _RAMP = " .:-=+*#%@"
 #: pixels per cell, across and down
@@ -352,6 +359,21 @@ class Image(Widget):
                self.cell_aspect, self.frame_index, back, plain, self.threshold)
         if self._cells is not None and self._cells[0] == key:
             return self._cells[1]
+        rows = None
+        kernel = getattr(_core, "image_cells", None)
+        if kernel is not None:
+            img, ox, oy = self._fitted(cw, ch)
+            # None: arguments the kernel does not take; the code below runs
+            rows = kernel(img.data, img.w, img.h, ox, oy, cw, ch,
+                          self.mode, bool(plain), back, self.threshold)
+        if rows is None:
+            rows = self._cell_rows_py(cw, ch, back, plain)
+        object.__setattr__(self, "_cells", (key, rows))
+        return rows
+
+    def _cell_rows_py(self, cw, ch, back, plain):
+        """The rows of ``_cell_rows`` worked out here: the reference for the
+        kernel ``image_cells`` of the accelerator."""
         px = self._pixels(cw, ch, back)
         sx, sy = _GRAIN[self.mode]
         if plain:
@@ -364,7 +386,6 @@ class Image(Widget):
             block = px[r * sy:(r + 1) * sy]
             rows.append([build([line[c * sx:(c + 1) * sx] for line in block], back)
                          for c in range(cw)])
-        object.__setattr__(self, "_cells", (key, rows))
         return rows
 
     # one cell from its block of pixels: block[row][column]
