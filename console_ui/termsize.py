@@ -6,7 +6,9 @@ returns, step for step: the ``COLUMNS`` and ``LINES`` environment variables
 win when they hold a positive integer, the missing dimension comes from
 ``os.get_terminal_size`` on the descriptor of the process's real stdout
 (``sys.__stdout__``), and a failed query or a zero answer falls back to
-*fallback*. The result is an ``os.terminal_size`` named tuple.
+*fallback*. The result is an ``os.terminal_size`` named tuple. The
+``shutil`` meant is the one of Python 3.14: an older one (Python 3.9) hands
+a zero answer on, and this module takes the fallback there too.
 
 ``shutil`` pulls in ``fnmatch``, ``bz2``, ``lzma`` and ``zstd`` (about 30 ms
 of start-up on a slow disk) for this one function; ``console_ui`` calls this

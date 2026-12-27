@@ -189,8 +189,18 @@ def _env(**kw):
     return patch
 
 
+def _shutil_fills_zeroes():
+    """Whether ``shutil.get_terminal_size`` of this Python takes the fallback
+    for a dimension the terminal reports as zero. An older one (Python 3.9)
+    returns the zero. Call it with COLUMNS and LINES unset."""
+    with mock.patch("os.get_terminal_size", lambda fd: os.terminal_size((0, 0))):
+        return tuple(shutil.get_terminal_size((7, 5))) == (7, 5)
+
+
 class TermSize(unittest.TestCase):
-    def _same(self, fallback=None, query=None):
+    def _same(self, fallback=None, query=None, like_shutil=True):
+        """The size from ``termsize``, checked against ``shutil`` unless
+        ``like_shutil`` is false."""
         args = () if fallback is None else (fallback,)
         patches = []
         if query is not None:
@@ -203,7 +213,8 @@ class TermSize(unittest.TestCase):
         finally:
             for p in patches:
                 p.stop()
-        self.assertEqual(got, want)
+        if like_shutil:
+            self.assertEqual(got, want)
         self.assertIsInstance(got, os.terminal_size)
         return got
 
@@ -239,9 +250,12 @@ class TermSize(unittest.TestCase):
     def test_zero_answer_uses_the_fallback_per_dimension(self):
         p = _env()
         self.addCleanup(p.stop)
-        got = self._same((77, 55), query=lambda fd: os.terminal_size((0, 20)))
+        # termsize never gives a zero, whatever the shutil of this Python
+        # does: the two are compared only where shutil fills the zero too
+        like = _shutil_fills_zeroes()
+        got = self._same((77, 55), query=lambda fd: os.terminal_size((0, 20)), like_shutil=like)
         self.assertEqual(tuple(got), (77, 20))
-        got = self._same((77, 55), query=lambda fd: os.terminal_size((120, 0)))
+        got = self._same((77, 55), query=lambda fd: os.terminal_size((120, 0)), like_shutil=like)
         self.assertEqual(tuple(got), (120, 55))
 
     def test_no_stdout_at_all(self):
