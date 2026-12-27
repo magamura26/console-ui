@@ -7,6 +7,10 @@ set -e
 cd "$(dirname "$0")/.."
 PY=${PYTHON:-python3}
 if [ "$1" = "--uninstall" ]; then exec "$PY" -m pip uninstall -y console-ui-core; fi
+# The binary must not hold this machine's paths: the Cargo home, which is in
+# the file names of every panic message, is written as /cargo. Flags of the
+# caller (RUSTFLAGS) are not used.
+export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
 out=rust/target/wheels
 rm -f "$out"/console_ui_core-*.whl
 "$PY" -m maturin build --release -i "$PY" -m rust/conui-py/Cargo.toml -o "$out"

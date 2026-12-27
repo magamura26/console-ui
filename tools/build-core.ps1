@@ -16,6 +16,11 @@ if ($Uninstall) {
 }
 $cargo = Join-Path $env:USERPROFILE ".cargo\bin"
 if ((Test-Path $cargo) -and ($env:PATH -notlike "*$cargo*")) { $env:PATH = "$cargo;$env:PATH" }
+# The binary must not hold this machine's paths: the Cargo home, which is in
+# the file names of every panic message, is written as /cargo. Flags of the
+# caller (RUSTFLAGS) are not used.
+$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
+$env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$cargoHome=/cargo"
 $out = "rust\target\wheels"
 Get-ChildItem $out -Filter "console_ui_core-*.whl" -ErrorAction SilentlyContinue | Remove-Item
 python -m maturin build --release -i python -m rust\conui-py\Cargo.toml -o $out

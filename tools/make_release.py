@@ -48,10 +48,15 @@ def build_wheels(distro):
         old.unlink()
     env = dict(os.environ)
     env["PATH"] = str(Path.home() / ".cargo" / "bin") + os.pathsep + env["PATH"]
+    # The binaries must not hold this machine's paths: the Cargo home, which
+    # is in the file names of every panic message, is written as /cargo.
+    env["CARGO_ENCODED_RUSTFLAGS"] = "--remap-path-prefix=%s=/cargo" % (
+        env.get("CARGO_HOME") or Path.home() / ".cargo")
     run([sys.executable, "-m", "maturin", "build", "--release",
          "-m", str(REPO / "rust" / "conui-py" / "Cargo.toml"), "-o", str(WHEELS),
          "-i", *("python" + v for v in PYTHONS)], env=env, cwd=REPO)
     wsl('export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"; '
+        'export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"; '
         'CARGO_TARGET_DIR="$HOME/conui-build/target" python3 -m maturin build --release --zig '
         "--target x86_64-unknown-linux-gnu --compatibility manylinux_2_28 "
         "-m rust/conui-py/Cargo.toml -o dist/core-wheels -i "
