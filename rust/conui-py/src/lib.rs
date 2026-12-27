@@ -15,6 +15,7 @@ use pyo3::ffi;
 use pyo3::prelude::*;
 
 mod write;
+mod diff;
 mod gfx;
 mod image;
 mod lists;
@@ -136,7 +137,9 @@ fn edge_cells(at: &Bound<'_, pyo3::types::PyList>, mask: i64) -> PyResult<Vec<(u
     Ok(result)
 }
 
-#[pymodule]
+// gil_used: the kernels read borrowed list items, so an interpreter without
+// the GIL turns it on when it imports this (PyO3's default is false).
+#[pymodule(gil_used = true)]
 fn console_ui_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add("CORE_ABI", conui_core::CORE_ABI)?;
@@ -163,6 +166,7 @@ fn console_ui_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(image::jpeg_rgba, m)?)?;
     m.add_function(wrap_pyfunction!(gfx::image_cells, m)?)?;
     m.add_function(wrap_pyfunction!(gfx::sixel, m)?)?;
+    m.add_function(wrap_pyfunction!(diff::line_opcodes, m)?)?;
     m.add_class::<syntax::SyntaxEngine>()?;
     m.add_function(wrap_pyfunction!(syntax::syntax_new, m)?)?;
     m.add_function(wrap_pyfunction!(syntax::syntax_unicode, m)?)?;

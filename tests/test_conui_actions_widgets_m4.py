@@ -115,7 +115,10 @@ class TreeTableKeys(unittest.TestCase):
 class DiffViewKeys(unittest.TestCase):
     def test_rebind(self):
         app = _app()
-        v = DiffView(0, 0, 40, 6, ["x"] * 30, ["x"] * 15 + ["y"] + ["x"] * 14, context=1)
+        # context 3: the diff needs more rows than the view has, or there is
+        # nothing to page. One change (Rust) or two (Python), both right, give
+        # as few as 6 rows with context 1.
+        v = DiffView(0, 0, 40, 6, ["x"] * 30, ["x"] * 15 + ["y"] + ["x"] * 14, context=3)
         app.add(v)
         app._focus_widget(v)
         app.keymap.bind("diff.toggle_mode", "t")

@@ -5,6 +5,7 @@
 //! here. Keeping the logic Python-free lets `cargo test` cover it directly.
 
 pub mod colour;
+pub mod diff;
 pub mod drain;
 pub mod gfx;
 pub mod image;

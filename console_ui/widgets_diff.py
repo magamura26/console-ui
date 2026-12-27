@@ -2,8 +2,8 @@
 widgets_diff.py — ``DiffView``: two texts compared, unified or side by side.
 
 ``DiffView(x, y, w, h, a_lines, b_lines, mode="unified", context=3,
-a_title=None, b_title=None)`` runs ``difflib.SequenceMatcher`` over the two
-line lists and shows the result:
+a_title=None, b_title=None)`` compares the two line lists (:func:`line_opcodes`)
+and shows the result:
 
 * ``mode="unified"``: one column of rows; removed lines (``-``), added lines
   (``+``) and context, with a line number per side (``a`` then ``b``);
@@ -53,11 +53,18 @@ import bisect
 import difflib
 import re
 
+from . import _accel
 from .screen import BOLD, display_width, resolve_color
 from .actions import widget_action
 from .widgets import (Widget, _nav, draw_scrollbar, register)
 
 __all__ = ["DiffView", "diff_rows", "line_opcodes"]
+
+#: The compiled accelerator or None (see _accel). Its kernel
+#: ``line_opcodes`` diffs two lists of lines. It is found by name: with an
+#: accelerator that lacks it (an older wheel of the same ``CORE_ABI``)
+#: ``_line_opcodes_py`` does the work.
+_core = _accel.core
 
 _TOKEN = re.compile(r"\s+|\w+|[^\w\s]", re.UNICODE)
 _WORD_CACHE_MAX = 512
@@ -101,6 +108,29 @@ def _blocks_to_opcodes(blocks, la, lb):
 
 def line_opcodes(a, b):
     """Opcodes of ``a`` -> ``b`` like ``SequenceMatcher(...).get_opcodes()``.
+
+    The accelerator does two lists of ``str`` when it is loaded. Its diff may
+    match other lines than the Python one where both are right, and never
+    changes more lines than that one, up to 2**30 pairs of lines that both
+    sides have (beyond, it may). Anything else (tuples, a subclass of ``list``
+    or ``str``, more than 2**26 lines) is diffed in Python also then, so the
+    same text as lists and as tuples can give different opcodes, both valid.
+
+    The call cannot be cancelled. The time of the accelerator grows about as
+    the number of lines; its slow case is long texts with little in common and
+    no unique line (400 000 lines a side of 20 distinct ones: about 5 s)."""
+    fn = getattr(_core, "line_opcodes", None)
+    ops = None
+    if fn is not None:
+        try:
+            ops = fn(a, b)
+        except Exception:  # noqa: BLE001 - no memory for the result, say
+            ops = None
+    return _line_opcodes_py(a, b) if ops is None else ops
+
+
+def _line_opcodes_py(a, b):
+    """:func:`line_opcodes` in Python, the reference.
 
     Small inputs go straight to ``SequenceMatcher``. A big one is first cut at
     its common prefix / suffix and at lines that occur exactly once on each
