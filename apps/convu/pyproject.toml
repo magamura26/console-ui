@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "convu"
-version = "1.1.1"
+version = "1.2.0"
 description = "A viewer, editor and file comparator for the terminal, built on console-ui."
 readme = "README.md"
 requires-python = ">=3.9"

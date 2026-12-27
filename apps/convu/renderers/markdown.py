@@ -7,10 +7,11 @@ layout. The source viewer remains available for the original text.
 
 from console_ui.widgets_ext import MarkdownView
 
-from ..core.document import safe
+from ..core.document import RELEASED, safe, trouble
 from ..core.renderer_base import BaseRenderer
 
 PREVIEW_LIMIT = 2 * 1024 * 1024
+SUFFIXES = (".md", ".markdown", ".mkd", ".mdown", ".mdx")
 
 
 def recognized(doc):
@@ -19,7 +20,7 @@ def recognized(doc):
         and doc.view.syntax == "markdown"
         and (
             getattr(doc, "untitled", False)
-            or doc.name.lower().endswith((".md", ".markdown", ".mkd", ".mdown", ".mdx"))
+            or doc.name.lower().endswith(SUFFIXES)
         )
     )
 
@@ -27,6 +28,8 @@ def recognized(doc):
 def _read(doc, encoding=None):
     source = getattr(doc, "buffer", None)
     if source is None:
+        if doc.partial:
+            raise ValueError(RELEASED)
         source = doc.source
         source.refresh()
     size = source.size
@@ -35,6 +38,8 @@ def _read(doc, encoding=None):
     data = bytearray()
     while len(data) < size:
         chunk = source.read(len(data), min(65536, size - len(data)))
+        if chunk is None:
+            raise ValueError(trouble(source) or "File is not fully available yet.")
         if (
             not isinstance(chunk, (bytes, bytearray, memoryview))
             or not chunk

@@ -1,4 +1,4 @@
-# ConVU 1.1 Viewer & Editor
+# ConVU 1.2 Viewer & Editor
 
 ConVU is a terminal viewer and text editor built on ConsoleUI. It uses the same paged file viewer as the ConMux file manager. It runs locally on Windows and Linux without a ConMux server.
 
@@ -74,6 +74,14 @@ Markdown preview and live preview require a Markdown filename (`.md`, `.markdown
 
 In Markdown preview use `[` and `]` to select links and Enter to follow a heading. External destinations appear in a message. The preview uses ConsoleUI Markdown, including tables and highlighted fences. Images appear as links or alt text. It does not interpret arbitrary HTML. Preview is limited to 2 MiB. Source outlines cover Markdown headings and Python definitions up to 512 KiB and 500 entries.
 
+### Pictures
+
+PNG, GIF, BMP, PGM, PPM and JPEG files open as pictures drawn with cells, animated GIFs play. F4 switches between the picture and its bytes in hex. **View → Picture** returns to it from any view, and **View → Source** shows the bytes as text. Find, bookmarks and Go to work on the bytes and switch to hex first. The last row shows the format, the size in pixels and the size of the file.
+
+A picture may have up to 16 million pixels, a file up to 61 MiB. Progressive and CMYK JPEG, compressed BMP and BMP with less than 24 bits per pixel are not supported. A picture that cannot be shown opens in hex, with the reason on its last row. Larger pictures decode in the background, one at a time.
+
+A decode cannot be interrupted, so ConVU estimates its time from the headers and opens a picture in hex when it would take more than about two seconds. With `console-ui-core` that is rare: a photograph of 16 million pixels passes. Mostly large 16-bit pictures and large GIF animations reach the limit. In pure Python the limit is near one million pixels for a photograph, 0.7 million for a PNG with transparency and 3.9 million for an 8-bit PPM.
+
 ## Compare
 
 Open two tabs and select **Compare → Tile** to scroll them independently. In viewer mode Tab moves focus. Use Ctrl+Tab while editing. Drag the divider to adjust widths. Below 36 columns the focused tile fills the workspace. **Compare → Difference** compares snapshots of the source, including line endings. Use **n / N** to jump between hunks, **m** to change split or unified layout, Enter to expand a fold, and the arrow keys to scroll. Below 56 columns a diff uses unified layout. Unsaved sides show revision markers. Use Compare → Compare with saved to check a modified buffer against its last saved file. Refresh comparison rebuilds a stale diff.
@@ -99,7 +107,54 @@ workspace.open_path("notes.md")
 workspace.set_mode("editor")
 ```
 
-Use `apps.convu.embed` in the checkout. The host supplies the event loop, resize handling, menu and shortcuts. Bind actions from `workspace.commands()` through `workspace.invoke(id)`. Call `workspace.request_close(callback)` before quitting. Only quit when the callback receives True. For a single pane, pass a `DocumentSession` and host to `DocumentPane`. Detach preserves the session. Dispose releases it. Injected sources are borrowed by default. Use `owns_source=True` to transfer ownership.
+Use `apps.convu.embed` in the checkout and `convu.embed` when installed, never both in one program. The host supplies the event loop, resize handling, menu and shortcuts. Bind actions from `workspace.commands()` through `workspace.invoke(id)`. Call `workspace.request_close(callback)` before quitting. Only quit when the callback receives True. For a single pane, pass a `DocumentSession` and host to `DocumentPane`. Detach preserves the session. Dispose releases it. Injected sources are borrowed by default. Use `owns_source=True` to transfer ownership.
+
+### Ask what a file is
+
+`describe(path_or_source, name=None)` returns `"text"`, `"markdown"`, `"binary"`, `"image"`, `"archive"` or `"unreadable"` without building a view. It reads at most the first 64 KiB with the detection a session uses. A source has no file name, so pass `name` to recognize Markdown. `"archive"` means a ZIP or an uncompressed TAR. A session opens those in hex. A folder, a missing file, or a source that raises an exception is `"unreadable"`. A source whose first bytes have not arrived is `"text"`, or `"markdown"` by its name.
+
+### Change the document of a pane
+
+```python
+from convu.embed import DocumentSession
+
+session = DocumentSession.open(path)    # OSError when the file cannot be opened
+shown = False
+try:
+    shown = pane.show(session)
+finally:
+    if not shown:
+        session.close()
+```
+
+`DocumentPane.show(session, *, discard=False)` replaces the document, disposes the old session and closes its file. The pane keeps its focus, position and size. The result is False when the old document is being saved, or has unsaved changes and `discard` is not set. It raises `ValueError` when the pane cannot show the new session, for example a closed one. After any exception the old document is on screen again. In all these cases the new session is still yours to close. Markdown opens as source. Call `pane.set_mode("markdown")` for the preview. Pictures open as pictures, and `pane.invoke("hex")` switches to hex and back.
+
+### Show a source of your own
+
+`DocumentSession.from_source(source, name, owns_source=True)` shows bytes from anywhere, for example a `BlockSource` that fetches them over a network. A read may return `PENDING`. When the first bytes arrive the pane decides between text, hex and picture. A picture waits for its bytes without holding a thread.
+
+A picture of more than 64 KiB is read on a thread of its own, so the source must allow reads from another thread, as `BlockSource` does. A source should report a failure through `error`. If `read` raises instead, the pane shows the reason and stays usable.
+
+### Let others change the file
+
+An open viewer keeps its file open. On Windows others can still delete, rename, write or truncate the file, but they cannot replace it with another file or rename the folder it is in. Call `pane.release()` first. It closes the file and keeps the drawn page, with up to 1 MiB of the file around it. A file of up to 1 MiB stays fully readable. In a larger one a search, a jump or a preview that needs other parts ends with the message `File released. Reload to read on.` Editing continues, because the editor works on a private copy. A switch to the editor that is still copying the file is cancelled, no event reports it, and the viewer stays. Call `show()` with a new session, or `workspace.invoke("reload")`, to read the file again. The result is False during a save and for sources you supplied. For a workspace, release each pane in `workspace.panes.values()`.
+
+### Save from a hosted editor
+
+A `DocumentPane` alone cannot save. Use a `DocumentWorkspace` without the features you do not need. `save`, `save_as`, `reload` and `close` are always among its commands.
+
+```python
+workspace = app.add(DocumentWorkspace(DocumentHost(app), features=("viewer", "editor")))
+workspace.x, workspace.y, workspace.w, workspace.h = app.page_rect()
+workspace.open_path("notes.txt")
+workspace.set_mode("editor")
+app.focus_idx = 1               # the document, after the tab row
+
+workspace.invoke("save")        # also save_as, reload and close
+workspace.request_close(lambda closed: app.quit() if closed else None)
+```
+
+`save` returns before a long save ends. The host's `notify` then receives an event of kind `saved`, and `closed` after a document closes. The commands bring their own questions about conflicts, overwriting and unsaved changes. With `features=("viewer",)` there is no editor, but the same four commands work. They save what the host changed itself through `doc.promote()` and `doc.buffer.edit()`. Run `python -m examples.convu_embed --edit notes.txt` for a complete host.
 
 ## Verification
 

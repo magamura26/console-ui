@@ -11,7 +11,7 @@ class ViewerApp(App):
     LOGO = "CONVU"
 
     def __init__(self, paths=(), diff=False, edit=False):
-        super().__init__(title="ConVU 1.1 Viewer & Editor", system_menu=False)
+        super().__init__(title="ConVU 1.2 Viewer & Editor", system_menu=False)
         self.groups = {}
         self.chrome = "hotkeys"
         self.show_size = False
@@ -97,6 +97,9 @@ class ViewerApp(App):
                 if row <= view.top:
                     location += "  " + heading
                     break
+        elif mode == "image" and doc.picture is not None:
+            pos = size = None
+            location = doc.picture.status_text()
         else:
             start, pos = doc.view.visible_range()
             size = doc.view.size
@@ -213,7 +216,7 @@ class ViewerApp(App):
         from console_ui import __version__
 
         return [
-            "ConVU 1.1 Viewer & Editor",
+            "ConVU 1.2 Viewer & Editor",
             f" made with console_ui v{__version__}",
             "(c)2026 - dprezzz of DEF IT",
         ]
@@ -254,7 +257,7 @@ class ViewerApp(App):
                 self.hotkeys += [("F1", "Help")]
             elif self.ws.active.widget is self.ws.active.preview:
                 self.hotkeys += [("[ ]", "Links"), ("Enter", "Follow")]
-            elif not self.ws.active.view.hex:
+            elif not self.ws.active.view.hex and self.ws.active.state.mode != "image":
                 self.hotkeys += [("F2", "Wrap")]
             if self.ws.active.state.mode != "editor" and not self.ws.active.can_edit:
                 self.hotkeys.insert(0, ("", "Read-only"))

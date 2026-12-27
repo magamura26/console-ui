@@ -4,6 +4,7 @@ import os
 import tarfile
 import zipfile
 
+from console_ui import syntax
 from console_ui.widgets import Label
 from .renderers.editor import EditorRenderer, read_only_reason
 from .renderers.buffer_view import BufferRenderer
@@ -13,11 +14,11 @@ from console_ui.widgets_layout import Flex, Tabs, SplitPane
 
 from . import commands as registry
 from .core import browse
-from .core.document import safe
+from .core.document import FileSource, safe, sniff
 from .core.host import DocumentHost, DocumentEvent
 from .core.session import CHUNK, DocumentSession
 from .core.workspace import Workspace
-from .renderers import markdown, hex_view
+from .renderers import markdown, hex_view, image_view
 from .renderers.compare import compare
 
 __all__ = [
@@ -27,7 +28,56 @@ __all__ = [
     "DocumentPane",
     "DocumentSplit",
     "DocumentWorkspace",
+    "describe",
 ]
+
+
+def describe(path_or_source, name=None):
+    """Say how a file or byte source opens, without building a view.
+
+    Returns "text", "markdown", "binary", "image", "archive" or "unreadable".
+    Reads at most the first 64 KiB, through the detection every session uses.
+    "archive" is a ZIP or an uncompressed TAR, the kinds "Open archive" reads.
+    A session shows its bytes in hex. "markdown" stops at the preview limit.
+    A source has no name of its own, so pass one to recognize Markdown.
+    A source whose first bytes are still pending counts as text, as in a
+    session. Ask again after its "data" notice.
+    """
+    source = path_or_source
+    is_path = isinstance(source, (str, bytes, os.PathLike))
+    try:
+        if is_path:
+            path = os.fsdecode(source)
+            name = name or os.path.basename(path)
+            if not os.path.isfile(path):
+                return "unreadable"
+            source = FileSource(path)
+        try:
+            sample, binary, picture = sniff(source)
+            size = source.size
+            if size and not sample and source.error:
+                return "unreadable"
+        finally:
+            if is_path:
+                source.close()
+    except Exception:  # noqa: BLE001 - a supplied source may raise anything
+        return "unreadable"
+    sample = sample or b""
+    if picture:
+        return "image"
+    if browse.looks_like_archive(sample):
+        return "archive"
+    if binary:
+        return "binary"
+    name = safe(name or "")
+    if name.lower().endswith(markdown.SUFFIXES) and size <= markdown.PREVIEW_LIMIT:
+        try:
+            language = syntax.get_language(filename=name)
+        except (OSError, ValueError, TypeError, KeyError):
+            language = None
+        if language is not None and language.name == "markdown":
+            return "markdown"
+    return "text"
 
 
 class DocumentSplit(SplitPane):
@@ -58,25 +108,39 @@ class DocumentPane(Flex):
         self.editor = self.live = None
         self.edit_renderer = EditorRenderer(self.save_key)
         self.inspector = BufferRenderer()
+        self.images = image_view.ImageRenderer(self.picture_failed)
         self.pending_mode = "editor"
         self.timer = self.steps = None
         self.attached = False
         self.was_dirty = session.dirty
         self.attach()
 
-    def attach(self):
-        doc = self.session
-        if self.attached:
-            return
+    def check_session(self, doc):
+        """Raise ValueError when this pane cannot show the session."""
         if doc.closed or doc.owner is not None:
             raise ValueError("Session closed or already mounted")
         if doc.dirty and "editor" not in self.features:
             raise ValueError("Unsaved changes require an editor")
+        if "viewer" not in self.features and ("editor" not in self.features or not doc.can_edit):
+            raise ValueError("No compatible view")
+
+    def attach(self):
+        doc = self.session
+        if self.attached:
+            return
+        self.check_session(doc)
+        try:
+            self.mount(doc)
+        except BaseException:
+            self.attached = True  # Lets detach() undo what was done.
+            doc.owner = self
+            self.detach()
+            raise
+
+    def mount(self, doc):
         want_editor = doc.state.mode == "editor" and "editor" in self.features and doc.can_edit
         if doc.state.mode == "editor":
             doc.state.mode = "hex" if doc.view.hex else "source"
-        if "viewer" not in self.features and ("editor" not in self.features or not doc.can_edit):
-            raise ValueError("No compatible view")
         if doc.view.source is None:
             doc.view.set_source(doc.source)
             doc.state.restore(doc.view)
@@ -85,11 +149,117 @@ class DocumentPane(Flex):
         doc.owner = self
         doc.listeners.append(self.changed)
         self.attached = True
+        if hasattr(doc.source, "on_miss"):
+            doc.source.on_miss = self.missed
+        if doc.unsniffed:
+            doc.source.subscribe(self.arrived)
+            self.arrived(doc.source, "data")  # In case they came before.
+        if doc.state.mode == "image" and "viewer" in self.features:
+            self.images.attach(doc, self.host)
         self.refresh_view()
         if doc.dirty or "viewer" not in self.features or want_editor:
             self.set_mode("editor")
 
+    def show(self, session, *, discard=False):
+        """Replace the document of a live pane and dispose the old session.
+
+        Focus, position and size of the pane stay. Returns False and changes
+        nothing when the old document is being saved, or has unsaved changes
+        and discard is not set. Raises ValueError when this pane cannot show
+        the new session. After any exception the old document is on screen
+        again. In all these cases the caller still owns the new session and
+        has to close it.
+        """
+        if self.workspace:
+            raise ValueError("Use open_path() to change the document of a workspace")
+        old = self.session
+        if session is old:
+            self.attach()
+            return True
+        self.check_session(session)
+        if not old.closed:
+            if (old.owner is not None and old.owner is not self) or old.saving:
+                return False
+            if old.dirty and not discard:
+                return False
+        # The old session lives on, detached, until the new one is mounted.
+        mounted = self.attached
+        before = self.pending_mode, getattr(self, "return_editor", False), self.was_dirty
+        self.detach()
+        self.session = session
+        self.pending_mode = "editor"
+        self.return_editor = False
+        self.was_dirty = session.dirty
+        try:
+            self.attach()
+        except BaseException:
+            self.session = old
+            self.pending_mode, self.return_editor, self.was_dirty = before
+            if mounted:
+                self.attach()
+            raise
+        if not old.closed:
+            old.close(discard=discard)
+            self.host.emit("closed", old)
+        self.host.emit("active", session)
+        return True
+
+    def missed(self, reason):
+        """A read has no answer and never will. Called from any thread."""
+        view = self.session.view
+        if view.busy or view.message != reason:
+            self.host.app.post(self.give_up, self.session, reason)
+
+    def give_up(self, doc, reason):
+        """End a search or jump that waits for such a read, and say why."""
+        if doc is self.session and self.attached:
+            doc.view.cancel(quiet=True)
+            doc.view.message = reason
+            doc.view.invalidate(self.host.app)
+
+    def arrived(self, source, what):
+        """The first bytes of a remote source may be here. From any thread."""
+        self.host.app.post(self.sniff_again, self.session)
+
+    def sniff_again(self, doc):
+        if doc is not self.session or not self.attached or not doc.unsniffed:
+            return
+        if not doc.sniff_again():
+            return
+        doc.source.unsubscribe(self.arrived)
+        if doc.binary:
+            doc.view.set_syntax(None)
+        if doc.state.mode == "source" and (doc.image or doc.binary):
+            self.set_mode("image" if doc.image else "hex")
+
+    def release(self):
+        """Close the file and keep the drawn page, so others can replace it.
+
+        On Windows an open file cannot be replaced, and its folder cannot be
+        renamed. Up to 1 MiB around the page stays readable. Editing goes on
+        in the private copy. A switch to the editor that is still copying the
+        file is cancelled without an event, and the viewer stays. A search or
+        jump beyond the kept part ends with a message that the file was
+        released. Returns False while saving, after dispose() and for a
+        supplied source, whose owner decides when to close it. Follow with
+        show(), or with "reload" in a workspace, to read the file again.
+        """
+        if self.session.closed or self.session.saving:
+            return False
+        self.cancel_promotion()
+        return self.session.release()
+
+    def picture_failed(self, doc, error):
+        self.host.emit("error", doc, error)
+        self.refresh_view()
+        self.host.emit("mode", doc, doc.state.mode)
+        if self.workspace:
+            self.workspace.mode_changed(self)
+
     def changed(self, doc):
+        if doc.buffer is not None and self.inspector.source is None:
+            # The host edited the buffer itself. Show those bytes.
+            self.inspector.attach(doc, self.host)
         if self.was_dirty != doc.dirty:
             self.was_dirty = doc.dirty
             self.host.emit("dirty", doc, doc.dirty)
@@ -107,6 +277,13 @@ class DocumentPane(Flex):
     def save_key(self, editor):
         if self.workspace:
             self.workspace.save(self.session)
+
+    def ready_editor(self):
+        """The editor over the session's buffer, also when it is not on screen."""
+        if self.editor is None:
+            self.editor = self.edit_renderer.attach(self.session, self.host)
+            self.editor.key_capture = self.editor_key
+        return self.editor
 
     def stop_live(self):
         if self.live:
@@ -187,8 +364,7 @@ class DocumentPane(Flex):
                 doc.view.set_hex(False)
             self.return_editor = False
             if self.editor is None:
-                self.editor = self.edit_renderer.attach(doc, self.host)
-                self.editor.key_capture = self.editor_key
+                self.ready_editor()
             elif self.editor.encoding != doc.view.encoding:
                 self.editor.set_encoding(doc.view.encoding)
             self.inspector.attach(doc, self.host)
@@ -200,6 +376,13 @@ class DocumentPane(Flex):
                 self.live.attach(doc, self.host)
             elif mode == "editor":
                 self.stop_live()
+        elif mode == "image" and "viewer" in self.features:
+            if not image_view.recognized(doc):
+                return False
+            self.cancel_promotion()
+            self.images.attach(doc, self.host)
+            if doc.state.mode != "image":
+                return False
         elif mode in ("source", "hex", "markdown") and "viewer" in self.features:
             self.stop_live()
             if self.editor and doc.state.mode == "editor":
@@ -240,6 +423,9 @@ class DocumentPane(Flex):
         doc = self.session
         if self.changed in doc.listeners:
             doc.listeners.remove(self.changed)
+        if hasattr(doc.source, "on_miss"):
+            doc.source.on_miss = None
+        doc.source.unsubscribe(self.arrived)
         doc.state.capture(doc.view)
         doc.view.cancel(quiet=True)
         if doc.view.follow:
@@ -247,6 +433,7 @@ class DocumentPane(Flex):
         if doc.saving:
             doc.saving.cancel()
         self.stop_live()
+        self.images.release(doc)
         self.inspector.release(doc)
         doc.view.set_source(None)
         self.edit_renderer.release(doc)
@@ -494,17 +681,10 @@ class DocumentWorkspace(Flex):
                 callback(ok)
             return ok
 
-        if (
-            doc not in self.panes
-            or doc.saving
-            or doc.buffer is None
-            or "editor" not in self.features
-        ):
-            return done(False)
-        editor = self.panes[doc].editor
-        if not editor:
+        if doc not in self.panes or doc.saving or doc.buffer is None:
             return done(False)
         try:
+            editor = self.panes[doc].ready_editor()
             path = doc.path
             if save_as or doc.untitled:
                 path = app.file_dialog("Save As", start=os.path.dirname(path), mode="save")
@@ -685,14 +865,19 @@ class DocumentWorkspace(Flex):
         new.id = old.id
         new.generation = old.generation + 1
         old.state.capture(old.view)
+        as_picture = old.state.mode == "image"
         new.state = old.state
         new.auto_language = old.auto_language
         new.state.selection = None
         new.state.bookmarks.clear()
-        if new.binary:
+        if new.image and (as_picture or old.picture_error):
+            new.state.mode = "image"
+        elif new.binary:
             new.state.mode = "hex"
+        elif as_picture:
+            new.state.mode = "source"
         new.state.restore(new.view)
-        new.view.set_hex(new.binary or old.view.hex)
+        new.view.set_hex(new.binary or (old.view.hex and not as_picture))
         new.view.set_syntax(old.view.syntax)
         new.view.line_numbers = old.view.line_numbers
         new.view.show_whitespace = old.view.show_whitespace

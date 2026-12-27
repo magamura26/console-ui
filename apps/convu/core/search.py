@@ -57,7 +57,7 @@ def symbols(doc):
     ext = doc.name.lower().rsplit(".", 1)[-1]
     if ext not in ("py", "pyw", "md", "markdown") or source.size > 512 * 1024:
         return []
-    data = source.read(0, source.size)
+    data = source.read(0, source.size) or b""
     text = data.decode(doc.view.encoding, "replace").lstrip("\ufeff")
     if ext in ("py", "pyw"):
         try:

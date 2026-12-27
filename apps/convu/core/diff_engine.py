@@ -2,6 +2,8 @@
 
 from collections import Counter
 
+from .document import RELEASED, trouble
+
 MAX_TEXT = 2 * 1024 * 1024
 
 
@@ -13,11 +15,15 @@ def snapshot(doc, limit):
         return buf.read(0, buf.size)
     source = doc.source
     source.refresh()
+    if doc.partial:
+        raise ValueError(RELEASED)
     size = source.size
     if size > limit:
         raise ValueError("File exceeds comparison limit")
     data = source.read(0, size)
     source.refresh()
+    if data is None:
+        raise ValueError(trouble(source) or "File is not fully available yet")
     if len(data) != size or source.size != size:
         raise ValueError("File changed during comparison")
     return data

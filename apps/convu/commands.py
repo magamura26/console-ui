@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from console_ui.menus import action_items
-from .renderers import navigation as nav, hex_view, markdown, syntax, edit_navigation
+from .renderers import navigation as nav, hex_view, image_view, markdown, syntax, edit_navigation
 
 
 @dataclass(frozen=True)
@@ -87,7 +87,7 @@ def collect(component):
         feature = {"&Tabs": "tabs", "&Compare": "compare"}.get(group, "viewer")
         if group == "&Search" and "viewer" not in component.features:
             feature = "editor"
-        if group == "&Edit" or name in ("new", "save", "save_as", "editor", "live", "narrow"):
+        if group == "&Edit" or name in ("new", "editor", "live", "narrow"):
             feature = "editor"
         if name in ("open", "archive", "folder"):
             feature = "open"
@@ -157,10 +157,14 @@ def collect(component):
         if editing():
             pane().return_editor = True
             return component.set_mode("hex")
+        if doc.state.mode == "image":
+            return component.set_mode("hex")
         if doc.view.hex and getattr(pane(), "return_editor", False):
             pane().return_editor = False
             doc.view.set_hex(False)
             return component.set_mode("editor")
+        if doc.state.mode == "hex" and doc.picture is not None and image_view.recognized(doc):
+            return component.set_mode("image")
         mode(doc, hex_view.toggle)
 
     def toggle_live(doc):
@@ -371,6 +375,14 @@ def collect(component):
         enabled=lambda: reading() and markdown.recognized(active()),
         checked=lambda d: d.state.mode == "markdown",
     )
+    add(
+        v,
+        "image",
+        "Pic&ture",
+        lambda d: component.set_mode("image"),
+        enabled=lambda: reading() and image_view.recognized(active()),
+        checked=lambda d: d.state.mode == "image",
+    )
     add(v, "source", "&Source", lambda d: component.set_mode("source"), enabled=reading)
     add(v, "language", "&Language…", language, enabled=reading)
     add(
@@ -380,7 +392,7 @@ def collect(component):
         hex_mode,
         ["F4", "h"],
         reading,
-        lambda d: d.view.hex,
+        lambda d: d.view.hex and d.state.mode != "image",
     )
     add(
         v,

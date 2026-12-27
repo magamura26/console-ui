@@ -16,7 +16,7 @@ def test_system_about(monkeypatch):
     assert shown == [
         (
             [
-                "ConVU 1.1 Viewer & Editor",
+                "ConVU 1.2 Viewer & Editor",
                 f" made with console_ui v{__version__}",
                 "(c)2026 - dprezzz of DEF IT",
             ],
@@ -63,7 +63,7 @@ def test_about_box_shows_the_convu_logo(monkeypatch):
         assert _logo_at(shots[0], "CONVU", 32) is not None
         assert _logo_at(shots[0], "ConsoleUI", 32) is None
         text = "\n".join("".join(shots[0].ch[shots[0]._i(x, y)] for x in range(120)) for y in range(36))
-        assert "ConVU 1.1 Viewer & Editor" in text
+        assert "ConVU 1.2 Viewer & Editor" in text
     finally:
         app.shutdown()
 

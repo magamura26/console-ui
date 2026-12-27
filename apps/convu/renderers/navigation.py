@@ -22,6 +22,12 @@ class Navigation(BaseRenderer):
         return doc.view
 
 
+def _leave_picture(app, doc):
+    """A picture has no text or offsets. Search the bytes instead."""
+    if doc.state.mode == "image":
+        Navigation().source(app, doc)
+
+
 def toggle_case(app, doc):
     doc.state.ignore_case = not doc.state.ignore_case
     app.toast("Ignore case" if doc.state.ignore_case else "Match case")
@@ -44,6 +50,7 @@ def _submit(app, doc, text, backwards, again=False):
 
 def find(app, doc, backwards=False):
     """A bottom field keeps source matches visible while the user types."""
+    _leave_picture(app, doc)
     field = TextInput(0, 0, value=doc.state.query)
     if field.value:
         field.sel_anchor = 0
@@ -117,6 +124,7 @@ def find(app, doc, backwards=False):
 def repeat(app, doc, backwards=False):
     if not doc.state.query:
         return find(app, doc, backwards)
+    _leave_picture(app, doc)
     _submit(app, doc, doc.state.query, backwards, again=True)
 
 
@@ -127,6 +135,7 @@ def goto(app, doc):
 
 
 def bookmark(app, doc):
+    _leave_picture(app, doc)
     if doc.widget is not doc.view:
         app.toast("Switch to source to mark a byte position", "warning")
         return
@@ -152,7 +161,7 @@ def bookmarks(app, doc):
 
 
 def outline(app, doc):
-    rendered = doc.widget is not doc.view
+    rendered = doc.preview is not None and doc.widget is doc.preview
     if rendered:
         labels = [
             "  " * (level - 1) + safe(title[:120]) for level, title, _ in doc.preview.headings[:500]
@@ -178,6 +187,9 @@ def info(app, doc):
         rows.append("Modified in memory")
     if doc.state.mode == "editor":
         rows.append(f"Byte  {doc.buffer.cursor}")
+    elif doc.state.mode == "image" and doc.picture is not None:
+        width, height = doc.picture.pixels
+        rows.append(f"Picture  {doc.image.format}, {width:,} x {height:,} pixels")
     elif doc.widget is doc.view:
         rows.append(f"Byte  {doc.view.visible_range()[0]}")
     else:

@@ -10,6 +10,18 @@ from console_ui.bytesource import BytesSource
 LIMIT = 8 * 1024 * 1024
 
 
+def looks_like_archive(sample):
+    """Whether the first bytes are those of a ZIP or an uncompressed TAR."""
+    if sample[:4] in (b"PK\x03\x04", b"PK\x05\x06"):
+        return True
+    try:
+        # The header carries a checksum, so other data does not pass.
+        tarfile.TarInfo.frombuf(sample[:512], "utf-8", "surrogateescape")
+    except (tarfile.HeaderError, ValueError):
+        return False
+    return True
+
+
 def allowed(name, size):
     p = PureWindowsPath(name)
     return bool(p.parts) and not p.anchor and ".." not in p.parts and 0 <= size <= LIMIT

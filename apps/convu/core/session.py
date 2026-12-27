@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from console_ui.bytesource import ByteSource, BytesSource
 from console_ui.editbuf import EditBuffer
-from .document import DocumentModel
+from .document import RELEASED, DocumentModel, FileSource
 
 CHUNK = 256 * 1024
 _untitled = count(1)
@@ -193,6 +193,26 @@ class DocumentSession(DocumentModel):
         finally:
             steps.close()
         return self.buffer
+
+    def release(self):
+        """Close the file and keep the shown page. See DocumentPane.release()."""
+        if self.closed or self.saving or self.virtual:
+            return False
+        if self.pending is not None:
+            return False
+        source = self.source
+        if isinstance(source, FileSource) and not self.released:
+            self.view.set_follow(False)
+            # A buffer reads its private copy, so only a plain viewer needs the page.
+            around = self.state.offset
+            if self.buffer is None and self.view.source is source:
+                around = self.view.visible_range()[0]
+            if self.buffer is None:
+                self.view.cancel(quiet=True)
+            source.release(around)
+            if self.buffer is None and self.partial:
+                self.view.message = RELEASED
+        return True
 
     def close(self, *, discard=False):
         if self.closed:
