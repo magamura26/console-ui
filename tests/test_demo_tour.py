@@ -178,11 +178,11 @@ class ScriptTests(_Base):
         self.assertEqual(written - used, set())                     # no caption left behind
         self.assertTrue(all(len(strings[k]) <= 56 for k in used), "a caption fits 80 columns")
 
-    def test_every_caption_is_in_all_three_languages(self):
+    def test_every_caption_is_in_every_language(self):
         reg = demo_registry.discover()
         used = {"demo.tour." + s.arg[0] for s in tour.build_script(reg)
                 if s.kind == "caption" and isinstance(s.arg[0], str)}
-        for lang in ("en", "hu", "de"):
+        for lang in ("en", "hu", "de", "es", "fr"):
             with open(os.path.join(REPO, "demo", "i18n", "tour", lang + ".json"),
                       encoding="utf-8") as f:
                 strings = json.load(f)
@@ -191,7 +191,7 @@ class ScriptTests(_Base):
     def test_the_new_lab_highlights_have_captions_that_fit_in_every_language(self):
         new = ("race", "rewind", "cuts", "demolish", "xray", "gravity", "walk", "designer",
                "slides")
-        for lang in ("en", "hu", "de"):
+        for lang in ("en", "hu", "de", "es", "fr"):
             with open(os.path.join(REPO, "demo", "i18n", "tour", lang + ".json"),
                       encoding="utf-8") as f:
                 strings = json.load(f)

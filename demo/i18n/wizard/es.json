@@ -1,0 +1,14 @@
+{
+  "demo.wizard.title": "Asistente",
+  "demo.wizard.blurb": "Asistente con validación, y un Stepper",
+  "demo.wizard.help": "Asistente y Stepper\n\n  Next / Back   Ctrl+PgDn / Ctrl+PgUp o Alt+N / Alt+B\n  Cuenta        el nombre es obligatorio; sin él, Next no avanza\n  Back          conserva lo que escribió\n  Finish        muestra los datos reunidos\n  Stepper       la barra de abajo; la tira 1 2 3 fija su paso actual\n\nEl Wizard conserva los widgets de cada paso: Back muestra lo escrito.\nLa validación es una función por paso: devuelve None o un texto de error.\nLos datos se toman de los controles con nombre.\nEn el Stepper se puede hacer clic en los pasos hechos.",
+  "demo.wizard.step.account": "Cuenta",
+  "demo.wizard.step.plan": "Plan",
+  "demo.wizard.step.done": "Hecho",
+  "demo.wizard.plan.free": "Gratis",
+  "demo.wizard.plan.pro": "Pro",
+  "demo.wizard.error": "Escriba antes un nombre.",
+  "demo.wizard.summary": "Listo, {name}. Pulse Finish.",
+  "demo.wizard.result.none": "Aún no hay nada terminado.",
+  "demo.wizard.result": "Terminado: {name}, plan {plan}"
+}

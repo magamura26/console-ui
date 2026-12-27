@@ -207,8 +207,8 @@ class SystemPageTests(unittest.TestCase):
 
     def test_the_strings_come_from_both_tables(self):
         tables = system.load_tables()
-        self.assertEqual(set(tables), {"en", "hu", "de"})
-        for code in ("hu", "de"):
+        self.assertEqual(set(tables), {"en", "hu", "de", "es", "fr"})
+        for code in ("hu", "de", "es", "fr"):
             self.assertEqual(set(tables["en"]), set(tables[code]))
         for key in tables["en"]:
             self.assertTrue(key.startswith("demo.system."), key)

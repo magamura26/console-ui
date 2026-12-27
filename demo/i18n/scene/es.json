@@ -1,0 +1,15 @@
+{
+  "demo.scene.title": "Escenas",
+  "demo.scene.blurb": "Plasma, fuego, un campo de estrellas, signos que caen y un Mandelbrot",
+  "demo.scene.lacks": "[hotkey::b]LAB[-] [text]El framework no tiene píxeles.[-] Una celda ▀ son dos, en cada fotograma.",
+  "demo.scene.name.plasma": "Plasma",
+  "demo.scene.name.fire": "Fuego",
+  "demo.scene.name.stars": "Estrellas",
+  "demo.scene.name.rain": "Lluvia",
+  "demo.scene.name.mandel": "Mandelbrot",
+  "demo.scene.keys": "[hotkey]1-5[-] o [hotkey]←→[-] escena",
+  "demo.scene.keys.mandel": "[hotkey]rueda[-] zoom · [hotkey]arrastrar[-] mover · [hotkey][[ ][-] detalle",
+  "demo.scene.status": "1-5: escena",
+  "demo.scene.status.mandel": "+/-: zoom",
+  "demo.scene.help": "Escenas\n\nconsoleUI pinta caracteres, no píxeles. El medio bloque ▀ muestra su color\nde texto encima de su fondo, así que un widget que fija los dos colores de\ncada celda tiene píxeles cuadrados: el doble de filas que de texto. El\nShader del kit hace eso para un efecto, una función del tiempo que\ndevuelve una imagen.\n\n  Plasma       campos de senos sumados, con los colores del tema\n  Fuego        dos capas de ruido que suben y se enfrían hacia arriba\n  Estrellas    un campo de estrellas; su sitio depende solo del tiempo\n  Lluvia       signos que caen: esta vez caracteres, uno por celda\n  Mandelbrot   el conjunto, para explorarlo\n\nTeclas en la imagen\n  1 .. 5       la escena\n  ← →          la escena anterior / siguiente (en el fractal, mover)\n  Tab          pasar al selector\n\nMandelbrot\n  rueda        acercar y alejar en el puntero\n  arrastrar    mover la imagen\n  flechas      mover una décima parte\n  + -          zoom en el centro\n  ] [          más / menos iteraciones (32 a 1024)\n  Home         volver al conjunto entero\nUna vista se calcula fila a fila en otro hilo, primero una pasada tosca, y\nse muestra según llegan las filas; la línea de abajo lleva la cuenta. Si\nhace zoom o la mueve mientras tanto, ese trabajo se deja por la vista\nnueva. Cada escena toma sus colores del tema, y una app fija muestra un\nsolo fotograma."
+}

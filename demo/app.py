@@ -21,7 +21,7 @@ from . import registry as _registry
 
 #: The languages the demo has string tables for. The Language dialog lists
 #: these and nothing else.
-DEMO_LANGS = ["en", "hu", "de"]
+DEMO_LANGS = ["en", "hu", "de", "es", "fr"]
 #: The keys that ask for help (``App.tooltip_key`` is the first).
 HELP_KEYS = ("F1", "?")
 #: A control with neither help nor a tooltip: asked for its help, the

@@ -1,0 +1,15 @@
+{
+  "demo.scene.title": "Scènes",
+  "demo.scene.blurb": "Plasma, feu, champ d'étoiles, pluie de glyphes et explorateur de Mandelbrot",
+  "demo.scene.lacks": "[hotkey::b]LAB[-] [text]Le framework n'a pas de pixels.[-] Une cellule ▀ en vaut deux, par image.",
+  "demo.scene.name.plasma": "Plasma",
+  "demo.scene.name.fire": "Feu",
+  "demo.scene.name.stars": "Étoiles",
+  "demo.scene.name.rain": "Pluie",
+  "demo.scene.name.mandel": "Mandelbrot",
+  "demo.scene.keys": "[hotkey]1-5[-] ou [hotkey]←→[-] scène",
+  "demo.scene.keys.mandel": "[hotkey]molette[-] zoom · [hotkey]glisser[-] vue · [hotkey][[ ][-] détail",
+  "demo.scene.status": "1-5: scène",
+  "demo.scene.status.mandel": "+/-: zoom",
+  "demo.scene.help": "Scènes\n\nconsoleUI peint des caractères, pas des pixels. Le demi-bloc ▀ montre son\npremier plan au-dessus de son arrière-plan : un widget qui règle les deux\ncouleurs de chaque cellule a des pixels carrés, deux fois plus de rangées\nque de lignes de texte. Le Shader du kit le fait pour un effet, une fonction\ndu temps qui renvoie une image.\n\n  Plasma       des champs de sinus additionnés, aux couleurs du thème\n  Feu          deux couches de bruit qui montent, refroidies vers le haut\n  Étoiles      un champ d'étoiles ; leur place ne dépend que du temps\n  Pluie        des glyphes qui tombent : des caractères, un par cellule\n  Mandelbrot   l'ensemble, à explorer\n\nTouches sur l'image\n  1 .. 5       la scène\n  ← →          la scène précédente / suivante (dans la fractale : déplacer)\n  Tab          aller au sélecteur\n\nMandelbrot\n  molette      zoom avant et arrière sous le pointeur\n  glisser      déplacer l'image\n  flèches      déplacer d'un dixième\n  + -          zoom au centre\n  ] [          plus / moins d'itérations (32 à 1024)\n  Home         revenir à l'ensemble entier\nUne vue est calculée ligne par ligne dans un thread worker, d'abord grossière,\net affichée à mesure ; la ligne du bas compte. Un zoom ou un déplacement\npendant ce temps abandonne le travail pour la nouvelle vue. Chaque scène\nprend ses couleurs dans le thème, et une app figée montre une image fixe."
+}

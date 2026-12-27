@@ -1,0 +1,20 @@
+{
+  "demo.bigtype.title": "Letras XL",
+  "demo.bigtype.blurb": "Rótulos en letras de bloque, un reloj, su texto y una marquesina",
+  "demo.bigtype.lacks": "[hotkey::b]LAB[-] [text]El framework no tiene letra grande.[-] Letras de cinco filas con █ ▀ ▄.",
+  "demo.bigtype.banner": "consoleUI",
+  "demo.bigtype.banner2": "LETRAS XL",
+  "demo.bigtype.clock": "Reloj · el degradado baja por las filas",
+  "demo.bigtype.text.label": "Texto",
+  "demo.bigtype.text.default": "TEXTO",
+  "demo.bigtype.text.hint": "escriba aquí",
+  "demo.bigtype.marquee": "EL VELOZ ZORRO SALTA SOBRE EL PERRO VAGO  0123456789  .:-!/",
+  "demo.bigtype.axis.x": "Horizontal",
+  "demo.bigtype.axis.y": "Vertical",
+  "demo.bigtype.colors.0": "Acento",
+  "demo.bigtype.colors.1": "Fuego",
+  "demo.bigtype.colors.2": "Arcoíris",
+  "demo.bigtype.keys": "[hotkey]Tab[-] campo · [hotkey]←→[-] degradado",
+  "demo.bigtype.status": "escriba: letras XL",
+  "demo.bigtype.help": "Letras XL\n\nUn terminal tiene un solo tamaño de letra. BigText, del kit, forma letras\nde cinco filas con tres signos: █ es una celda llena; ▀ y ▄, las mitades\nque redondean las esquinas. Tiene de la A a la Z (las minúsculas salen\ncomo mayúsculas), del 0 al 9, el espacio y . : - ! /. El resto no sale.\n\nEn la página\n  Rótulo     solo letras, sobre un shader: media celda de una letra\n             conserva el píxel del shader en su otra mitad\n  Reloj      la hora local (10:08:42 en una app fija); el degradado\n             baja por las cinco filas\n  Texto      lo que escriba en el campo, en letras de bloque al momento.\n             Si el texto no cabe, se ve su final\n  Marquesina todos los signos, uno tras otro. El degradado no se mueve,\n             así que cada letra cambia de color por el camino\n  Un terminal alto añade un segundo rótulo sobre un campo de estrellas.\n\nTeclas\n  Tab        del campo de texto a los dos selectores\n  ← →        en un selector: el degradado a lo ancho o a lo alto, y sus\n             colores\nLos colores son roles del tema: cambie el tema y la página lo sigue."
+}

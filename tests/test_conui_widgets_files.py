@@ -1067,7 +1067,7 @@ class Text(unittest.TestCase):
             en = json.load(f)
         keys = [k for k in en if k.startswith("files.") or k in ("hint.filelist",)]
         self.assertGreater(len(keys), 15)
-        for code in ("de", "hu"):
+        for code in ("de", "es", "fr", "hu"):
             with open(os.path.join(base, code + ".json"), encoding="utf-8") as f:
                 tb = json.load(f)
             self.assertEqual([k for k in keys if k not in tb], [], code)

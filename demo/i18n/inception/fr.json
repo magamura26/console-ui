@@ -1,0 +1,19 @@
+{
+  "demo.inception.title": "Mise en abyme",
+  "demo.inception.blurb": "La démo qui tourne dans elle-même, et une page dans les 21 thèmes à la fois",
+  "demo.inception.lacks": "[hotkey::b]LAB[-] [text]Le framework n'imbrique pas d'apps.[-] Une vue dessine la seconde.",
+  "demo.inception.tab.inside": "La démo dedans",
+  "demo.inception.tab.wall": "Thèmes",
+  "demo.inception.out": "[hotkey]Tab[-] ou un clic entre dans la démo ci-dessous · [hotkey]Ctrl+G[-] en sort",
+  "demo.inception.in": "[::b]DEDANS[-] chaque touche va à la démo ci-dessous · [::b]Ctrl+G[-] en sort · [::b]F2[-] accueil externe",
+  "demo.inception.status.view": "Ctrl+G: sortir",
+  "demo.inception.status.wall": "Enter: utiliser ce thème",
+  "demo.inception.page": "Page",
+  "demo.inception.page.home": "Accueil",
+  "demo.inception.keys": "[hotkey]←↑↓→[-] thème · [hotkey]Enter[-] l'utiliser",
+  "demo.inception.subject": "affiché : {page}",
+  "demo.inception.use": "Enter ou double clic : l'utiliser",
+  "demo.inception.light": "clair",
+  "demo.inception.dark": "sombre",
+  "demo.inception.help": "Mise en abyme\n\nconsoleUI dessine une app sur un terminal. Cette page met une seconde app\ndans un widget : la vue construit l'app, la laisse composer dans son propre\ntampon et en copie les cellules, chaque couleur résolue par le thème de\nl'app intérieure.\n\nLa démo dedans\n  Toute la démo, dans une vue de cette page. Y entrer avec Tab ou un clic ;\n  dès lors chaque touche va à la démo intérieure, Tab, Esc et F10 aussi.\n  La souris y fonctionne également.\n    Ctrl+G     en sortir (la ligne au-dessus de la vue dit qui a les touches)\n    F2         toujours l'accueil de la démo extérieure\n    Ctrl+Q     quitte toujours\n  La démo intérieure peut rouvrir cette page. Elle s'arrête au troisième\n  niveau.\n\nThèmes\n  Une page de la démo dans chaque thème fourni. C'est une seule app\n  intérieure : pour chaque vignette son thème est changé, une image est\n  prise et réduite, et le cadre rejoue les images. Chaque vignette est\n  reprise à son tour, celle en surbrillance à chaque tic : tout bouge.\n    flèches, Home, End   déplacer la surbrillance\n    Enter, Space         utiliser ce thème pour la démo (un second clic aussi)\n    Page                 choisir la page affichée\n  Le point marque le thème de la démo."
+}

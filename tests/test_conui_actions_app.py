@@ -148,7 +148,7 @@ class Builtins(unittest.TestCase):
     def test_every_builtin_has_a_label_in_every_language(self):
         a = _app()
         a._keys_fresh()
-        for code in ("en", "de", "hu"):
+        for code in ("en", "de", "es", "fr", "hu"):
             i18n.set(code)
             for act in a.actions:
                 self.assertTrue(i18n.has("act." + act.id), "%s act.%s" % (code, act.id))

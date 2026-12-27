@@ -426,8 +426,8 @@ class SizeTests(unittest.TestCase):
             _frame(app)
             self.assertTrue(app.current_page().guarded, size)
 
-    def test_it_composes_in_three_languages_at_two_sizes(self):
-        for lang in ("en", "hu", "de"):
+    def test_it_composes_in_every_language_at_two_sizes(self):
+        for lang in ("en", "hu", "de", "es", "fr"):
             for size in ((100, 30), (80, 24)):
                 with self.subTest(lang=lang, size=size):
                     i18n.reset()

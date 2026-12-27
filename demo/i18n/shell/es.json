@@ -1,0 +1,11 @@
+{
+  "demo.shell.title": "Demo conUI",
+  "demo.shell.about.name": "conUI",
+  "demo.shell.about.version": "versión {version}",
+  "demo.shell.about.credit": "por dprezzz (c)2026",
+  "demo.shell.about.python": "Python {version}",
+  "demo.shell.size.title": "Demasiado pequeño",
+  "demo.shell.size.need": "Esta página necesita un terminal de {cols}x{rows}.",
+  "demo.shell.size.have": "El terminal es ahora de {cols}x{rows}.",
+  "demo.shell.saver.hint": "Pulse cualquier tecla"
+}

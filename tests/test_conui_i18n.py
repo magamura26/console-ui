@@ -143,7 +143,7 @@ class RuntimeTests(_Base):
             self.assertEqual(i18n.load("en"), "en")
 
     def test_detect_unknown_env_falls_back_to_en(self):
-        os.environ["CONUI_LANG"] = "fr"
+        os.environ["CONUI_LANG"] = "xx"
         self.assertEqual(i18n.load(), "en")
         self.assertEqual(i18n.t("dialog.ok"), "OK")
 

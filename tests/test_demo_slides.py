@@ -447,8 +447,8 @@ class LanguageAndSizeTests(unittest.TestCase):
         if self._env is not None:
             os.environ["CONUI_LANG"] = self._env
 
-    def test_every_slide_fits_at_two_sizes_in_three_languages(self):
-        for lang in ("en", "hu", "de"):
+    def test_every_slide_fits_at_two_sizes_in_every_language(self):
+        for lang in ("en", "hu", "de", "es", "fr"):
             for size in ((100, 30), (80, 24)):
                 i18n.reset()
                 os.environ["CONUI_LANG"] = lang
@@ -470,7 +470,8 @@ class LanguageAndSizeTests(unittest.TestCase):
                 return json.load(fh)
 
         en = table("en")
-        for lang, word in (("hu", "Mi ez"), ("de", "Was es ist")):
+        for lang, word in (("hu", "Mi ez"), ("de", "Was es ist"),
+                           ("es", "Qué es"), ("fr", "Ce que c'est")):
             other = table(lang)
             self.assertEqual(set(other), set(en))
             for key in ("title", "blurb", "title.line1", "what.body", "demo.body", "start.body",

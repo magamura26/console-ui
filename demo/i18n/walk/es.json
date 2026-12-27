@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "language": "Español",
+    "code": "es",
+    "locale": "es-ES",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": "."
+  },
+  "demo.walk.title": "Galería 3D",
+  "demo.walk.blurb": "Una galería 3D con las páginas de esta demo",
+  "demo.walk.lacks": "[hotkey::b]LAB[-] [text]El framework no tiene 3D.[-] Un rayo por columna de píxeles de medio bloque.",
+  "demo.walk.status": "flechas: andar y girar, Enter: abrir el cuadro",
+  "demo.walk.open": "Tiene delante [accent::b]{page}[-]: [hotkey]Enter[-] la abre",
+  "demo.walk.auto": "La cámara anda sola: pulse [hotkey]↑[-] para llevarla usted",
+  "demo.walk.keys": "[hotkey]↑ ↓[-] andar  [hotkey]← →[-] girar  [hotkey]A D[-] de lado  [hotkey]M[-] mapa  [hotkey]Home[-] puerta",
+  "demo.walk.home": "Inicio",
+  "demo.walk.help": "Galería 3D\n\nconsoleUI no tiene 3D. Esta página lanza un rayo por cada columna de píxeles de medio bloque a través de un mapa de cuatro salas; la distancia que recorre da la altura de la pared, y el punto donde choca, la columna de la textura. El techo y el suelo son degradados con los colores del tema, y las paredes se apagan a lo lejos en seis pasos. Los seis cuadros son páginas de esta demo, tomadas por una cámara oculta y renovadas al cambiar el tema.\n\nTeclas\n  ↑ ↓          andar adelante y atrás (la rueda también)\n  ← →          girar\n  A  D         un paso a la izquierda y a la derecha\n  Enter        abrir la página del cuadro que tiene delante\n  M            mostrar u ocultar el mapa\n  Home         volver a la puerta\n  Tab          pasar al resto de la demo\n\nHasta la primera tecla la cámara va sola de cuadro en cuadro, y otra vez tras 20 segundos sin teclas. Las paredes le detienen; se desliza a lo largo de ellas."
+}

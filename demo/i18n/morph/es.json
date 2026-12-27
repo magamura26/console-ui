@@ -1,0 +1,14 @@
+{
+  "demo.morph.title": "Fundido de temas",
+  "demo.morph.blurb": "Los temas se funden unos en otros en vez de cambiar",
+  "demo.morph.lacks": "[hotkey::b]LAB[-] [text]El framework no tiene transición de temas.[-] La paleta se mezcla en cada paso.",
+  "demo.morph.status": "↑↓: fundir tema",
+  "demo.morph.auto": "Auto",
+  "demo.morph.speed": "Fundido",
+  "demo.morph.speed.0": "¼ s",
+  "demo.morph.speed.1": "½ s",
+  "demo.morph.speed.2": "1 s",
+  "demo.morph.speed.3": "2 s",
+  "demo.morph.keys": "[hotkey]↑↓[-] o un clic elige un tema",
+  "demo.morph.help": "Fundido de temas\n\nconsoleUI cambia de tema entre dos fotogramas: un tema es una tabla de\nnombres de rol (accent, winBg, text ...) a colores, y las celdas de la\npantalla guardan los nombres. Esta página cambia la tabla poco a poco.\nMientras dura un fundido da a la app una tabla situada entre los dos temas,\ncon cada color un poco más cerca del nuevo en cada paso, y pide que se\nenvíe de nuevo toda la pantalla. La barra de menú, la fila de estado y cada\nwidget se funden a la vez, porque todos se pintan con nombres de rol.\n\nCómo se usa\n  la lista     mueva el resaltado (flechas, un clic, la rueda): la demo se\n               funde con ese tema. Elija otro a medio camino y el fundido\n               sigue desde los colores a los que había llegado.\n  Auto         recorre todos los temas, un fundido tras otro\n  Fundido      cuánto dura un fundido\n\nA la derecha: un plasma con los colores del tema, el avance del fundido y\ncada rol de color como una muestra con el valor que tiene ahora mismo.\n\nConviene saber\n  Cada paso repinta todo el terminal. En un terminal grande un fundido da\n  menos pasos, no tarda más.\n  Un tema elegido aquí se queda al salir de la página. Un tema al que llegó\n  Auto no: vuelve el que tenía antes.\n  El diálogo Tema del menú del sistema sigue cambiando de golpe.\n\nTeclas\n  ↑ ↓          el tema siguiente de la lista: el fundido empieza ya\n  Tab          a Auto y a Fundido\n  Space        en Auto: iniciar y detener el recorrido por todos los temas\n  ← →          en Fundido: más corto y más largo\n\nPruebe\n  Mantenga ↓ y vea cómo un fundido enlaza con el siguiente.\n  Ponga Fundido al máximo y lea las muestras de rol mientras cambian."
+}

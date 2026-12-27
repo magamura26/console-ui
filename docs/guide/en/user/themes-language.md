@@ -28,7 +28,7 @@ ConTheme builds and checks a theme. Run `python -m apps.contheme` from the repos
 
 ## Language
 
-console_ui ships three languages: English, German and Hungarian. The language list in the system menu shows each one in its own name.
+console_ui ships five languages: English, German, Spanish, French and Hungarian. The language list in the system menu shows each one in its own name.
 
 Choosing a language repaints the screen at once. Text that the application defines in its own language tables changes with it. Text the application writes itself does not change unless the application supports the language.
 

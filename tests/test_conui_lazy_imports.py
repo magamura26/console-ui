@@ -426,8 +426,7 @@ class I18nPieces(unittest.TestCase):
 
     def test_available_lists_the_bundled_languages(self):
         codes = [c for c, _ in i18n.available()]
-        self.assertEqual(codes[0], "en")
-        self.assertTrue({"en", "de", "hu"} <= set(codes))
+        self.assertEqual(codes, ["en", "de", "es", "fr", "hu"])
 
     def test_add_dir_takes_str_and_path_and_merges(self):
         import pathlib

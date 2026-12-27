@@ -253,7 +253,7 @@ class Labels(unittest.TestCase):
         for cls in self.CLASSES:
             acts = A.class_actions(cls)
             self.assertTrue(acts, cls.__name__)
-            for code in ("en", "de", "hu"):
+            for code in ("en", "de", "es", "fr", "hu"):
                 i18n.set(code)
                 for aid, act in acts.items():
                     self.assertEqual(act.label, "@act." + aid, "%s %s" % (cls.__name__, aid))

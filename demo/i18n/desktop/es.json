@@ -1,0 +1,19 @@
+{
+  "demo.desktop.title": "Ventanas flotantes",
+  "demo.desktop.blurb": "Ventanas superpuestas que se arrastran y redimensionan, con contenido vivo",
+  "demo.desktop.lacks": "[hotkey::b]F4[-] cambiar el marco de la ventana activa · [hotkey::b]F6[-] ventana siguiente",
+  "demo.desktop.hint": "arrastre un título · arrastre ◢ · F1 teclas",
+  "demo.desktop.status": "F6: otra ventana",
+  "demo.desktop.win.chart": "Caudal",
+  "demo.desktop.win.table": "Procesos",
+  "demo.desktop.win.plasma": "Plasma",
+  "demo.desktop.win.clock": "Reloj",
+  "demo.desktop.win.picture": "Imagen",
+  "demo.desktop.series.in": "ent",
+  "demo.desktop.series.out": "sal",
+  "demo.desktop.col.pid": "PID",
+  "demo.desktop.col.name": "NOMBRE",
+  "demo.desktop.col.cpu": "CPU %",
+  "demo.desktop.col.mem": "MEM",
+  "demo.desktop.help": "Ventanas flotantes\n\nF4 pasa la ventana activa por bordes de celda, sin marco, una fila de título, una caja con título y la barra de título clásica. Con bordes de celda o sin marco, todas las celdas son del contenido. Mueva y redimensione estas ventanas con el teclado. Las líneas laterales dependen del terminal.\n\nRatón\n  arrastrar un título  mover la ventana\n  arrastrar el ◢       cambiar su tamaño\n  □ en el título       maximizar / restaurar\n  × en el título       ocultarla\n  clic en ella         traerla al frente; el clic llega a lo que contiene\n  la barra de abajo    mostrar, traer al frente u ocultar una ventana\n\nTeclas\n  F6 / Shift+F6        ventana siguiente / anterior\n  1 .. 5               mostrar, traer al frente u ocultar esa ventana\n  Ctrl+flechas         mover la ventana de arriba\n  Shift+flechas        cambiar su tamaño\n  F9                   maximizar / restaurar\n  F8                   ocultar\n  otras teclas         van a lo que contiene la ventana de arriba (la tabla\n                       usa las flechas; en las demás mueven la ventana)\n\nCada ventana contiene un widget vivo: un gráfico de líneas, una tabla que\nse reordena, un shader, un reloj en letras de bloque y un GIF animado."
+}

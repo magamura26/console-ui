@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "language": "Français",
+    "code": "fr",
+    "locale": "fr-FR",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": " "
+  },
+  "demo.designer.title": "Concepteur",
+  "demo.designer.blurb": "Créer une page en choisissant des widgets",
+  "demo.designer.hint.in": "Enter ajouter  Del supprimer  Ctrl+Z annuler  Ctrl+G sortir",
+  "demo.designer.hint.out": "[hotkey]Tab[-] ou un clic ramène au concepteur  [hotkey]F10[-] son menu",
+  "demo.designer.reset": " Recommencer ",
+  "demo.designer.status.view": "chaque touche va au concepteur ; Ctrl+G en sort",
+  "demo.designer.status.reset": "Enter: rétablir le formulaire",
+  "demo.designer.nofiles": "Aucun fichier ici : Enregistrer et Ouvrir sont désactivés",
+  "demo.designer.form.title": "Créer un compte",
+  "demo.designer.form.name": "Nom",
+  "demo.designer.form.email": "E-mail",
+  "demo.designer.form.news": "Recevoir la newsletter",
+  "demo.designer.form.signup": "&S'inscrire",
+  "demo.designer.help": "Concepteur : l'éditeur de la bibliothèque, lancé dans la démo\n\nconsole_ui.designer est une application entière sur un document de page. Ici, elle tourne dans une vue sur un petit formulaire d'inscription, qui se construit seul à la première ouverture de la page. Choisir un type de widget, appuyer sur Enter, et le formulaire change dans l'aperçu.\n\nTant que la vue a le focus, chaque touche va au concepteur. Pour sortir, appuyer sur Ctrl+G ou cliquer sur Recommencer. Ctrl+Q quitte toujours la démo et F2 va à l'accueil.\n\n  Tab          parcourir l'arbre de la page, les types de widget, l'aperçu et les propriétés\n  Enter        sur un type : ajouter ce widget à la sélection\n  Del          supprimer le widget choisi\n  Alt+↑ ↓      le déplacer parmi ses voisins ; Alt+← → hors d'un conteneur ou dedans\n  F5 F6 F7     copier, couper, coller\n  Ctrl+Z       annuler ; Ctrl+Y rétablir\n  F10          la barre de menus du concepteur\n  F1           cette aide\n\nRecommencer rétablit le formulaire. Le concepteur n'ouvre aucun fichier de lui-même : dans cette démo, Ctrl+S et Ctrl+O ne marchent que dans une exécution réelle, par les dialogues du concepteur, et rien n'est enregistré en quittant la page."
+}

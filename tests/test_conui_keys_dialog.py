@@ -220,7 +220,7 @@ class KeysDialog(unittest.TestCase):
         self.assertTrue(a.run_action("app.keys"))
         self.assertEqual(opened, [1])
         self.assertEqual(a.keymap.keys_for("app.keys"), ())
-        for code in ("en", "de", "hu"):
+        for code in ("en", "de", "es", "fr", "hu"):
             i18n.set(code)
             for key in ("keys.title", "keys.hint", "keys.press", "keys.conflict",
                         "keys.invalid", "keys.save_failed", "act.app.keys"):

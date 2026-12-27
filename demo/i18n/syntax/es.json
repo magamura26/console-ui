@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "language": "Español",
+    "code": "es",
+    "locale": "es-ES",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": "."
+  },
+  "demo.syntax.title": "Sintaxis en color",
+  "demo.syntax.blurb": "Código en color en un editor y en Markdown",
+  "demo.syntax.help": "Sintaxis en color\n\nElija un lenguaje en la lista; el editor muestra una breve muestra, coloreada elemento a elemento. Escriba en el editor para cambiar el texto: los colores siguen cada cambio, y sus cambios en un lenguaje se conservan mientras mira los demás. La vista Markdown muestra bloques de código de tres lenguajes, coloreados por el mismo motor. Los colores vienen del tema: abra el diálogo Tema desde el menú y las dos vistas lo siguen.\n\nLa línea de estado nombra el lenguaje, el número de líneas y el analizador: el núcleo Rust si esta versión lo tiene, y si no el de Python. Los dos dan los mismos colores.\n\nTeclas\n  Tab          vista siguiente\n  ↑ ↓        elegir el lenguaje anterior o siguiente de la lista (el editor lo sigue)\n  ← ↑ → ↓    mover el cursor en el editor\n  Home End     inicio y fin de la línea\n  PgUp PgDn    desplazar el editor o la vista Markdown\n  Ctrl+Z       deshacer, Ctrl+Y rehacer\n\nPruebe\n  Elija rust, luego sql y luego diff, y compare los colores.\n  Escriba una comilla de apertura en la muestra de Python: el resto de la línea pasa a ser una cadena.\n  Cambie a un tema claro y vuelva.",
+  "demo.syntax.lang": "Lenguaje",
+  "demo.syntax.md.title": "Markdown",
+  "demo.syntax.status": "{lang} · {lines} · analizador: {engine}",
+  "demo.syntax.lines.one": "{n} línea",
+  "demo.syntax.lines.other": "{n} líneas",
+  "demo.syntax.lines": "{n} líneas",
+  "demo.syntax.engine.rust": "Rust",
+  "demo.syntax.engine.python": "Python",
+  "demo.syntax.hint": "Elija un lenguaje a la izquierda y edite el código. El tema da los colores.",
+  "demo.syntax.tip.lang": "Lenguajes de console_ui.syntax. El editor muestra una muestra del elegido.",
+  "demo.syntax.tip.edit": "Un TextArea editable con números de línea y sintaxis en color.",
+  "demo.syntax.md.head": "Código y Markdown",
+  "demo.syntax.md.intro": "Un bloque cuya primera línea nombra un lenguaje se colorea con el mismo motor y el mismo tema.",
+  "demo.syntax.md.cap.python": "Python:",
+  "demo.syntax.md.cap.json": "JSON:",
+  "demo.syntax.md.cap.bash": "Shell:",
+  "demo.syntax.md.outro": "Un bloque de lenguaje desconocido queda sin color."
+}

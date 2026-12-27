@@ -1,0 +1,16 @@
+{
+  "demo.home.title": "Accueil",
+  "demo.home.hero": "conUI",
+  "demo.home.subtitle": "Interface texte pour Python · version {version}",
+  "demo.home.detail": "{pages} pages · {themes} thèmes · aucune dépendance",
+  "demo.home.search": "Chercher",
+  "demo.home.search.hint": "saisir un titre, un mot ou un tag",
+  "demo.home.count.all": "{n} pages",
+  "demo.home.count.some": "{n} sur {total}",
+  "demo.home.empty": "bientôt",
+  "demo.home.nomatch": "aucun",
+  "demo.home.preview.none": "Choisir une page pour la voir en direct",
+  "demo.home.hint": "Enter: ouvrir",
+  "demo.home.keys": "[hotkey]↑↓←→[-] déplacer  [hotkey]Enter[-] ouvrir  [hotkey]A-Z[-] chercher  [hotkey]Alt+←→[-] pages  [hotkey]Ctrl+P[-] toutes  [hotkey]F1[-] aide",
+  "demo.home.help": "Démo conUI : le menu principal\n\nLes trois listes contiennent toutes les pages de la démo.\n\n  ↑ ↓            déplacer la surbrillance\n  ← →            changer de liste\n  Enter          ouvrir la page en surbrillance (un double clic aussi)\n  saisie         chercher dans les titres, descriptions et tags\n  Esc            effacer la recherche\n\nL'image en haut à droite est la page en surbrillance, en marche.\n\nDepuis toute page :\n\n  Esc            retour\n  F2             ce menu\n  Ctrl+P         aller à une page par son nom\n  Alt+← Alt+→    page précédente / suivante\n  Alt+1 .. 9     une page de la section (pas dans la console Windows)\n  F10            la barre de menus : pages, visite, thèmes, À propos\n  F1             à quoi sert le contrôle actif ; F1 encore : l'aide de la\n                 page affichée (aussi Aide dans le dernier menu)\n  Ctrl+Q         quitter\n\nLa visite (menu Visite, ou --tour en ligne de commande) parcourt seule\ntoutes les pages :\n\n  Space          suspendre et reprendre\n  + -            plus vite, moins vite\n  autre touche   arrêter la visite où elle est\n\nVisite, Enregistrer écrit la visite dans un fichier qu'un lecteur de\nterminal peut rejouer.\n\nL'économiseur démarre après une minute sans touche ni souris. Une touche\nou un clic rend la démo comme elle était ; cette touche ne fait rien\nd'autre. Il ne démarre pas pendant la visite ou quand un dialogue est\nouvert (--no-saver en ligne de commande : jamais)."
+}

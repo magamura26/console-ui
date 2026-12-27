@@ -234,7 +234,7 @@ class SystemMenuTests(_Base):
 
     def test_language_dialog_offers_the_demo_languages_only(self):
         app = demo.build(*SIZE, static=True)
-        self.assertEqual(DEMO_LANGS, ["en", "hu", "de"])
+        self.assertEqual(DEMO_LANGS, ["en", "hu", "de", "es", "fr"])
         self.assertEqual(sorted(code for code, _ in app.languages()), sorted(DEMO_LANGS))
         hk = parse_hotkey(i18n.t("menu.language"))[2]
         frames = Harness(app, size=SIZE).run([["F10"], ["LEFT"], [hk]], max_ticks=2)

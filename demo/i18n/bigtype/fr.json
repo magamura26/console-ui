@@ -1,0 +1,20 @@
+{
+  "demo.bigtype.title": "Grands caractères",
+  "demo.bigtype.blurb": "Bannières en lettres de blocs, grande horloge, texte libre et défilant",
+  "demo.bigtype.lacks": "[hotkey::b]LAB[-] [text]Pas de grandes lettres dans le framework.[-] Lettres de cinq lignes en █ ▀ ▄.",
+  "demo.bigtype.banner": "consoleUI",
+  "demo.bigtype.banner2": "EN GRAND",
+  "demo.bigtype.clock": "Horloge · le dégradé descend les lignes",
+  "demo.bigtype.text.label": "Texte",
+  "demo.bigtype.text.default": "TEXTE",
+  "demo.bigtype.text.hint": "saisir ici",
+  "demo.bigtype.marquee": "PORTEZ CE VIEUX WHISKY AU JUGE BLOND QUI FUME  0123456789  .:-!/",
+  "demo.bigtype.axis.x": "Horizontal",
+  "demo.bigtype.axis.y": "Vertical",
+  "demo.bigtype.colors.0": "Accent",
+  "demo.bigtype.colors.1": "Chaud",
+  "demo.bigtype.colors.2": "Arc-en-ciel",
+  "demo.bigtype.keys": "[hotkey]Tab[-] champ · [hotkey]←→[-] dégradé",
+  "demo.bigtype.status": "saisir : grand texte",
+  "demo.bigtype.help": "Grands caractères\n\nUn terminal n'a qu'une taille de police. Le BigText du kit compose des\nlettres de cinq lignes avec trois glyphes : █ pour une cellule pleine, ▀ et\n▄ pour les moitiés qui arrondissent les angles. La police contient A à Z\n(les minuscules sont dessinées en majuscules), 0 à 9, l'espace et\n. : - ! /. Tout le reste reste vide.\n\nSur la page\n  Bannière   des lettres seules, sur un shader : la demi-cellule d'une\n             lettre garde le pixel du shader dans son autre moitié\n  Horloge    l'heure locale (10:08:42 dans une app figée) ; le dégradé\n             descend les cinq lignes\n  Texte      ce qui est saisi dans le champ, en lettres de blocs au fil de\n             la frappe. Un texte trop long pour la place montre sa fin\n  Défilant   toute la police qui passe. Le dégradé reste en place : une\n             lettre change de couleur en chemin\n  Un terminal haut ajoute une seconde bannière sur un champ d'étoiles.\n\nTouches\n  Tab        du champ de texte aux deux sélecteurs\n  ← →        sur un sélecteur : le dégradé horizontal ou vertical, et ses\n             couleurs\nToutes les couleurs sont des rôles du thème : la page suit le thème."
+}

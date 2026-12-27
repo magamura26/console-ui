@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "language": "Français",
+    "code": "fr",
+    "locale": "fr-FR",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": " "
+  },
+  "demo.rewind.title": "Rembobinage",
+  "demo.rewind.blurb": "Tout l'écran repart en arrière sous une barre",
+  "demo.rewind.lacks": "[hotkey::b]LAB[-] [text]Pas d'historique dans le framework.[-] Une bande garde chaque image.",
+  "demo.rewind.recorded": "enregistré, gardé en mémoire seulement",
+  "demo.rewind.numbers": "{steps} pas · {kb} Ko · le plus ancien : il y a {ago}",
+  "demo.rewind.empty": "Rien sur la bande : utiliser la démo, puis revenir",
+  "demo.rewind.off": "La bande s'est arrêtée : {error}",
+  "demo.rewind.unit": " s",
+  "demo.rewind.how": "Retour de",
+  "demo.rewind.rewind": "Rembobiner",
+  "demo.rewind.start": "Depuis le début",
+  "demo.rewind.save": "Enregistrer .cast",
+  "demo.rewind.about": "La démo s'enregistre dès sa première image : chaque changement de l'écran, en cellules, au plus dix fois par seconde, en mémoire seulement (16 Mo au plus ; le plus ancien part d'abord). Elle contient aussi la saisie. Rembobiner fait reculer tout l'écran ; la barre du bas s'y déplace.",
+  "demo.rewind.keys": "[hotkey]Enter[-] rembobiner  [hotkey]← →[-] pas  [hotkey]PgUp[-] [hotkey]PgDn[-] 10 s  [hotkey]Space[-] lire  [hotkey]Esc[-] retour",
+  "demo.rewind.save.title": "Enregistrer",
+  "demo.rewind.save.over": "{name} existe. L'écraser ?",
+  "demo.rewind.save.failed": "Non enregistré : {error}",
+  "demo.rewind.save.done": "{steps} images enregistrées dans {path}",
+  "demo.rewind.bar.title": "◀◀ RETOUR",
+  "demo.rewind.bar.back": "−{secs} s",
+  "demo.rewind.bar.keys": " ← → pas · PgUp PgDn 10 s · Space lire · Esc retour ",
+  "demo.rewind.help": "Rembobinage\n\nDès sa première image, la démo garde une bande d'elle-même. Après chaque image modifiée, au plus dix fois par seconde, elle garde les lignes qui ont changé : glyphes, couleurs et thème, en cellules, pas en octets. Une relecture remet n'importe laquelle de ces images à l'écran : toute la démo recule sous une barre, menus, dialogues et autres pages compris.\n\nLa bande vit en mémoire seulement, tant que la démo tourne, et contient ce que l'écran a montré, saisie comprise. Elle garde 16 Mo au plus ; au-delà, la partie la plus ancienne part. Rien n'est écrit dans un fichier sans appuyer sur Enregistrer .cast et donner un chemin.\n\nTouches sur la page\n  Enter        sur Rembobiner : reculer d'autant que le dit le curseur\n  Tab          aller au curseur, à Depuis le début et à Enregistrer .cast\n  ← →          sur le curseur : une seconde plus loin ou plus près\n\nTouches pendant la relecture\n  ← →          un pas en arrière ou en avant\n  PgUp PgDn    10 secondes en arrière ou en avant\n  Home End     le pas le plus ancien ou le plus récent\n  Space        lire en avant à la vitesse d'enregistrement\n  Esc          retour à la démo en direct\n\nUn clic ou un glissement sur la barre s'y déplace ; la molette avance pas à pas."
+}

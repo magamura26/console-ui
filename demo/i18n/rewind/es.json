@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "language": "Español",
+    "code": "es",
+    "locale": "es-ES",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": "."
+  },
+  "demo.rewind.title": "Rebobinar",
+  "demo.rewind.blurb": "Toda la pantalla va hacia atrás bajo una barra",
+  "demo.rewind.lacks": "[hotkey::b]LAB[-] [text]El framework no guarda historial.[-] Una cinta guarda los fotogramas en celdas.",
+  "demo.rewind.recorded": "grabado hasta ahora, solo en memoria",
+  "demo.rewind.numbers": "{steps} pasos · {kb} KB · el primero hace {ago}",
+  "demo.rewind.empty": "Aún no hay nada en la cinta: use la demo y vuelva",
+  "demo.rewind.off": "La cinta se detuvo: {error}",
+  "demo.rewind.unit": " s",
+  "demo.rewind.how": "Cuánto atrás",
+  "demo.rewind.rewind": "Rebobinar",
+  "demo.rewind.start": "Desde el inicio",
+  "demo.rewind.save": "Guardar .cast",
+  "demo.rewind.about": "La demo se graba desde su primer fotograma: cada cambio de la pantalla, en celdas, como mucho diez veces por segundo, solo en memoria (16 MB como máximo; lo más antiguo se borra antes). También guarda lo que escribió. Rebobinar lleva atrás toda la pantalla; la barra de abajo la recorre.",
+  "demo.rewind.keys": "[hotkey]Enter[-] rebobinar  [hotkey]← →[-] paso  [hotkey]PgUp[-] [hotkey]PgDn[-] 10 s  [hotkey]Space[-] ver  [hotkey]Esc[-] volver",
+  "demo.rewind.save.title": "Guardar la cinta",
+  "demo.rewind.save.over": "{name} ya existe. ¿Sobrescribirlo?",
+  "demo.rewind.save.failed": "No se guardó: {error}",
+  "demo.rewind.save.done": "{steps} pasos guardados en {path}",
+  "demo.rewind.bar.title": "◀◀ ATRÁS",
+  "demo.rewind.bar.back": "−{secs} s",
+  "demo.rewind.bar.keys": " ← → paso · PgUp PgDn 10 s · Space ver · Esc volver ",
+  "demo.rewind.help": "Rebobinar\n\nDesde su primer fotograma, la demo guarda una cinta de sí misma. Tras cada fotograma con cambios, como mucho diez veces por segundo, guarda las filas que cambiaron: signos, colores y el tema, en celdas, no en bytes. Una repetición devuelve cualquiera de esos fotogramas a la pantalla, así que toda la demo va hacia atrás bajo una barra, con menús, diálogos y otras páginas.\n\nLa cinta vive solo en memoria, mientras la demo está en marcha, y contiene lo que mostró la pantalla, también lo que escribió. Guarda 16 MB como máximo; a partir de ahí se borra lo más antiguo. No se escribe nada en un archivo si no pulsa Guardar .cast y da una ruta.\n\nTeclas en la página\n  Enter        en Rebobinar: atrás hasta donde diga el deslizador\n  Tab          pasar al deslizador, a Desde el inicio y a Guardar .cast\n  ← →          en el deslizador: un segundo más lejos o más cerca\n\nTeclas en una repetición\n  ← →          un paso atrás o adelante\n  PgUp PgDn    10 segundos atrás o adelante\n  Home End     el paso más antiguo o el más nuevo\n  Space        ver hacia delante a la velocidad grabada\n  Esc          volver a la demo en vivo\n\nUn clic o un arrastre en la barra la recorre; la rueda va paso a paso."
+}

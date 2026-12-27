@@ -1,0 +1,19 @@
+{
+  "demo.inception.title": "Origen",
+  "demo.inception.blurb": "La demo dentro de sí misma, y una página en los 21 temas a la vez",
+  "demo.inception.lacks": "[hotkey::b]LAB[-] [text]El framework no mete una app en otra.[-] Una vista dibuja sus celdas.",
+  "demo.inception.tab.inside": "La demo dentro",
+  "demo.inception.tab.wall": "Los temas",
+  "demo.inception.out": "[hotkey]Tab[-] o un clic entra en la demo de abajo · [hotkey]Ctrl+G[-] vuelve a salir",
+  "demo.inception.in": "[::b]DENTRO[-] las teclas van a la demo de abajo · [::b]Ctrl+G[-] salir · [::b]F2[-] Inicio exterior",
+  "demo.inception.status.view": "Ctrl+G: salir",
+  "demo.inception.status.wall": "Enter: usar tema",
+  "demo.inception.page": "Pág.",
+  "demo.inception.page.home": "Inicio",
+  "demo.inception.keys": "[hotkey]←↑↓→[-] tema · [hotkey]Enter[-] usarlo",
+  "demo.inception.subject": "en vista: {page}",
+  "demo.inception.use": "Enter o doble clic: usarlo",
+  "demo.inception.light": "claro",
+  "demo.inception.dark": "oscuro",
+  "demo.inception.help": "Origen\n\nconsoleUI dibuja una app en un terminal. Esta página mete una segunda app\nen un widget: la vista crea la app, la deja componer en un búfer propio y\ncopia las celdas, con cada color resuelto por el tema de la app interior.\n\nLa demo dentro\n  La demo entera, en marcha en una vista de esta página. Entre con Tab o\n  con un clic; desde ahí todas las teclas van a la demo interior, también\n  Tab, Esc y F10. El ratón también funciona en ella.\n    Ctrl+G     volver a salir (la línea sobre la vista dice quién las tiene)\n    F2         siempre el Inicio de la demo exterior\n    Ctrl+Q     siempre sale del programa\n  La demo interior puede abrir esta página otra vez. Se detiene a los tres\n  niveles.\n\nLos temas\n  Una página de la demo en cada tema incluido. Es una sola app interior:\n  en cada mosaico se cambia su tema, se toma una imagen y se reduce, y el\n  fotograma repite las imágenes. Los mosaicos se renuevan por turnos, el\n  resaltado en cada paso, así que todo el muro se mueve.\n    flechas, Home, End   mover el resaltado\n    Enter, Space         usar ese tema en la demo (un segundo clic también)\n    Pág.                 elegir la página que muestra el muro\n  El punto marca el tema en que está la demo."
+}

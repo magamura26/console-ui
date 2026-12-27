@@ -270,7 +270,7 @@ class TestLabels(unittest.TestCase):
     def test_labels_in_all_languages(self):
         classes = (WD.Tree, WD.PropertyGrid, WD.HexView, WL.Tabs, WL.Segmented,
                    WL.Collapsible, WL.ScrollView)
-        for lang in ("en", "de", "hu"):
+        for lang in ("en", "de", "es", "fr", "hu"):
             i18n.set(lang)
             for cls in classes:
                 acts = cls.key_actions()

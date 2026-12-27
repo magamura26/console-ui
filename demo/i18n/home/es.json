@@ -1,0 +1,16 @@
+{
+  "demo.home.title": "Inicio",
+  "demo.home.hero": "conUI",
+  "demo.home.subtitle": "UI de texto para Python · versión {version}",
+  "demo.home.detail": "{pages} páginas · {themes} temas · sin dependencias",
+  "demo.home.search": "Buscar",
+  "demo.home.search.hint": "título, palabra o etiqueta",
+  "demo.home.count.all": "{n} páginas",
+  "demo.home.count.some": "{n} de {total} coinciden",
+  "demo.home.empty": "próximamente",
+  "demo.home.nomatch": "no hay",
+  "demo.home.preview.none": "Resalte una página para verla aquí en vivo",
+  "demo.home.hint": "Enter: abrir",
+  "demo.home.keys": "[hotkey]↑↓←→[-] mover  [hotkey]Enter[-] abrir  [hotkey]A-Z[-] buscar  [hotkey]Alt+←→[-] páginas  [hotkey]Ctrl+P[-] todas  [hotkey]F1[-] ayuda",
+  "demo.home.help": "Demo de conUI: el menú principal\n\nLas tres listas contienen todas las páginas de la demo.\n\n  ↑ ↓            mover el resaltado\n  ← →            cambiar de lista\n  Enter          abrir la página resaltada (un doble clic también)\n  escribir       buscar en títulos, descripciones y etiquetas\n  Esc            borrar la búsqueda\n\nLa imagen de arriba a la derecha es la página resaltada, en marcha.\n\nDesde cualquier página:\n\n  Esc            atrás\n  F2             este menú\n  Ctrl+P         ir a cualquier página por su nombre\n  Alt+← Alt+→    página anterior / siguiente\n  Alt+1 .. 9     una página de esta sección (no en la consola de Windows)\n  F10            la barra de menú: las páginas, el recorrido, los temas\n  F1             para qué sirve el control con el foco; F1 otra vez:\n                 ayuda de la página (también Ayuda en el último menú)\n  Ctrl+Q         salir\n\nEl recorrido (menú Recorrido, o --tour en la línea de comandos) pasa solo\npor todas las páginas:\n\n  Space          pausar y seguir\n  + -            más rápido, más lento\n  otra tecla     detener el recorrido donde está\n\nRecorrido, Grabar lo escribe en un archivo que un reproductor de terminal\npuede repetir.\n\nEl salvapantallas empieza tras un minuto sin teclas ni ratón. Cualquier\ntecla o clic devuelve la demo como estaba; esa tecla no hace nada más.\nNo aparece durante el recorrido ni con un diálogo abierto (--no-saver en\nla línea de comandos: nunca)."
+}

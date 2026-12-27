@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "language": "Español",
+    "code": "es",
+    "locale": "es-ES",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": "."
+  },
+  "demo.terminal.title": "Shell",
+  "demo.terminal.blurb": "Una shell real en un widget: bash, vim, less",
+  "demo.terminal.static": "$ echo hello\nhello\n$ ls\nREADME.md  demo  console_ui\n$ \n\nUna demo en vivo inicia aquí $SHELL (Linux).\nEsta ejecución es fija: no se inició ningún programa.",
+  "demo.terminal.head.live": "[hotkey]SHELL[-] {title}",
+  "demo.terminal.head.none": "[hotkey]SHELL[-] sin programa en marcha",
+  "demo.terminal.keys": "[hotkey]F2[-] Inicio  [hotkey]F10[-] menús  [hotkey]Ctrl+Q[-] salir  [hotkey]Shift+PgUp[-] historial  las demás teclas van a la shell",
+  "demo.terminal.exited": "La shell terminó con el estado {status}. Salga de la página y vuelva para abrir otra.",
+  "demo.terminal.help": "Shell\n\nUn programa real en un pseudoterminal, dentro de esta app. LocalTerminal\ninicia $SHELL con ptyproc, guarda su pantalla con el emulador de\nconsole_ui.vt, la dibuja con un TerminalView y la lee con App.add_reader:\nsin hilos y sin sondeos si la shell calla. TERM es xterm-256color.\n\nTeclas\n  Esc, Tab, Ctrl+C y todas las demás van al programa: vim y less funcionan\n  F1         esta ayuda\n  F2         volver a Inicio\n  F10        los menús\n  Ctrl+Q     salir de la demo\n  Shift+PgUp el historial de la shell; PgUp, PgDn, Home, End lo recorren,\n             Space inicia una selección, Enter copia, Esc sale\n\nRatón\n  Un programa que pidió el ratón (vim) lo recibe. Si no, arrastrar\n  selecciona texto y la rueda recorre el historial.\n\nLa página existe en Linux y otros sistemas POSIX; Windows no tiene PTY.\nUna ejecución fija (pruebas) muestra una pantalla fija y no inicia nada."
+}

@@ -1,0 +1,22 @@
+{
+  "demo.fieldguide.title": "Guide de terrain",
+  "demo.fieldguide.blurb": "Un lecteur de documentation avec images dans le texte",
+  "demo.fieldguide.back": " ◀ Retour ",
+  "demo.fieldguide.forward": " Suivant ▶ ",
+  "demo.fieldguide.find": "Chercher",
+  "demo.fieldguide.find.hint": "un mot de ce chapitre",
+  "demo.fieldguide.count": "{n} sur {total}",
+  "demo.fieldguide.nomatch": "aucun",
+  "demo.fieldguide.chapters": "Chapitres",
+  "demo.fieldguide.outline": "Plan",
+  "demo.fieldguide.keys": "[hotkey]↑↓ PgUp PgDn[-] défiler  [hotkey]] [[[-] liens  [hotkey]Enter[-] suivre  [hotkey]Backspace[-] retour  [hotkey]Ctrl+F[-] rechercher  [hotkey]n N[-] résultats",
+  "demo.fieldguide.external": "Hors du guide : {url}",
+  "demo.fieldguide.picture": "Une image : {name}",
+  "demo.fieldguide.nochapter": "Aucun chapitre nommé {name}",
+  "demo.fieldguide.noanchor": "Aucun titre #{anchor} dans ce chapitre",
+  "demo.fieldguide.missing": "Guide de terrain introuvable : aucun chapitre dans {folder}",
+  "demo.fieldguide.help": "Guide de terrain : un lecteur de documentation avec images\n\nLe widget Markdown ne sait pas afficher d'images. Chaque chapitre est donc coupé à ses lignes d'image : le texte entre elles va dans des vues Markdown, les images dans des widgets Image, et les morceaux sont empilés dans une seule vue qui défile comme un seul document.\n\nDans le document :\n\n  ↑ ↓ PgUp PgDn   défiler (la molette aussi)\n  ] [            marquer le lien suivant / précédent\n  Enter          suivre le lien marqué (un clic aussi)\n  Backspace  b   retour\n  f              avancer\n  n N            résultat suivant / précédent\n\nPartout sur la page :\n\n  Ctrl+F         le champ de recherche ; Enter y va au résultat suivant\n  F3             résultat suivant\n  Alt+B Alt+N    retour / avancer\n  Tab            chapitres, plan, document, barre d'outils\n\nLe plan suit le défilement ; y choisir un titre pour y aller. Liste des chapitres : Enter ou un clic ouvre un chapitre. Les liens vers des adresses hors du guide s'affichent dans un avis.",
+  "demo.fieldguide.hint.doc": "] [ liens · Enter suivre · n N résultats",
+  "demo.fieldguide.hint.chapters": "Enter ou un clic l'ouvre",
+  "demo.fieldguide.hint.outline": "↑↓ aller à un titre"
+}

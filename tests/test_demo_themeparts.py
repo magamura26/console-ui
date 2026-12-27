@@ -106,7 +106,7 @@ class ThemePartsTests(unittest.TestCase):
         keys = ("origin.line", "origin.none", "origin.registered", "origin.own", "origin.like",
                 "origin.catalogue", "save", "save.name", "save.done", "save.nofolder",
                 "save.bundled", "save.failed", "builder")
-        for code in ("en", "de", "hu"):
+        for code in ("en", "hu", "de", "es", "fr"):
             i18n.set(code)
             for key in keys:
                 with self.subTest(lang=code, key=key):

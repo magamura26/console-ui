@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "language": "Français",
+    "code": "fr",
+    "locale": "fr-FR",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": " "
+  },
+  "demo.terminal.title": "Shell",
+  "demo.terminal.blurb": "Un vrai shell dans un widget : bash, vim, less",
+  "demo.terminal.static": "$ echo hello\nhello\n$ ls\nREADME.md  demo  console_ui\n$ \n\nUne démo en direct lance $SHELL ici (Linux).\nCette exécution est figée : aucun programme n'a été lancé.",
+  "demo.terminal.head.live": "[hotkey]SHELL[-] {title}",
+  "demo.terminal.head.none": "[hotkey]SHELL[-] aucun programme",
+  "demo.terminal.keys": "[hotkey]F2[-] accueil  [hotkey]F10[-] menus  [hotkey]Ctrl+Q[-] quitter  [hotkey]Shift+PgUp[-] historique  les autres touches vont au shell",
+  "demo.terminal.exited": "Le shell s'est terminé avec l'état {status}. Quitter la page et revenir pour en avoir un nouveau.",
+  "demo.terminal.help": "Shell\n\nUn vrai programme sur un pseudo-terminal, dans cette app. LocalTerminal lance\n$SHELL avec ptyproc, garde son écran avec l'émulateur de console_ui.vt, le\ndessine avec un TerminalView et le lit par App.add_reader : pas de thread, pas\nd'interrogation tant que le shell se tait. TERM vaut xterm-256color.\n\nTouches\n  Esc, Tab, Ctrl+C et tout le reste vont au programme : vim et less marchent\n  F1         cette aide\n  F2         retour à l'accueil\n  F10        les menus\n  Ctrl+Q     quitter la démo\n  Shift+PgUp l'historique du shell ; PgUp, PgDn, Home, End s'y déplacent,\n             Space commence une sélection, Enter copie, Esc en sort\n\nSouris\n  Un programme qui demande la souris (vim) la reçoit. Sinon, glisser\n  sélectionne du texte et la molette défile l'historique.\n\nLa page existe sous Linux et les autres POSIX ; Windows n'a pas de PTY.\nUne exécution figée (tests, instantanés) montre un écran fixe et ne lance rien."
+}

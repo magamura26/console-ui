@@ -1,0 +1,12 @@
+{
+  "demo.loading.title": "Chargement",
+  "demo.loading.blurb": "Voile d'attente avec indicateur et progression",
+  "demo.loading.help": "LoadingOverlay et app.loading()\n\n  Tab / Enter          aller à un bouton, l'activer\n  Couvrir la liste     indicateur et progression sur la liste, sans touches\n  Couvrir la page      toute la page ; Esc annule, sinon fin après 4 s\n\napp.loading(widget, text, progress, on_cancel) renvoie un handle :\nupdate(text=, progress=) et close(), utilisables depuis un thread worker.\nL'indicateur tourne sur un minuteur, jamais sur le tic d'attente.",
+  "demo.loading.idle": "Au repos",
+  "demo.loading.list": "Chargement",
+  "demo.loading.page": "Travail sur la page",
+  "demo.loading.done": "Terminé",
+  "demo.loading.cancelled": "Annulé avec Esc",
+  "demo.loading.btn.list": "Couvrir la liste",
+  "demo.loading.btn.page": "Couvrir la page"
+}

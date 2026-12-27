@@ -65,7 +65,7 @@ class TestAppCopy(unittest.TestCase):
         self.assertEqual(app._toasts[-1][1], "success")
 
     def test_copied_key_in_every_table(self):
-        for code in ("en", "hu", "de"):
+        for code in ("en", "de", "es", "fr", "hu"):
             self.assertTrue(i18n.has("clipboard.copied", code), code)
             i18n.set(code)
             self.assertIn("7", i18n.t("clipboard.copied", n=7))

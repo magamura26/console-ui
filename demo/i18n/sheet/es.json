@@ -1,0 +1,23 @@
+{
+  "demo.sheet.title": "Hoja de cálculo",
+  "demo.sheet.blurb": "Celdas que se editan en su sitio, fórmulas, recálculo y un gráfico vivo",
+  "demo.sheet.name": "Gastos de casa",
+  "demo.sheet.cell": "Esta celda",
+  "demo.sheet.chart": "{head} por concepto (col. {col})",
+  "demo.sheet.chart.none": "La columna {col} no tiene números",
+  "demo.sheet.trend": "{label}, de ene a abr",
+  "demo.sheet.trend.none": "La fila {row} no tiene meses que mostrar",
+  "demo.sheet.info.cell": "Celda",
+  "demo.sheet.info.value": "Valor",
+  "demo.sheet.info.uses": "Usa",
+  "demo.sheet.info.users": "La usan",
+  "demo.sheet.kind.formula": "fórmula",
+  "demo.sheet.kind.number": "número",
+  "demo.sheet.kind.text": "texto",
+  "demo.sheet.kind.empty": "vacía",
+  "demo.sheet.edit.title": "Celda {ref}",
+  "demo.sheet.edit.prompt": "Valor o =fórmula",
+  "demo.sheet.hint.table": "Enter editar · escriba para reemplazar",
+  "demo.sheet.keys": "[hotkey]←↑↓→ Tab[-] mover  [hotkey]Enter[-] editar  [hotkey]escribir[-] reemplazar  [hotkey]Del[-] borrar  [hotkey]Ctrl+Z Ctrl+Y[-] deshacer, rehacer  [hotkey]Esc[-] cancelar",
+  "demo.sheet.help": "Hoja de cálculo: un presupuesto de casa que puede cambiar\n\n  ← ↑ ↓ →  Tab   mover la celda marcada (un clic elige una)\n  Enter  F4      editar la celda en su sitio\n  escribir       reemplazar la celda con lo que escriba\n  Delete         borrar la celda\n  Ctrl+Z Ctrl+Y  deshacer / rehacer\n\nAl editar: Enter conserva el texto y baja, Tab lo conserva y va a la derecha, Esc deja la celda como estaba.\n\nUna fórmula empieza por = y puede usar números, celdas (B4), + - * / y paréntesis, y las funciones SUM, AVG, MIN, MAX y COUNT sobre rangos como B2:E2. Cambie un número y se vuelve a calcular todo lo que depende de él. Una celda que depende de sí misma muestra #CYCLE, una fórmula que no se puede leer #ERR, una división por cero #DIV/0.\n\nEl gráfico de barras sigue la columna de la celda marcada; la línea, la fila a lo largo de los meses."
+}

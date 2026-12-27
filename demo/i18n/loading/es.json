@@ -1,0 +1,12 @@
+{
+  "demo.loading.title": "Capa de carga",
+  "demo.loading.blurb": "Capa de espera atenuada con giro y progreso",
+  "demo.loading.help": "LoadingOverlay y app.loading()\n\n  Tab / Enter      ir a un botón, pulsarlo\n  Cubrir lista     giro y barra de progreso sobre la lista, que no recibe teclas\n  Cubrir página    la página entera; Esc cancela, si no termina a los 4 s\n\napp.loading(widget, text, progress, on_cancel) devuelve un objeto:\nupdate(text=, progress=) y close(), seguros desde otros hilos.\nEl giro va con un temporizador, nunca con el paso de reposo.",
+  "demo.loading.idle": "En reposo",
+  "demo.loading.list": "Cargando la lista",
+  "demo.loading.page": "Procesando la página",
+  "demo.loading.done": "Terminado",
+  "demo.loading.cancelled": "Cancelado con Esc",
+  "demo.loading.btn.list": "Cubrir lista",
+  "demo.loading.btn.page": "Cubrir página"
+}

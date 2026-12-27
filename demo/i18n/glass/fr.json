@@ -1,0 +1,18 @@
+{
+  "demo.glass.title": "Verre",
+  "demo.glass.blurb": "Volets translucides sur un GIF animé et un graphe en direct",
+  "demo.glass.lacks": "[hotkey::b]LAB[-] [text]Le framework ne mêle pas les couleurs.[-] Sous un volet, elles se teintent.",
+  "demo.glass.opacity": "Opacité",
+  "demo.glass.keys": "[hotkey]glisser[-] ou [hotkey]←↑↓→[-] : volet",
+  "demo.glass.status": "F6: volet suivant",
+  "demo.glass.tint.theme": "Thème",
+  "demo.glass.tint.neon": "Neon",
+  "demo.glass.tint.smoke": "Fumée",
+  "demo.glass.tint.frost": "Givre",
+  "demo.glass.pane.a": "verre un",
+  "demo.glass.pane.b": "verre deux",
+  "demo.glass.pane.c": "verre trois",
+  "demo.glass.series.a": "requêtes",
+  "demo.glass.series.b": "échecs",
+  "demo.glass.help": "Verre\n\nconsoleUI ne sait pas mélanger : une cellule a un glyphe et deux couleurs, et\nun widget dessiné après remplace ce qui était là. Les trois volets de cette\npage ne sont pas des widgets qui couvrent les autres. Une fois l'image, le\ngraphe et le journal peints, la page parcourt chaque cellule sous un volet,\nconvertit ses deux couleurs (rôles du thème ou hex) en RGB, les rapproche de\nla teinte du volet et les réécrit. Le glyphe reste : le texte, les points\nbraille du graphe et les demi-blocs de l'image se voient au travers.\n\nSouris\n  glisser un volet     le déplacer\n  glisser son coin ◢   le redimensionner (le volet choisi montre le coin)\n  le curseur           force de la teinte : 0 % est du verre clair,\n                       100 % une plaque opaque\n  le sélecteur         les teintes : couleurs du thème, néon, fumée, givre\n\nTouches (avec le focus sur la scène)\n  flèches              déplacer le volet choisi\n  Shift+flèches        le redimensionner\n  F6 / Shift+F6        choisir le volet suivant / précédent\n  Tab                  aller au curseur et au sélecteur\n\nDes volets superposés s'ajoutent : celui du dessus lit ce que l'autre a écrit."
+}

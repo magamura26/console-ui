@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "language": "Français",
+    "code": "fr",
+    "locale": "fr-FR",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": " "
+  },
+  "demo.syntax.title": "Coloration syntaxe",
+  "demo.syntax.blurb": "Du code coloré, éditeur et Markdown",
+  "demo.syntax.help": "Coloration syntaxe\n\nChoisir un langage dans la liste ; l'éditeur en montre un court exemple, coloré mot à mot. Saisir dans l'éditeur pour changer le texte : les couleurs suivent chaque modification, et celle d'un langage est gardée pendant la consultation des autres. La vue Markdown montre des blocs de code de trois langages, colorés par le même moteur. Les couleurs viennent du thème : ouvrir le dialogue Thème depuis le menu et les deux vues le suivent.\n\nLa ligne d'état nomme le langage, le nombre de lignes et l'analyseur : le noyau Rust quand cette version l'a, sinon celui en Python. Les deux donnent les mêmes couleurs.\n\nTouches\n  Tab          vue suivante\n  ↑ ↓        choisir le langage précédent ou suivant dans la liste (l'éditeur suit)\n  ← ↑ → ↓    déplacer le curseur dans l'éditeur\n  Home End     début et fin de la ligne\n  PgUp PgDn    défiler l'éditeur ou la vue Markdown\n  Ctrl+Z       annuler, Ctrl+Y rétablir\n\nÀ essayer\n  Choisir rust, puis sql, puis diff et comparer les couleurs.\n  Saisir un guillemet ouvrant dans l'exemple Python : le reste de la ligne devient une chaîne.\n  Passer à un thème clair et revenir.",
+  "demo.syntax.lang": "Langage",
+  "demo.syntax.md.title": "Markdown",
+  "demo.syntax.status": "{lang} · {lines} · analyseur : {engine}",
+  "demo.syntax.lines.one": "{n} ligne",
+  "demo.syntax.lines.other": "{n} lignes",
+  "demo.syntax.lines": "{n} lignes",
+  "demo.syntax.engine.rust": "Rust",
+  "demo.syntax.engine.python": "Python",
+  "demo.syntax.hint": "Choisir un langage et modifier le code. Les couleurs suivent le thème.",
+  "demo.syntax.tip.lang": "Langages de console_ui.syntax. L'éditeur montre un exemple de celui choisi.",
+  "demo.syntax.tip.edit": "Un TextArea modifiable avec numéros de ligne et coloration.",
+  "demo.syntax.md.head": "Code en Markdown",
+  "demo.syntax.md.intro": "Un bloc de code dont l'en-tête nomme un langage est coloré par le même moteur avec le même thème.",
+  "demo.syntax.md.cap.python": "Python:",
+  "demo.syntax.md.cap.json": "JSON:",
+  "demo.syntax.md.cap.bash": "Shell:",
+  "demo.syntax.md.outro": "Un bloc au langage inconnu reste sans couleur."
+}

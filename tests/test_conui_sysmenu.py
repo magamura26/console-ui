@@ -104,7 +104,7 @@ class SystemMenuTests(_Base):
 
     def test_item_accelerators_unique_per_language(self):
         from console_ui.widgets import parse_hotkey
-        for code in ("en", "hu", "de"):
+        for code in ("en", "de", "es", "fr", "hu"):
             i18n.set(code)
             app = _app(system_menu=True)
             hks = [parse_hotkey(it["label"])[2].lower()

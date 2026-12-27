@@ -146,7 +146,7 @@ class SyntaxPageTests(unittest.TestCase):
         self.assertGreater(len(_fgs(h.frame(), rect)), 2)
 
     def test_the_page_builds_in_every_language_of_the_demo(self):
-        for code in ("en", "de", "hu"):
+        for code in ("en", "hu", "de", "es", "fr"):
             with self.subTest(language=code):
                 i18n.reset()
                 i18n.set(code)

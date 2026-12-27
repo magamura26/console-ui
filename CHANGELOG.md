@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added Spanish (`es`) and French (`fr`) string tables. The library now ships five languages: English, German, Spanish, French and Hungarian. An application with `lang="auto"` on a Spanish or French system now shows them. The demo offers all five.
+
 ## 1.1.2
 
 `console-ui` 1.1.2 and `console-ui-core` 1.1.2 (`CORE_ABI` 6, unchanged).

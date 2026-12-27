@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "language": "Español",
+    "code": "es",
+    "locale": "es-ES",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": "."
+  },
+  "demo.designer.title": "Diseñador",
+  "demo.designer.blurb": "Monte una página eligiendo widgets",
+  "demo.designer.hint.in": "Enter añadir  Del quitar  Ctrl+Z deshacer  Ctrl+G salir",
+  "demo.designer.hint.out": "[hotkey]Tab[-] o un clic vuelve al diseñador  [hotkey]F10[-] su menú",
+  "demo.designer.reset": " Reiniciar ",
+  "demo.designer.status.view": "las teclas son del diseñador; Ctrl+G: salir",
+  "demo.designer.status.reset": "Enter: recuperar el formulario",
+  "demo.designer.nofiles": "Aquí no hay archivos: Guardar y Abrir están desactivados",
+  "demo.designer.form.title": "Cree su cuenta",
+  "demo.designer.form.name": "Nombre",
+  "demo.designer.form.email": "Correo",
+  "demo.designer.form.news": "Recibir el boletín",
+  "demo.designer.form.signup": "C&rear cuenta",
+  "demo.designer.help": "Diseñador: el editor de la propia biblioteca, dentro de la demo\n\nconsole_ui.designer es una aplicación completa sobre un documento de página. Aquí se ejecuta en una vista con un pequeño formulario de registro, que se monta solo la primera vez que abre la página. Elija un tipo de widget, pulse Enter, y el formulario cambia en la vista previa.\n\nMientras la vista tiene el foco, todas las teclas son del diseñador. Para salir pulse Ctrl+G o haga clic en Reiniciar. Ctrl+Q sigue cerrando la demo y F2 va a Inicio.\n\n  Tab          pasar por el árbol de la página, los tipos de widget, la vista previa y las propiedades\n  Enter        en un tipo: añadir ese widget en la selección\n  Del          quitar el widget elegido\n  Alt+↑ ↓      moverlo entre sus vecinos; Alt+← → fuera o dentro de un contenedor\n  F5 F6 F7     copiar, cortar, pegar\n  Ctrl+Z       deshacer; Ctrl+Y rehacer\n  F10          la barra de menú del diseñador\n  F1           esta ayuda\n\nReiniciar recupera el formulario. El diseñador no abre ningún archivo por su cuenta: en esta demo Ctrl+S y Ctrl+O solo funcionan en una ejecución real, con los diálogos del diseñador, y no se guarda nada al salir de la página."
+}

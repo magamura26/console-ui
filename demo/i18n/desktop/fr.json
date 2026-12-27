@@ -1,0 +1,19 @@
+{
+  "demo.desktop.title": "Fenêtres",
+  "demo.desktop.blurb": "Fenêtres superposées, déplaçables et redimensionnables, au contenu vivant",
+  "demo.desktop.lacks": "[hotkey::b]F4[-] changer le cadre de la fenêtre active · [hotkey::b]F6[-] fenêtre suivante",
+  "demo.desktop.hint": "glisser un titre · glisser ◢ · F1 touches",
+  "demo.desktop.status": "F6: fenêtre suivante",
+  "demo.desktop.win.chart": "Débit",
+  "demo.desktop.win.table": "Processus",
+  "demo.desktop.win.plasma": "Plasma",
+  "demo.desktop.win.clock": "Heure",
+  "demo.desktop.win.picture": "Image",
+  "demo.desktop.series.in": "ent",
+  "demo.desktop.series.out": "sor",
+  "demo.desktop.col.pid": "PID",
+  "demo.desktop.col.name": "NOM",
+  "demo.desktop.col.cpu": "CPU %",
+  "demo.desktop.col.mem": "MEM",
+  "demo.desktop.help": "Fenêtres\n\nF4 fait passer la fenêtre active par les bords de cellule, sans cadre, une ligne de titre, un cadre titré et la barre de titre classique. Les bords de cellule et l'absence de cadre laissent chaque cellule au contenu. Déplacer et redimensionner alors ces fenêtres au clavier. Les lignes latérales dépendent du terminal.\n\nSouris\n  glisser une barre de titre   déplacer la fenêtre\n  glisser le coin ◢    la redimensionner\n  □ sur le titre       agrandir / restaurer\n  × sur le titre       la masquer\n  clic n'importe où    amener la fenêtre devant ; le clic va à son contenu\n  la barre du bas      afficher, amener devant ou masquer une fenêtre\n\nTouches\n  F6 / Shift+F6        fenêtre suivante / précédente\n  1 .. 5               afficher, amener devant ou masquer cette fenêtre\n  Ctrl+flèches         déplacer la fenêtre du dessus\n  Shift+flèches        la redimensionner\n  F9                   agrandir / restaurer\n  F8                   masquer\n  autres touches       vont au contenu de la fenêtre du dessus (le tableau\n                       prend les flèches ; ailleurs elles la déplacent)\n\nChaque fenêtre contient un widget vivant : un graphe, un tableau qui se\nretrie, un shader, une horloge en lettres de blocs et un GIF animé."
+}

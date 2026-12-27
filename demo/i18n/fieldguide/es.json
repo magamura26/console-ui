@@ -1,0 +1,22 @@
+{
+  "demo.fieldguide.title": "Guía de campo",
+  "demo.fieldguide.blurb": "Un lector de documentos con imágenes dentro del texto",
+  "demo.fieldguide.back": " ◀ Atrás ",
+  "demo.fieldguide.forward": " Adelante ▶ ",
+  "demo.fieldguide.find": "Buscar",
+  "demo.fieldguide.find.hint": "palabra de este capítulo",
+  "demo.fieldguide.count": "{n} de {total}",
+  "demo.fieldguide.nomatch": "no hay",
+  "demo.fieldguide.chapters": "Capítulos",
+  "demo.fieldguide.outline": "Esquema",
+  "demo.fieldguide.keys": "[hotkey]↑↓ PgUp PgDn[-] mover  [hotkey]] [[[-] enlaces  [hotkey]Enter[-] seguir  [hotkey]Backspace[-] atrás  [hotkey]Ctrl+F[-] buscar  [hotkey]n N[-] resultados",
+  "demo.fieldguide.external": "Fuera de la guía: {url}",
+  "demo.fieldguide.picture": "Una imagen: {name}",
+  "demo.fieldguide.nochapter": "No hay capítulo llamado {name}",
+  "demo.fieldguide.noanchor": "No hay título #{anchor} en este capítulo",
+  "demo.fieldguide.missing": "Falta la guía de campo: no hay capítulos en {folder}",
+  "demo.fieldguide.help": "Guía de campo: un lector de documentos con imágenes\n\nEl widget Markdown no puede mostrar imágenes, así que cada capítulo se corta en sus líneas de imagen: el texto entre ellas va a vistas Markdown, las imágenes a widgets Image, y las piezas se apilan en una sola vista que se desplaza como un único documento.\n\nEn el documento:\n\n  ↑ ↓ PgUp PgDn   desplazar (la rueda también)\n  ] [            marcar el enlace siguiente / anterior\n  Enter          seguir el enlace marcado (un clic también)\n  Backspace  b   atrás\n  f              adelante\n  n N            coincidencia siguiente / anterior\n\nEn cualquier parte de la página:\n\n  Ctrl+F         el cuadro de búsqueda; Enter va a la coincidencia siguiente\n  F3             coincidencia siguiente\n  Alt+B Alt+N    atrás / adelante\n  Tab            capítulos, esquema, documento, barra de botones\n\nEl esquema sigue el desplazamiento; elija en él un título para saltar allí. Lista de capítulos: Enter o un clic abre un capítulo. Los enlaces a direcciones fuera de la guía se muestran en un aviso.",
+  "demo.fieldguide.hint.doc": "] [ enlaces · Enter seguir · n N resultados",
+  "demo.fieldguide.hint.chapters": "Enter o un clic lo abre",
+  "demo.fieldguide.hint.outline": "↑↓ ir a un título"
+}

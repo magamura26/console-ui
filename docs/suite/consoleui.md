@@ -9,7 +9,7 @@ ConsoleUI (`console_ui`, package `console-ui`) is a dependency-free Python frame
 - **Layout**: `Flex` and `Grid` containers that size their children, and a page stack for multi-screen programs.
 - **Forms**: a form layer of labelled fields, with per-field error markers.
 - **Rich content**: a terminal emulator widget, a Markdown view, a text view with markup, images (cells, kitty or sixel) and file widgets that handle files of any size.
-- **Themes and languages**: 21 bundled themes, your own theme files, and English, German and Hungarian text.
+- **Themes and languages**: 21 bundled themes, your own theme files, and English, German, Spanish, French and Hungarian text.
 - **Testing**: a headless harness that drives an application and checks the screen frame by frame.
 
 ## Where it runs

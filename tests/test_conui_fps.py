@@ -177,7 +177,7 @@ class Uncapped(unittest.TestCase):
         self.assertTrue(a.fps_text().endswith(" uncapped"))
 
     def test_every_language_has_the_label(self):
-        for lang in ("en", "de", "hu"):
+        for lang in ("en", "de", "es", "fr", "hu"):
             i18n.set(lang)
             self.assertNotEqual(i18n.t("menu.uncapped"), "menu.uncapped")
         i18n.set("en")

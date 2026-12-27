@@ -1,0 +1,14 @@
+{
+  "demo.morph.title": "Fondu de thèmes",
+  "demo.morph.blurb": "Les thèmes se fondent l'un dans l'autre au lieu de basculer",
+  "demo.morph.lacks": "[hotkey::b]LAB[-] [text]Pas de fondu de thème dans le framework.[-] La palette se mêle à chaque tic.",
+  "demo.morph.status": "↑↓: fondu de thème",
+  "demo.morph.auto": "Auto",
+  "demo.morph.speed": "Fondu",
+  "demo.morph.speed.0": "¼ s",
+  "demo.morph.speed.1": "½ s",
+  "demo.morph.speed.2": "1 s",
+  "demo.morph.speed.3": "2 s",
+  "demo.morph.keys": "[hotkey]↑↓[-] ou un clic choisit un thème",
+  "demo.morph.help": "Fondu de thèmes\n\nconsoleUI change de thème entre deux images : un thème est une table qui va\nde noms de rôles (accent, winBg, text ...) à des couleurs, et les cellules à\nl'écran contiennent les noms. Cette page échange la table peu à peu. Pendant\nun fondu, elle donne à l'app une table située entre les deux thèmes, chaque\ncouleur un peu plus proche de la nouvelle à chaque pas, et demande que tout\nl'écran soit renvoyé. La barre de menus, la ligne d'état et chaque widget\nsuivent, car ils sont tous peints en noms de rôles.\n\nUtilisation\n  la liste     déplacer la surbrillance (flèches, clic, molette) : la démo se\n               fond dans ce thème. En choisir un autre à mi-chemin et le\n               fondu repart des couleurs atteintes.\n  Auto         parcourt tous les thèmes, un fondu après l'autre\n  Fondu        la durée d'un fondu\n\nÀ droite : un plasma aux couleurs du thème, l'avancement du fondu et\nchaque rôle de couleur en pastille avec sa valeur du moment.\n\nBon à savoir\n  Chaque pas repeint tout le terminal. Sur un grand terminal, un fondu\n  prend moins de pas, pas plus de temps.\n  Un thème choisi ici reste en quittant la page. Un thème atteint par Auto\n  ne reste pas : le précédent revient.\n  Le dialogue Thème du menu système bascule toujours d'un coup.\n\nTouches\n  ↑ ↓          le thème suivant de la liste : le fondu commence aussitôt\n  Tab          aller à Auto et Fondu\n  Space        sur Auto : lancer et arrêter le parcours des thèmes\n  ← →          sur Fondu : plus court et plus long\n\nÀ essayer\n  Maintenir ↓ et voir un fondu passer au suivant.\n  Régler Fondu au plus long et lire les pastilles pendant le changement."
+}

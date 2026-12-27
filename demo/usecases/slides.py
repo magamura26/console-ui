@@ -13,8 +13,8 @@ Nine slides, one shown at a time, with a cut between them:
 7. one big number, the count of third-party packages: 0;
 8. the keys of the deck; 9. the end.
 
-The slides are real text in English, Hungarian and German
-(``demo/i18n/slides``). The deck is built once from ``Flex`` containers; the
+The slides are real text in English, Hungarian, German,
+Spanish and French (``demo/i18n/slides``). The deck is built once from ``Flex`` containers; the
 slide shown is the one not ``hidden``, and ``B`` hides them all (a blank
 screen, as a presenter does between two parts of a talk).
 

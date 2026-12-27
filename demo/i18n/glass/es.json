@@ -1,0 +1,18 @@
+{
+  "demo.glass.title": "Vidrio",
+  "demo.glass.blurb": "Paneles translúcidos sobre un GIF en marcha y un gráfico en vivo",
+  "demo.glass.lacks": "[hotkey::b]LAB[-] [text]El framework no mezcla colores.[-] Las celdas bajo un panel se tiñen.",
+  "demo.glass.opacity": "Opacidad",
+  "demo.glass.keys": "[hotkey]arrastre[-] o [hotkey]←↑↓→[-]: mover",
+  "demo.glass.status": "F6: otro panel",
+  "demo.glass.tint.theme": "Tema",
+  "demo.glass.tint.neon": "Neón",
+  "demo.glass.tint.smoke": "Humo",
+  "demo.glass.tint.frost": "Hielo",
+  "demo.glass.pane.a": "vidrio 1",
+  "demo.glass.pane.b": "vidrio 2",
+  "demo.glass.pane.c": "vidrio 3",
+  "demo.glass.series.a": "pedidos",
+  "demo.glass.series.b": "errores",
+  "demo.glass.help": "Vidrio\n\nconsoleUI no sabe mezclar: una celda tiene un signo y dos colores, y un\nwidget dibujado después sustituye lo que había. Los tres paneles de esta\npágina no son widgets que tapen a los demás. Una vez pintados la imagen, el\ngráfico y el registro, la página recorre cada celda bajo un panel, pasa sus\ndos colores (roles del tema o hex) a RGB, los acerca al tinte del panel y\nlos vuelve a escribir. El signo se queda, así que se ven el texto, los\npuntos braille del gráfico y los medios bloques de la imagen.\n\nRatón\n  arrastrar un panel   moverlo\n  arrastrar su ◢       cambiar su tamaño (el panel elegido muestra el ◢)\n  el deslizador        cuánto se acercan los colores al tinte: 0 % es\n                       vidrio claro, 100 % una lámina opaca\n  el selector          los tintes: colores del tema, neón, humo, hielo\n\nTeclas (con el foco en la escena)\n  flechas              mover el panel elegido\n  Shift+flechas        cambiar su tamaño\n  F6 / Shift+F6        elegir el panel siguiente / anterior\n  Tab                  pasar al deslizador y al selector\n\nLos paneles superpuestos se suman: el de arriba lee lo que escribió el otro."
+}

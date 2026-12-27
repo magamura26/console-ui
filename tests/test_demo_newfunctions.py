@@ -375,7 +375,7 @@ class ModalTests(unittest.TestCase):
 
     def test_the_timed_hint_is_in_every_language(self):
         demo.build(100, 30, static=True, page="dialogs")     # loads the demo's tables
-        for code in ("en", "de", "hu"):
+        for code in ("en", "hu", "de", "es", "fr"):
             with self.subTest(lang=code):
                 i18n.set(code)
                 text = i18n.t("demo.dialogs.modal.hint.timed", n=20)

@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "language": "Français",
+    "code": "fr",
+    "locale": "fr-FR",
+    "direction": "ltr",
+    "decimal": ",",
+    "group": " "
+  },
+  "demo.walk.title": "Galerie 3D",
+  "demo.walk.blurb": "Une galerie en 3D ornée des pages de la démo",
+  "demo.walk.lacks": "[hotkey::b]LAB[-] [text]Pas de 3D dans le framework.[-] Un rayon par colonne de pixels en demi-blocs.",
+  "demo.walk.status": "flèches : marcher et tourner, Enter : ouvrir",
+  "demo.walk.open": "[accent::b]{page}[-] est en face : [hotkey]Enter[-] ouvre la page",
+  "demo.walk.auto": "La caméra marche seule : appuyer sur [hotkey]↑[-] pour la guider",
+  "demo.walk.keys": "[hotkey]↑ ↓[-] marcher  [hotkey]← →[-] tourner  [hotkey]A D[-] de côté  [hotkey]M[-] plan  [hotkey]Home[-] porte",
+  "demo.walk.home": "Accueil",
+  "demo.walk.help": "Galerie 3D\n\nconsoleUI n'a pas de 3D. Cette page lance un rayon pour chaque colonne de pixels en demi-blocs dans un plan de quatre salles ; la distance parcourue donne la hauteur du mur, le point touché la colonne de la texture. Le plafond et le sol sont des dégradés aux couleurs du thème, les murs s'estompent au loin en six pas. Les six images sont des pages de cette démo, prises par une caméra cachée et reprises quand le thème change.\n\nTouches\n  ↑ ↓          avancer et reculer (la molette aussi)\n  ← →          tourner\n  A  D         un pas à gauche et à droite\n  Enter        ouvrir la page de l'image en face\n  M            afficher ou masquer le plan\n  Home         retour à la porte\n  Tab          aller au reste de la démo\n\nJusqu'à la première touche, la caméra marche seule d'image en image, et à nouveau après 20 secondes sans touche. Les murs arrêtent ; le marcheur glisse le long."
+}

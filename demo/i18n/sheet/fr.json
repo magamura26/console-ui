@@ -1,0 +1,23 @@
+{
+  "demo.sheet.title": "Tableur",
+  "demo.sheet.blurb": "Cellules modifiées sur place, formules, recalcul et graphe en direct",
+  "demo.sheet.name": "Budget du ménage",
+  "demo.sheet.cell": "Cette cellule",
+  "demo.sheet.chart": "{head} par poste (colonne {col})",
+  "demo.sheet.chart.none": "La colonne {col} n'a pas de nombres",
+  "demo.sheet.trend": "{label}, janv. à avr.",
+  "demo.sheet.trend.none": "La ligne {row} n'a pas de mois à tracer",
+  "demo.sheet.info.cell": "Case",
+  "demo.sheet.info.value": "Val.",
+  "demo.sheet.info.uses": "Utilise",
+  "demo.sheet.info.users": "Utilisée par",
+  "demo.sheet.kind.formula": "formule",
+  "demo.sheet.kind.number": "nombre",
+  "demo.sheet.kind.text": "texte",
+  "demo.sheet.kind.empty": "vide",
+  "demo.sheet.edit.title": "Cellule {ref}",
+  "demo.sheet.edit.prompt": "Valeur ou =formule",
+  "demo.sheet.hint.table": "Enter modifier · saisir : remplacer",
+  "demo.sheet.keys": "[hotkey]←↑↓→ Tab[-] déplacer  [hotkey]Enter[-] modifier  [hotkey]saisie[-] remplacer  [hotkey]Del[-] vider  [hotkey]Ctrl+Z Ctrl+Y[-] annuler, rétablir  [hotkey]Esc[-] abandonner",
+  "demo.sheet.help": "Tableur : un budget du ménage à modifier\n\n  ← ↑ ↓ →  Tab   déplacer la cellule marquée (un clic en choisit une)\n  Enter  F4      modifier la cellule sur place\n  saisie         remplacer la cellule par le texte saisi\n  Delete         vider la cellule\n  Ctrl+Z Ctrl+Y  annuler / rétablir\n\nPendant la modification : Enter garde le texte et descend, Tab le garde et va à droite, Esc laisse la cellule comme elle était.\n\nUne formule commence par = et peut utiliser des nombres, des cellules (B4), + - * / et des parenthèses, ainsi que les fonctions SUM, AVG, MIN, MAX et COUNT sur des plages comme B2:E2. Changer un nombre recalcule tout ce qui en dépend. Une cellule qui dépend d'elle-même montre #CYCLE, une formule illisible #ERR, une division par zéro #DIV/0.\n\nLe graphe en barres suit la colonne de la cellule marquée, la courbe suit la ligne au fil des mois."
+}

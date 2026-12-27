@@ -184,7 +184,7 @@ app.run()</pre>
     <div><h3>Twenty-one themes, plain JSON</h3><p>Syard, Dracula, Monokai, Cobalt, Amber, Green, Elflord, Turbo Vision and more. Switch at runtime from the menu. A theme is a file of named colour roles.</p></div>
     <div><h3>Dense on purpose</h3><p>Titles sit on the borders, form fields take one row, and a one-row chrome mode gives the last line back. Real admin forms fit in 24 rows.</p></div>
     <div><h3>Screens as data</h3><p>Describe a page in JSON, load it into live widgets, save it back. The round trip is tested for every widget kind, which is the groundwork for a form designer.</p></div>
-    <div><h3>Speaks your language</h3><p>English, Hungarian and German ship in the box, and a new language is one JSON file. Switch live from the menu and the whole screen repaints. See the localization section below.</p></div>
+    <div><h3>Speaks your language</h3><p>English, German, Spanish, French and Hungarian ship in the box, and a new language is one JSON file. Switch live from the menu and the whole screen repaints. See the localization section below.</p></div>
     <div><h3>Help is built in</h3><p>Tooltips on hover or <kbd>F1</kbd>, context help that falls back from widget to page to app, and a system menu with theme, language, about and quit.</p></div>
     <div><h3>Tested without a terminal</h3><p>927 headless tests drive the real event loop with scripted keys. Every widget kind, dialog and menu path is covered.</p></div>
     <div><h3>Small enough to read</h3><p>About ten thousand lines in a dozen modules. When something surprises you, you can find out why in an afternoon.</p></div>
@@ -208,6 +208,8 @@ app.run()</pre>
         <li><b>en</b><span>English. The source table; every other language is checked against its keys.</span></li>
         <li><b>hu</b><span>Magyar (Hungarian). Full library coverage, including month and weekday names.</span></li>
         <li><b>de</b><span>Deutsch (German). Full library coverage.</span></li>
+        <li><b>es</b><span>Español (Spanish). Full library coverage.</span></li>
+        <li><b>fr</b><span>Français (French). Full library coverage.</span></li>
         <li><b>xx</b><span>Your language. Copy <code>en.json</code>, translate the values, done. No code change.</span></li>
       </ul>
       <p>Switch from code with <code>App(lang="hu")</code> or <code>app.set_lang("de")</code>, from the built-in <kbd>≡</kbd> menu under Language, or per run with the <code>CONUI_LANG</code> environment variable. <code>lang="auto"</code> follows the operating system locale when you want that. The default never surprises: an app that does not ask stays in English.</p>

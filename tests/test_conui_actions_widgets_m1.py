@@ -294,7 +294,7 @@ class Labels(unittest.TestCase):
                 ids.add(act.id)
                 self.assertTrue((act.label or "").startswith("@act."), act.id)
         self.assertTrue(len(ids) > 30)
-        for code in ("en", "de", "hu"):
+        for code in ("en", "de", "es", "fr", "hu"):
             i18n.set(code)
             for cls in classes:
                 for act in cls.key_actions():
