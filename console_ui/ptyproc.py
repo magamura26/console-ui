@@ -14,8 +14,9 @@ and reaps the child itself (``os.waitpid``). Unlike ``pty.spawn`` nothing
 is copied to the caller's stdio and nothing blocks.
 
 Standard library only, and nothing from console_ui: a server or PTY host can
-import it without loading any UI module. On Windows (no PTY; ConPTY is not
-supported) every function raises ``OSError``.
+import it without loading any UI module. On Windows (no PTY) every function
+raises ``OSError``; a program in a Windows pseudoconsole (ConPTY) is what
+``widgets_shell.ShellTerminal`` runs there.
 """
 import errno
 import os
@@ -25,7 +26,7 @@ import sys
 __all__ = ["spawn", "set_size", "get_size", "echo_off"]
 
 _WINDOWS_MSG = ("console_ui.ptyproc needs a POSIX system (Linux, macOS, WSL): "
-                "Windows has no PTY support here (ConPTY is not supported)")
+                "Windows has no PTY; use console_ui.widgets_shell.ShellTerminal")
 
 
 def _posix():

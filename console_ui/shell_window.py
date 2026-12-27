@@ -1,9 +1,8 @@
 """A movable shell over the current App, using the same Desk as ConMux."""
-import os
 import time
 
 from .widgets_window import Desk, Window
-from .widgets_localterm import LocalTerminal
+from .widgets_shell import ShellTerminal
 
 
 class _ShellDesk(Desk):
@@ -42,12 +41,8 @@ class _ShellDesk(Desk):
 def shell_window(app, argv=None, *, title="Shell", cwd=None):
     """Run one shell for the lifetime of a modal. Raw input stays with
     the terminal, including Ctrl+C, Esc, Tab and application mouse mode."""
-    factory = LocalTerminal
-    if os.name == "nt":
-        from ._conpty import WindowsShell
-        factory = WindowsShell
     w, h = max(20, round(app.cols * 0.8)), max(6, round(app.rows * 0.8))
-    term = factory(app, argv, w=w - 2, h=h - 2, cwd=cwd)
+    term = ShellTerminal(app, argv, w=w - 2, h=h - 2, cwd=cwd)
     capture, recording = app.capture_modals, app._macro_rec
     try:
         win = Window("shell", title, term.view, spot=(0.5, 0.5, w, h),

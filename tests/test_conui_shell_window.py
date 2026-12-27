@@ -44,7 +44,7 @@ class ShellWindowTests(unittest.TestCase):
     def test_mouse_move_resize_maximise_and_close(self):
         app = self.app
         factory = ("console_ui._conpty.WindowsShell" if os.name == "nt"
-                   else "console_ui.shell_window.LocalTerminal")
+                   else "console_ui.widgets_shell.LocalTerminal")
         from console_ui.widgets_localterm import _FitView, VtSource
         from console_ui.vt import Vt
         with mock.patch(factory) as start:

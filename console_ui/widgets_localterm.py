@@ -9,13 +9,14 @@ quiet.
 
     term = LocalTerminal(app, ["bash"], w=80, h=24, on_exit=lambda status: ...)
     app.add(term.view)              # a TerminalView; Flex and ScrollView hold it too
-    app.focus(term.view)            # keys now go to the child
+    app.key_capture = term.view.capture     # focused, it gets Tab and Ctrl+C too
     ...
     term.close()                    # hang up, reap; call it before the app ends
 
 Linux and other POSIX systems only: constructing one on Windows raises
-``OSError`` (there is no PTY; ConPTY is not supported). Importing this module
-works everywhere.
+``OSError`` (there is no PTY). ``widgets_shell.ShellTerminal`` runs on both:
+it is this class on POSIX and a pseudoconsole (ConPTY) on Windows. Importing
+this module works everywhere.
 
 Data flow
 ---------
@@ -39,7 +40,8 @@ Input. The view hands every key, paste and mouse event to a sink that
 encodes it with ``keyenc`` using the child's current modes (``Vt.modes``:
 application cursor keys, bracketed paste, mouse reporting, kitty flags) and
 writes the bytes to the master. A write that does not fit (the child does
-not read) leaves the rest in a queue of at most ``MAX_QUEUE`` bytes; the
+not read) leaves the rest in a queue of at most ``MAX_QUEUE`` bytes (input
+that would overfill it is refused whole: ``write`` returns False); the
 queue is flushed when the child next prints and by a 5 ms timer that runs
 only while the queue is not empty. Nothing blocks the loop. A mouse event the
 child did not ask for (mouse mode off) is not taken by the sink, so the view
@@ -90,7 +92,7 @@ __all__ = ["LocalTerminal", "VtSource", "READ_BUDGET", "MAX_QUEUE",
 
 #: Bytes one reader callback takes from the PTY at most.
 READ_BUDGET = 256 * 1024
-#: Bytes of input kept for a child that does not read; more is dropped.
+#: Bytes of input kept for a child that does not read; more is refused.
 MAX_QUEUE = 1 << 20
 #: Seconds between attempts to flush the input queue.
 FLUSH_EVERY = 0.005
@@ -98,7 +100,7 @@ FLUSH_EVERY = 0.005
 SYNC_TIMEOUT = 0.1
 
 _WINDOWS_MSG = ("LocalTerminal needs a POSIX system (Linux, macOS, WSL): "
-                "Windows has no PTY support here (ConPTY is not supported)")
+                "Windows has no PTY; use console_ui.widgets_shell.ShellTerminal")
 _CHUNK = 65536
 
 
@@ -305,7 +307,7 @@ class LocalTerminal(object):
         self._sync_late = False         # the update in progress timed out
         self._eof = False
         self._title = ""
-        self.dropped = 0                # input bytes lost to a full queue
+        self.dropped = 0                # input bytes refused by a full queue
         self.error = None               # why the emulator failed, see _pane_failed
         if argv is None:
             argv = [os.environ.get("SHELL") or "/bin/sh"]
@@ -349,14 +351,21 @@ class LocalTerminal(object):
     def write(self, data):
         """Send raw bytes to the child (what a keyboard would type). What
         the child does not take at once waits in a queue of ``MAX_QUEUE``
-        bytes; the rest is counted in ``dropped``."""
-        if self.fd is None or not data:
-            return
+        bytes. True when all of ``data`` was taken. False when none of it
+        was: it does not fit the queue (then ``dropped`` counts it), or the
+        child is gone."""
+        if self.fd is None:
+            return False
         if isinstance(data, str):
             data = data.encode("utf-8", "replace")
+        if len(self._wq) + len(data) > MAX_QUEUE:
+            self.dropped += len(data)
+            return False
+        if not data:
+            return True
         if self._wq:
             self._enqueue(data)
-            return
+            return True
         try:
             n = os.write(self.fd, data)
         except BlockingIOError:
@@ -364,17 +373,20 @@ class LocalTerminal(object):
         except InterruptedError:
             n = 0
         except OSError:
-            return                      # the child is gone: EIO ends it
+            return False                # the child is gone: EIO ends it
         if n < len(data):
             self._enqueue(data[n:])
+        return True
 
     def send_key(self, name):
-        """Type a key by name (``"ENTER"``, ``"CTRL_C"``, ``"UP"``, ...)."""
-        self.write(encode_key(name, self.vt.modes))
+        """Type a key by name (``"ENTER"``, ``"CTRL_C"``, ``"UP"``, ...).
+        Returns what ``write`` returns."""
+        return self.write(encode_key(name, self.vt.modes))
 
     def paste(self, text):
-        """Paste ``text`` (bracketed when the child asked for it)."""
-        self.write(encode_paste(text, self.vt.modes))
+        """Paste ``text`` (bracketed when the child asked for it). Returns
+        what ``write`` returns."""
+        return self.write(encode_paste(text, self.vt.modes))
 
     def resize(self, cols, rows):
         """Set the terminal size now. A view in a layout does this itself
@@ -439,12 +451,8 @@ class LocalTerminal(object):
         return _send_event(ev, self.vt.modes, self.write)
 
     def _enqueue(self, data):
-        room = MAX_QUEUE - len(self._wq)
-        if len(data) > room:
-            self.dropped += len(data) - max(0, room)
-            data = data[:max(0, room)]
         self._wq += data
-        if self._wtimer is None and self._wq:
+        if self._wtimer is None:
             self._wtimer = self.app.call_later(FLUSH_EVERY, self._flush)
 
     def _flush(self):

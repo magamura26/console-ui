@@ -904,9 +904,14 @@ class SessionDesk(object):
             return False
         self.raise_slot(slot)
         try:
-            slot.term.paste(text)
+            taken = slot.term.paste(text)
         except OSError as e:
             self.app.toast("Paste: %s" % _why(e), role="danger", secs=4)
+            return False
+        if taken is False:
+            # The terminal refuses a paste that does not fit its input queue
+            # whole, so a command is never sent cut in the middle.
+            self.app.toast("Paste: too large, nothing was pasted", role="danger", secs=4)
             return False
         return True
 

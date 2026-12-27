@@ -460,9 +460,12 @@ class Backlog(unittest.TestCase):
             yield r.has("ready")
             with mock.patch.object(wl, "MAX_QUEUE", 1000):
                 r.term._wq = bytearray(b"y" * 990)
-                r.term._enqueue(b"z" * 100)
+                assert r.term.write(b"z" * 11) is False     # whole, not cut
+                assert r.term.paste("z" * 100) is False
+                assert len(r.term._wq) == 990
+                assert r.term.dropped == 111
+                assert r.term.write(b"z" * 10) is True
             assert len(r.term._wq) == 1000
-            assert r.term.dropped == 90
             r.term._wq = bytearray()
             r.term.close()
             yield lambda: r.term.reaped
