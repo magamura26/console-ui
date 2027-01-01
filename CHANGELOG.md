@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- ConNAV: in the attributes dialog of a Linux file, the reason why a flag cannot be changed is shown whole in German and Hungarian too. Where the names of the boxes leave no room beside them, it stands in the title of the line above; the dialog is no taller.
+
 ## 1.2.0
 
 `console-ui` 1.2.0 and `console-ui-core` 1.2.0 (`CORE_ABI` 6, unchanged).

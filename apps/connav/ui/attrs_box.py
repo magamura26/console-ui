@@ -553,8 +553,16 @@ class AttrsBox:
                 why = next((facts.locked[bit] for bit in (IMMUTABLE, APPEND)
                             if bit in facts.locked), None)
                 if why is not None:
+                    said = text.t("attr.locked." + why)
                     room = right - x - display_width(text.t("attr.all_flags").replace("&", "")) - 5
-                    words.append((x, y, cut_middle(text.t("attr.locked." + why), room), "muted"))
+                    if display_width(said) <= room:
+                        words.append((x, y, said, "muted"))
+                    else:
+                        # the boxes of some languages leave no room beside them: the
+                        # reason joins the title of the line above, the box gets no taller
+                        at, title = rules[-1]
+                        rules[-1] = (at, "%s  (%s)" % (
+                            title, cut_middle(said, WIDE - 8 - display_width(title))))
                 button("flags", y, "all_flags")
         y += 1
         rules.append((y, ""))

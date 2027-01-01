@@ -294,17 +294,41 @@ class Changes(BoxCase):
         self.assertFalse(any(listed.now.values()))
 
     def test_the_reason_ends_before_the_button(self):
-        """In the dialog, whatever the reason and its length."""
+        """In the dialog, whatever the reason and its length: beside the boxes
+        when it fits there whole, else in the title of the line above."""
         for why in ("right", "system"):
             with mock.patch.dict(text.TEXT, {"attr.locked.system": "x" * 80}):
                 box = self.box(linux(locked={0x10: why, 0x20: why}))
-                items, _rules, words, _high = box.layout()
+                items, rules, words, _high = box.layout()
                 button = next(one for one in items if one.id == "flags")
                 said = [word for word in words if word[1] == button.y and word[0] is not None]
-                self.assertTrue(said)
-                for x, _y, one, _role in said:
-                    self.assertLess(x + len(one), button.x, one)
-                self.assertGreater(len(said[0][2]), 10)
+                title = dict(rules)[button.y - 1]
+                if why == "right":
+                    self.assertEqual([one for _x, _y, one, _role in said],
+                                     [text.t("attr.locked.right")])
+                    for x, _y, one, _role in said:
+                        self.assertLess(x + len(one), button.x, one)
+                    self.assertEqual(title, text.t("attr.flags"))
+                else:
+                    self.assertFalse(said)
+                    self.assertIn("x" * 10, title)
+                    self.assertLessEqual(len(title), attrs_box.WIDE - 4)
+
+    def test_a_reason_without_room_beside_the_boxes_is_whole(self):
+        """Long names of the boxes, as some languages have them: the reason is
+        in the title of the line above, not cut, and the box is no taller."""
+        plain = self.box(linux(locked={0x10: "right", 0x20: "right"})).layout()[3]
+        long = {"attr.immutable": "Un&ver\u00e4nderlich", "attr.append": "Nur &anh\u00e4ngen",
+                "attr.all_flags": "Alle &Flags\u2026",
+                "attr.locked.right": "keine Berechtigung zum \u00c4ndern"}
+        with mock.patch.dict(text.TEXT, long):
+            box = self.box(linux(locked={0x10: "right", 0x20: "right"}))
+            items, rules, words, high = box.layout()
+            button = next(one for one in items if one.id == "flags")
+            self.assertFalse([w for w in words if w[1] == button.y and w[0] is not None])
+            self.assertIn("(%s)" % long["attr.locked.right"], dict(rules)[button.y - 1])
+            self.assertEqual(high, plain)
+            self.assertTrue(self.shown(box).find(long["attr.locked.right"]))
 
     def test_not_all_were_looked_at(self):
         """Nobody claims a number then, and what is in folders can be meant."""
