@@ -22,6 +22,7 @@ from .screen import Screen, BOLD, UNDERLINE, display_width
 from .themes import THEMES, ordered as ordered_themes, part as _part
 from . import keyboard
 from . import keyboard_win   # hover switch; imports cleanly on every platform
+from .keynames import keypad_fallback as _keypad_fallback, modified as _key_modified
 from .widgets import parse_hotkey, draw_hot, paint, Widget
 from . import widgets as _widgets   # the widget write count (_widgets._writes)
 from .forms import _wrap           # tooltip word-wrap; forms imports no app
@@ -71,13 +72,32 @@ class _Suspend:
         if self.app._running:
             self.active = True
             self.app._drop_graphics()
-            self.app.transport.exit()
+            self.app._leave_terminal()
         return self.app
 
     def __exit__(self, *exc):
         if self.active:
             self.app._resume()
         return False
+
+
+def _kitty_plain():
+    """Key name -> the key a terminal sends for it without the kitty
+    keyboard protocol: Ctrl and Shift in front of Enter and Tab are not
+    told there (Shift+Tab is ``BACKTAB`` either way, Alt stays)."""
+    out = {}
+    for base in ("ENTER", "TAB"):
+        for ctrl in (False, True):
+            for alt in (False, True):
+                for shift in (False, True):
+                    name = _key_modified(base, ctrl, alt, shift)
+                    plain = _key_modified(base, False, alt, shift and base == "TAB")
+                    if name != plain:
+                        out[name] = plain
+    return out
+
+
+_KITTY_PLAIN = _kitty_plain()
 
 
 class Worker:
@@ -103,6 +123,27 @@ class Worker:
         """Report progress (any value) from the job's thread."""
         if self._on_progress is not None and not self.cancelled:
             self.app.post(self._on_progress, value, self.app)
+
+
+class _DragState:
+    """A drag between widgets (``App.start_drag``), as ``App.drag`` gives it.
+
+    ``payload``, ``label`` and ``source`` are what ``start_drag`` was given.
+    ``target`` is the widget under the pointer that was asked last, or None;
+    ``effect`` is what its ``drop_accepts`` answered (None: no drop there).
+    ``x``, ``y`` is the pointer's screen cell and ``mods`` the modifier bits
+    of the last report."""
+
+    __slots__ = ("payload", "label", "source", "target", "effect", "x", "y", "mods",
+                 "on_page")
+
+    def __init__(self, payload, label, source, x, y):
+        self.payload, self.label, self.source = payload, label, source
+        self.target = self.effect = None
+        self.x, self.y, self.mods = x, y, 0
+        # The source was found among the widgets of the page when the drag
+        # began (App._on_page): then its leaving the page ends the drag.
+        self.on_page = False
 
 
 # bytes.translate table: 0 stays 0, every other value becomes 1 (a cell
@@ -655,6 +696,42 @@ class App:
     # Ask the terminal for focus reports (?1004h): "FOCUS_IN"/"FOCUS_OUT"
     # keep ``has_focus`` current and call ``on_focus(bool)``.
     focus_events = False
+    # The opt-in key reports of ``console_ui.keyboard`` this app wants while
+    # it runs (or ``App(key_reports=...)``): names out of ``KEY_REPORTS``, or
+    # True for all four.
+    #   "extended"  ``keyboard.set_extended_keys``: CTRL_BACKSLASH, CTRL_1,
+    #               ALT_1 and the like as names of their own
+    #   "keypad"    ``keyboard.set_keypad_names``: KP_PLUS, KP_MINUS, KP_STAR
+    #               and KP_ENTER. A key of these that nothing takes is
+    #               dispatched again as the key it stands for
+    #               (``keynames.keypad_fallback``); a modal dialog gets that
+    #               key at once
+    #   "mods"      ``keyboard.set_mod_events``: ``mods`` follows the held
+    #               Shift, Alt and Ctrl keys. On POSIX the terminal is also
+    #               asked for focus reports, which let go of a key that was
+    #               released over another window
+    #   "kitty"     ``keyboard.set_kitty_keys``: a POSIX terminal is asked for
+    #               the kitty keyboard protocol, which the other three need
+    #               there. Enter and Tab with Shift or Ctrl then have names
+    #               of their own (SHIFT_ENTER, CTRL_TAB); one that nothing
+    #               takes is dispatched again as the key it is without the
+    #               protocol (ENTER, TAB), and a modal dialog gets that key
+    #               at once
+    # A name that is none of the four raises ValueError when the app is made.
+    # The switches hold for the whole process, so the app sets all four every
+    # time it takes the real terminal (the start of ``run()``, the end of
+    # ``suspend()``, after ``run_external()``): on for the names given here,
+    # off for the rest. It puts back what they were before every time it
+    # gives the terminal up (``run()`` returning or raising, inside
+    # ``suspend()``, while an external program runs). An app on another
+    # transport (``PipeTransport``) leaves them alone.
+    key_reports = ()
+    KEY_REPORTS = ("extended", "keypad", "mods", "kitty")
+    #: Bits of the Shift, Alt and Ctrl keys held now (``keyboard.MOD_SHIFT``
+    #: 4, ``MOD_ALT`` 8, ``MOD_CTRL`` 16), from the last ``("MODS", bits)``
+    #: event; 0 while ``key_reports`` has no "mods" or the backend sends
+    #: none. A change schedules a frame.
+    mods = 0
     # Inline mode: ``inline = N`` (or ``App(inline=N)``) before run() draws
     # the app in N rows under the cursor instead of on the alternate screen
     # (the shell's output above stays; see ``console_ui.keyboard``'s inline
@@ -824,9 +901,18 @@ class App:
     # ran returns one empty batch.
     EOF_BLOCKING_BATCHES = 3
     EOF_BLOCKING_INSTANT = 0.25
+    # A read whose timeout is shorter than this says nothing about stdin: the
+    # Windows console waits in whole milliseconds, so a shorter wait is a
+    # poll and returns at once with a live keyboard too. Such a batch is
+    # neither counted nor does it clear the count.
+    EOF_MIN_TIMEOUT = 0.002
 
     def __init__(self, cols=None, rows=None, theme="syard", title=None, lang=None,
-                 system_menu=None, transport=None, inline=None, inline_keep=None):
+                 system_menu=None, transport=None, inline=None, inline_keep=None,
+                 key_reports=None):
+        if key_reports is not None:
+            self.key_reports = key_reports
+        self._key_report_names()        # a name that is none raises here, not in run()
         if inline is not None:
             self.inline = inline
         if inline_keep is not None:
@@ -858,7 +944,7 @@ class App:
         self.by_name = {}
         self.menubar = []          # [(label, [item, ...])]
         self._menu_x = []          # per-label (x0, x1) spans, refreshed each draw
-        # Built-in trailing "≡" menu (Help / Theme / Language / About / Quit).
+        # Built-in "≡" menu, the first of the bar (Help / Theme / Language / About / Quit).
         # None = auto: shown whenever ``menubar`` has entries, so an app without
         # a menu bar keeps its row 0 exactly as before. True = always (a bar
         # with only the system menu), False = never.
@@ -900,6 +986,13 @@ class App:
         # Motion is routed here rather than hit-tested per event, so a drag
         # that wanders off the widget (slider, table row-select) keeps going.
         self._drag = None
+        # The drag a widget started with start_drag (a _DragState), or None;
+        # the timer that asks the widget under a resting pointer again; and
+        # True from a cancelled drag until its button is released, while the
+        # motion reports go nowhere.
+        self._dnd = None
+        self._dnd_timer = None
+        self._dnd_dead = False
         # Last hover position: (x, y, time.monotonic()) from the most recent
         # MOUSE_MOVE, or None. Only ever set when hover is on; _tick_tooltip
         # reads it to decide when the pointer has rested long enough.
@@ -1617,15 +1710,15 @@ class App:
     SYSTEM_MENU_LABEL = "≡"
 
     def menus(self):
-        """The menu bar as drawn: ``menubar`` plus the trailing system menu
-        when ``system_menu`` allows it (see ``__init__``). Every draw / hit /
+        """The menu bar as drawn: the system menu, when ``system_menu``
+        allows it (see ``__init__``), then ``menubar``. Every draw / hit /
         key path reads this, never ``menubar`` directly."""
         user = list(self.menubar)
         show = self.system_menu
         if show is None:
             show = bool(user)
         if show:
-            user.append((self.SYSTEM_MENU_LABEL, self.system_menu_items()))
+            user.insert(0, (self.SYSTEM_MENU_LABEL, self.system_menu_items()))
         return user
 
     def system_menu_items(self):
@@ -1798,9 +1891,14 @@ class App:
             self.set_theme(keys[idx])
             self._save_pref("theme", keys[idx])
 
+    def languages(self):
+        """``[(code, native name), ...]``: what ``pick_lang`` lists. Override
+        in an app whose own texts exist in fewer languages."""
+        return i18n.available()
+
     def pick_lang(self):
-        """``choose()`` over ``i18n.available()`` (native names); applies the pick."""
-        langs = i18n.available()
+        """``choose()`` over ``languages()``; applies the pick."""
+        langs = self.languages()
         idx = self.choose(i18n.t("menu.language.title"), [name for _, name in langs])
         if idx is not None:
             self.set_lang(langs[idx][0])
@@ -1819,22 +1917,141 @@ class App:
     #: The product logo of the About box (``console_ui.logo.names()``);
     #: None: the About box shows the info icon and no logo.
     LOGO = "ConsoleUI"
+    #: True: the About box shows the logo as a picture (``LOGO`` is then one
+    #: of ``console_ui.logo.PICTURES``), drawn by the terminal where it can
+    #: (``graphics_protocol``), else with quarter blocks.
+    LOGO_PICTURE = False
 
     def about_lines(self):
         """The text lines of the About box: the library version. Override
-        to show a program's own name and version."""
+        to show a program's own name and version (``about_rows``)."""
         from . import __version__
         return ["console_ui v%s" % __version__]
+
+    #: Columns that a value of ``about_rows`` may take; a longer one goes on
+    #: in the next line, so that the logo has room on 80 columns.
+    ABOUT_WRAP = 36
+
+    def about_rows(self, kind, name, version, extra=()):
+        """Lines for ``about_lines`` of a program of the ConsoleUI family:
+        what it is (``kind``: "Viewer"), ``name`` and its ``version``, the
+        ``(label, value)`` pairs of ``extra``, the version of the library, and
+        ``core_text()``. The values stand in one column."""
+        from . import __version__
+        import textwrap
+        rows = [(name, "v%s" % version)] + list(extra) + [
+            ("Console UI", "v%s" % __version__), ("Core", self.core_text())]
+        room = max(display_width(label) for label, _value in rows) + 3
+        out = ["The Console UI %s" % kind]
+        for label, value in rows:
+            head = label + ":"
+            for part in textwrap.wrap(str(value), self.ABOUT_WRAP) or [""]:
+                out.append(head + " " * (room - display_width(head)) + part)
+                head = ""
+        return out
+
+    @staticmethod
+    def core_text():
+        """What runs below the library, for an About box: the version of the
+        compiled core and the parts that use it (``"Rust v1.1.2: screen,
+        text"``), or ``"pure Python v<version of the library>"``."""
+        core = _accel.core
+        if core is None:
+            from . import __version__
+            return "pure Python v%s" % __version__
+        from .syntax import _rust
+        parts = [part for part, kernel in (
+            ("screen", "settle_rows"), ("text", "segments"), ("terminal", "VtCore"),
+            ("pictures", "image_cells"), ("diff", "line_opcodes")) if hasattr(core, kernel)]
+        if _rust.enabled():
+            parts.append("syntax")
+        return "Rust v%s: %s" % (core.__version__, ", ".join(parts))
 
     def about(self):
         """The About box: ``about_lines()`` beside the logo ``LOGO``, at 32
         pixels on a screen of 100 x 30 cells or more, else 16, and without
-        it when the screen is too small (``dialogs.buttons_box``). Enter,
-        Space or Esc closes it."""
+        it when the screen is too small (``dialogs.buttons_box``). With
+        ``LOGO_PICTURE`` the logo is a picture, up to 50 columns by 23 rows.
+        It is a box without a kind: the theme part ``dialog``, not
+        ``dialog.info``. Enter, Space or Esc closes it."""
         from . import dialogs
+        logo = {"picture" if self.LOGO_PICTURE else "logo": self.LOGO}
         dialogs.buttons_box(self, i18n.t("menu.about.title"), self.about_lines(),
-                            (i18n.t("dialog.ok"),), 0, dialogs.ICONS["info"], "info",
-                            escape=0, pad=6, min_w=24, fill=False, logo=self.LOGO)
+                            (i18n.t("dialog.ok"),), 0, dialogs.ICONS["info"],
+                            escape=0, pad=6, min_w=24, fill=False, **logo)
+
+    # ---- pictures --------------------------------------------------------
+    _graphics_asked = False     # the terminal's answer has not been seen yet
+
+    def graphics_protocol(self):
+        """Who can draw a picture on this terminal: ``"kitty"``, ``"sixel"``
+        or ``"cells"`` (nobody: character cells do), the first of
+        ``graphics_found.engines``. ``CONUI_GRAPHICS`` says it by hand, else
+        the terminal does, which ``run()`` asks before the first frame.
+        Until then this is ``"cells"``.
+
+        Where no terminal can be asked (a transport that is none), a terminal
+        known for the kitty protocol is found by the environment
+        (``termgfx.auto_protocol``), and a transport that knows the device
+        attributes of its terminal (``Transport.attributes``) tells of sixel
+        by attribute 4. Nothing waits for these: until they are there this is
+        ``"cells"``, and then a frame is painted."""
+        if self.screen.plain:
+            return "cells"
+        from . import termgfx
+        said, found = termgfx.chosen(), termgfx.found()
+        if said is not None or found is not None:
+            return said or found.engines[0]
+        if self._can_ask_graphics():
+            return "cells"
+        said = termgfx.auto_protocol()
+        if said != "cells":
+            return said
+        ask = getattr(self.transport, "attributes", None)
+        known = ask() if ask is not None else None
+        self._graphics_asked = ask is not None and known is None
+        return "sixel" if known and 4 in known else "cells"
+
+    @property
+    def graphics_found(self):
+        """What can draw pictures here, a ``termgfx.Found``: ``engines`` (the
+        best first, ``"cells"`` always last), ``sixel_colours`` and
+        ``cell_pixels``. It is known from the first frame on and stays the
+        same while the app runs. With ``CONUI_GRAPHICS`` set, that engine and
+        ``"cells"``. Read-only."""
+        from . import termgfx
+        said, found = termgfx.chosen(), termgfx.found()
+        if self.screen.plain or said is None and found is None:
+            said = self.graphics_protocol()
+        return found if said is None else termgfx.only(said, found)
+
+    def _can_ask_graphics(self):
+        can = getattr(self.transport, "can_ask_graphics", None)
+        return can is not None and bool(can())
+
+    def _ask_graphics(self):
+        """Find out what ``graphics_found`` tells, once in a process: at the
+        start of ``run()``, in raw mode and before the first frame. Not asked
+        is a terminal without colours and cursor movement (``plain``), and
+        one for which ``CONUI_GRAPHICS`` or ``termgfx.tell`` said it all.
+        ``CONUI_GRAPHICS=sixel`` leaves the colours and the cell size open,
+        so these are asked for."""
+        if self.screen.plain:
+            return
+        from . import termgfx
+        said = termgfx.chosen()
+        if termgfx.found() is None and said in (None, "sixel"):
+            ask = getattr(self.transport, "ask_graphics", None)
+            answers = ask(kitty=said is None) if ask is not None else None
+            if answers is not None:
+                termgfx.tell(termgfx.read_answers(*answers, sixel=said == "sixel"))
+        found = termgfx.found()
+        if (found is not None and said is None and "kitty" not in found.engines
+                and self.screen.edge_protocol == "kitty"
+                and os.environ.get("CONUI_EDGES", "").lower() != "kitty"):
+            # The environment named a terminal with the kitty protocol, and
+            # it has none: window edges are characters (Screen.edge_protocol).
+            self.screen.edge_protocol = "ansi"
 
     # ---- context help --------------------------------------------------------
     def _help_lines(self, src, w):
@@ -2315,6 +2532,8 @@ class App:
         lines = self._tooltip_lines(w)
         if not lines:
             return False
+        if self._dnd is not None:
+            self.cancel_drag()          # the next event is the tip's, not the drag's
         self._tip = (lines, w.x, w.y)
         self.invalidate()
         try:
@@ -2372,8 +2591,9 @@ class App:
 
         ``role`` is a theme role name — ``"info"`` | ``"success"`` |
         ``"warning"`` | ``"danger"`` (any role in ``themes.ROLE_KEYS`` works);
-        it colours the border, the icon and the text, not the background,
-        which stays ``winBg2`` so every theme keeps the text readable.
+        it colours the border, the icon and the text, not the background.
+        For the four kinds a theme can set all of them apart with the part
+        ``toast.<role>``; see ``dialogs.draw_toast``.
 
         This is deliberately *not* ``flash``: ``flash`` owns the one-line
         status-bar message and is untouched by this method.
@@ -2880,24 +3100,14 @@ class App:
         column in from the right edge, starting below the menu-bar row (row 0
         when ``chrome="none"``). A toast that would not fit vertically is
         simply not drawn this frame."""
+        from .dialogs import draw_toast, toast_width
         y = 0 if self.chrome == "none" else 1
-        bg = _part(self.palette, "toast", "bg")
         for text, role, _exp in self._toasts:
-            icon = self._TOAST_ICONS.get(role, "•")
-            bw = min(display_width(text) + display_width(icon) + 6,
-                     max(8, scr.cols - 2))
+            bw = min(toast_width(text, role), max(8, scr.cols - 2))
             if y + 3 > scr.rows:
                 break
-            bx = max(0, scr.cols - bw - 1)
-            scr.shadow(bx, y, bw, 3)
-            scr.box(bx, y, bw, 3, role, bg, "single")
-            scr.put(bx + 2, y + 1, icon, role, bg, BOLD)
-            tx = bx + 2 + display_width(icon) + 2  # icon may draw 2 columns wide
-            scr.text(tx, y + 1, text, role, bg, BOLD,
-                     clip=max(0, bx + bw - 1 - tx), ellipsis=True)
+            draw_toast(scr, max(0, scr.cols - bw - 1), y, bw, text, role, t=self.palette)
             y += 3
-
-    _TOAST_ICONS = {"info": "ℹ", "success": "✓", "warning": "⚠", "danger": "✕"}
 
     def _menu_spans(self, menus=None):
         """``[(x0, x1), ...]`` of the menu-bar labels as ``_draw_menu_labels``
@@ -3003,14 +3213,10 @@ class App:
         step with the screen — or the ``[(key, label), …]`` list to build one
         from (an entry may also be an action id: its current key and label,
         see ``HotkeyBar.from_actions``), or None for ``HotkeyBar.DEFAULT_KEYS``. Imported lazily: nothing
-        in the runtime needs ``dialogs`` unless a consumer asks for it."""
-        from .dialogs import HotkeyBar
-        bar = self.hotkeys
-        if not isinstance(bar, HotkeyBar):
-            if bar and any(isinstance(e, str) for e in bar):
-                bar = HotkeyBar.from_actions(self, bar)     # action ids
-            else:
-                bar = HotkeyBar(0, bar)
+        in the runtime needs ``dialogs`` unless a consumer asks for it.
+        ``hotkeys_status`` is the text at the right end. A left press on an
+        entry runs it (``_hotkey_press``)."""
+        bar = self._hotkey_bar()
         bar.y = scr.rows - 1
         bar.palette = self.palette      # its colours left None follow the part
         bar.draw(scr)
@@ -3089,7 +3295,8 @@ class App:
         # its cells, a dialog included: while one of these layers is up the
         # widgets fall back to drawing with cells.
         scr.graphics_enabled = (self.overlay is None and self._tip is None
-                                and not self._toasts and not self._dev_open)
+                                and not self._toasts and not self._dev_open
+                                and self._dnd is None)
         # The focus ring is built once for this frame (see _ring).
         self._ring_kept = None
         self._ring_live = self.ring_memo
@@ -3131,6 +3338,9 @@ class App:
                 self._draw_tooltip(scr)
             if self._bar_open is not None:
                 self._draw_bar_overlay(scr)
+            # The label of a drag between widgets follows the pointer.
+            if self._dnd is not None:
+                self._draw_drag(scr)
             if self.overlay:
                 self.overlay(scr)
             if self.after_draw is not None:
@@ -3757,6 +3967,7 @@ class App:
         kind, x, y = key[0], key[1], key[2]
         btn = key[3] if len(key) > 3 else None
         self.mouse_at = (x, y)
+        mods = self.mouse_mods = getattr(key, "mods", 0) | self.mods
         # Any pointer activity at all dismisses a shown tooltip and restarts
         # the rest timer (the timestamp below). Idempotent, so the duplicate
         # call from _dispatch costs nothing.
@@ -3766,7 +3977,49 @@ class App:
         # callback, no focus change, no drag capture, no double-click seed.
         if kind == "MOUSE_MOVE":
             self._mouse = (x, y, time.monotonic())
+            # Motion with no button while a drag is on, or after one was
+            # cancelled with the button down: the release was never
+            # reported (the Windows console reports none outside its
+            # window). The drag ends and the press with it.
+            if self._dnd is not None or self._dnd_dead:
+                self.cancel_drag()
+                self._lost_release(x, y)
             return
+        # A drag between widgets (start_drag) owns the pointer until the
+        # button is released: motion asks the widget under it, the release
+        # drops. A report that names another button cancels: a second press
+        # (POSIX), or motion and a release under another button (all the
+        # Windows console tells of a second button).
+        if self._dnd is not None:
+            own = btn == self._drag_btn
+            if kind == "MOUSE_DRAG":
+                if own:
+                    self._drag_over(x, y, mods)
+                else:
+                    self.cancel_drag()
+                return
+            if kind == "MOUSE_UP" and own:
+                self._drag_drop(x, y, mods)
+                return
+            if kind == "MOUSE_UP" or kind == "MOUSE_DOWN":
+                self.cancel_drag()
+                if kind == "MOUSE_DOWN":
+                    if not own:
+                        return
+                    # The drag's own button goes down again: its release
+                    # was lost. This is a new press.
+                    self._lost_release(x, y)
+        elif self._dnd_dead:
+            # A cancelled drag: the button is still down. Until it is up
+            # nothing moves: its motion goes nowhere, the wheel scrolls
+            # nothing and another button does nothing. The release below
+            # ends the press as always.
+            if kind == "MOUSE_DRAG" or kind.startswith("MOUSE_WHEEL"):
+                return
+            if kind == "MOUSE_DOWN":
+                if btn != self._drag_btn:
+                    return
+                self._lost_release(x, y)    # the release was never reported
         # Menu-bar clicks (row 0) open the corresponding dropdown. Checked before
         # widget hit-test; the top-right size/theme indicator is inert (no span
         # matches there, so the click is simply ignored — no crash).
@@ -3776,12 +4029,19 @@ class App:
                 self._last_click = None   # menu open is not a double-click seed
                 self._run_menubar(mi)
                 return
+        # A left press on an entry of the key bar (chrome "hotkeys") runs it.
+        if (kind == "MOUSE_DOWN" and not btn and self.chrome == "hotkeys"
+                and y == self.rows - 1 and self._hotkey_press(x)):
+            self._last_click = None
+            return
         # Motion-while-held goes to whoever holds the capture, never to a
         # fresh hit-test: the pointer is allowed to leave the widget mid-drag.
         if kind == "MOUSE_DRAG":
             w = self._drag
             if w is not None and not w.disabled:
-                w.on_drag(self, x - w.x, y - w.y)
+                self._mouse_call(w, "on_drag", x - w.x, y - w.y)
+                if self._dnd is not None:
+                    self._drag_over(x, y, mods)     # on_drag started a drag
             return
         w = self._hit_test(x, y)
         if kind == "MOUSE_DOWN":
@@ -3790,14 +4050,17 @@ class App:
             if w:
                 self._flash = ""
                 self._drag = w if not w.disabled else None
+                self._drag_btn = btn
                 if btn == 2 and not w.disabled and self._context_menu(w, x, y):
                     self._last_click = None
                     self._drag = None
                     return
                 if self._click_takes_btn(w):
-                    w.on_click(self, x - w.x, y - w.y, btn)
+                    self._mouse_call(w, "on_click", x - w.x, y - w.y, btn)
                 else:
-                    w.on_click(self, x - w.x, y - w.y)
+                    self._mouse_call(w, "on_click", x - w.x, y - w.y)
+                if self._dnd is not None:
+                    self._drag_over(x, y, mods)     # on_click started a drag
             # Double-click = activation. The single click above already fired
             # immediately (never delayed); a qualifying second click layers an
             # ENTER on top so Button/ListBox/Select/Table activate with no
@@ -3815,56 +4078,596 @@ class App:
             # that saw the press always sees the matching release.
             target = self._drag or w
             self._drag = None
+            self._dnd_dead = False
             if target is not None and not target.disabled:
-                handler = getattr(target, "on_release", None)
-                if handler:
-                    handler(self, x - target.x, y - target.y)
+                if getattr(target, "on_release", None):
+                    self._mouse_call(target, "on_release", x - target.x, y - target.y)
         elif kind in ("MOUSE_WHEEL_UP", "MOUSE_WHEEL_DOWN") and w:
             d = -1 if kind == "MOUSE_WHEEL_UP" else 1
             if not w.disabled:
-                handler = getattr(w, "on_wheel", None)
-                if handler:
-                    handler(d, self)
+                if getattr(w, "on_wheel", None):
+                    self._mouse_call(w, "on_wheel", d)
 
     #: Screen cell ``(x, y)`` of the last mouse event dispatched (any kind),
     #: or None: where the pointer was for a handler that is not given it
     #: (``on_wheel``).
     mouse_at = None
 
-    # type(widget) -> whether its on_click accepts a 4th (btn) argument.
+    #: Modifier bits of the mouse event being dispatched, with ``mods`` (the
+    #: held keys, when they are reported) added: what a mouse hook that
+    #: takes ``mods`` is given. For a hook that is not given it, such as one
+    #: of a widget inside a container that passes the old arguments on.
+    mouse_mods = 0
+
+    #: Button of the press that ``_drag`` holds (0 left, 1 middle, 2 right).
+    _drag_btn = 0
+
+    # type(widget) -> (its on_click, whether that accepts a 4th (btn)
+    # argument). The hook is kept with the answer: a class whose on_click
+    # was replaced since is inspected again.
     _CLICK_SIG = {}
+    # (type(widget), hook name) -> (the hook, whether it accepts a ``mods``
+    # keyword), kept the same way.
+    _MODS_SIG = {}
 
     @classmethod
     def _click_takes_btn(cls, w):
         """True when ``type(w).on_click`` can take ``(app, lx, ly, btn)``:
-        a fifth positional parameter counting ``self``, or ``*args``.
-        Inspected once per class; the historical 3-argument signature is
-        called exactly as before."""
+        a fifth positional parameter counting ``self`` (one that is not
+        named ``mods``), or ``*args``. Inspected once per class and hook;
+        the historical 3-argument signature is called exactly as before."""
         t = type(w)
+        fn = getattr(t, "on_click", None)
         got = cls._CLICK_SIG.get(t)
-        if got is None:
-            got = False
-            fn = getattr(t, "on_click", None)
-            if isinstance(fn, _FunctionType) and not hasattr(fn, "__wrapped__"):
-                # a plain function: what inspect.signature reads, without
-                # importing inspect on the first click
-                code = fn.__code__
-                n_positional = code.co_argcount
-                var_positional = bool(code.co_flags & 0x04)     # CO_VARARGS
-            else:
-                import inspect
-                try:
-                    params = list(inspect.signature(t.on_click).parameters.values())
-                except (TypeError, ValueError, AttributeError):
-                    params = []
-                n_positional = len([p for p in params
-                                    if p.kind in (p.POSITIONAL_ONLY,
-                                                  p.POSITIONAL_OR_KEYWORD)])
-                var_positional = any(p.kind == p.VAR_POSITIONAL for p in params)
-            if var_positional or n_positional >= 5:
-                got = True              # self, app, lx, ly, btn
-            cls._CLICK_SIG[t] = got
+        if got is not None and got[0] is fn:
+            return got[1]
+        if isinstance(fn, _FunctionType) and not hasattr(fn, "__wrapped__"):
+            # a plain function: what inspect.signature reads, without
+            # importing inspect on the first click
+            code = fn.__code__
+            names = code.co_varnames[:code.co_argcount]
+            var_positional = bool(code.co_flags & 0x04)     # CO_VARARGS
+        else:
+            import inspect
+            try:
+                params = list(inspect.signature(t.on_click).parameters.values())
+            except (TypeError, ValueError, AttributeError):
+                params = []
+            names = [p.name for p in params
+                     if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
+            var_positional = any(p.kind == p.VAR_POSITIONAL for p in params)
+        # self, app, lx, ly, btn
+        got = bool(var_positional or (len(names) >= 5 and names[4] != "mods"))
+        cls._CLICK_SIG[t] = (fn, got)
         return got
+
+    @classmethod
+    def _hook_takes_mods(cls, w, name):
+        """True when the mouse hook ``type(w).<name>`` has a parameter named
+        ``mods`` or takes ``**kwargs``. Inspected once per class and hook,
+        and again when the class got another hook under that name."""
+        t = type(w)
+        sig = (t, name)
+        fn = getattr(t, name, None)
+        got = cls._MODS_SIG.get(sig)
+        if got is not None and got[0] is fn:
+            return got[1]
+        got = False
+        if isinstance(fn, _FunctionType) and not hasattr(fn, "__wrapped__"):
+            code = fn.__code__
+            n = code.co_argcount + code.co_kwonlyargcount
+            got = ("mods" in code.co_varnames[:n]
+                   or bool(code.co_flags & 0x08))           # CO_VARKEYWORDS
+        elif fn is not None:
+            import inspect
+            try:
+                params = list(inspect.signature(fn).parameters.values())
+            except (TypeError, ValueError, AttributeError):
+                params = []
+            got = any(p.kind == p.VAR_KEYWORD
+                      or (p.name == "mods" and p.kind != p.POSITIONAL_ONLY)
+                      for p in params)
+        cls._MODS_SIG[sig] = (fn, got)
+        return got
+
+    def _mouse_call(self, w, name, *args):
+        """Call the mouse hook ``name`` of ``w`` with the app and ``args``.
+        A hook that takes ``mods`` (see ``_hook_takes_mods``) is also given
+        ``mods=mouse_mods``; every other hook is called as it always was.
+        A container passes a press, a drag, a release or a wheel step on to
+        its child through this, so the child's hook can take ``mods`` too."""
+        if name == "on_wheel":
+            head = (args[0], self) + args[1:]       # on_wheel(d, app)
+        else:
+            head = (self,) + args
+        fn = getattr(w, name)
+        # A hook set on the instance is not the one that was inspected.
+        if self._hook_takes_mods(w, name) and name not in getattr(w, "__dict__", ()):
+            return fn(*head, mods=self.mouse_mods)
+        return fn(*head)
+
+    # ---- drag and drop between widgets ---------------------------------------
+    #: Seconds between two questions to the widget under a drag whose
+    #: pointer rests: a terminal sends nothing then, and a target may act on
+    #: time (``Desk`` raises a window whose taskbar entry is hovered).
+    DRAG_PULSE = 0.1
+
+    @property
+    def drag(self):
+        """The drag between widgets that is under way, or None. It has
+        ``payload``, ``label`` and ``source`` as ``start_drag`` got them,
+        ``target`` (the widget under the pointer that was asked last, or
+        None), ``effect`` (what its ``drop_accepts`` answered; None is no
+        drop there), ``x``, ``y`` (the pointer's screen cell) and ``mods``."""
+        return self._dnd
+
+    def start_drag(self, payload, *, label="", source=None):
+        """Turn the press a widget is handling into a drag of ``payload``.
+
+        For a widget's ``on_drag`` (or ``on_click``): it works only while a
+        mouse button is down on a widget. It returns False otherwise, while
+        another drag is under way, and while a modal dialog, a menu or a
+        blocking overlay is up. ``payload`` is any object, handed on as it
+        is. ``label`` is drawn next to the pointer. ``source`` is what
+        ``app.drag.source`` reads; it defaults to the widget that has the
+        press.
+
+        From then until the drag ends:
+
+        * the widget that has the press gets no ``on_drag``.
+        * every motion report, and every ``DRAG_PULSE`` seconds while the
+          pointer rests, the innermost widget under the pointer that has
+          ``drop_accepts`` or ``on_drop`` is asked:
+          ``drop_accepts(payload, lx, ly, mods)``. It returns None for "no
+          drop here" or any other value, the effect, and may show where the
+          drop would go. A widget with ``on_drop`` and no ``drop_accepts``
+          takes everything (the effect is True). Containers are entered
+          through their ``child_at(lx, ly)``.
+        * when the pointer leaves that widget, and when the drag ends, its
+          optional ``drop_leave(app)`` is called: the place to take the
+          highlight back.
+        * the release asks the widget under the pointer once more. When
+          that answer is not None, its ``on_drop(payload, lx, ly, mods,
+          app)`` is called, with the cell of that answer: a drop goes to
+          the widget that was asked last and to nothing else.
+        * Escape, another mouse button, a modal dialog, a blocking overlay,
+          the loss of the terminal's focus, pointer motion with no button
+          (a release that was not reported) and a source or a pressed
+          widget that left the page cancel the drag (``cancel_drag``).
+        * at the end, whatever it is, the source's optional
+          ``drag_ended(app, dropped)`` is called, once per drag: ``dropped``
+          is True when a widget took the drop (its ``on_drop`` is called
+          next), False for every other end.
+
+        The widget that has the press gets its ``on_release`` when the
+        release is reported to the app. A dialog that opened meanwhile takes
+        the release, and a container may have let go of its child before:
+        clean up in ``drag_ended``, not in ``on_release``.
+
+        ``lx``, ``ly`` are cells inside the asked widget. ``mods`` are the
+        modifier bits of the mouse report, with ``mods`` of the app added.
+        A terminal may keep Shift+drag for its own selection, so a drag
+        should not need a modifier to work. An exception out of a drop hook
+        ends the drag first and is then raised as any other."""
+        if (self._drag is None or self._dnd is not None or self._dnd_dead
+                or self._drag_barred()):
+            return False
+        at = self.mouse_at or (0, 0)
+        d = self._dnd = _DragState(payload, str(label or ""),
+                                   self._drag if source is None else source,
+                                   at[0], at[1])
+        d.mods = self.mouse_mods
+        src = d.source
+        d.on_page = (src is not self._drag and isinstance(src, _widgets.Widget)
+                     and self._on_page(src))
+        self._dnd_timer = self.call_every(self.DRAG_PULSE, self._drag_pulse)
+        self.invalidate()
+        return True
+
+    def cancel_drag(self):
+        """End the drag between widgets without a drop. True when there was
+        one. The target's ``drop_leave`` and the source's ``drag_ended(app,
+        False)`` are called. The widget that has the press gets no more
+        ``on_drag`` for this press, and nothing else moves until the button
+        is up."""
+        d = self._dnd
+        if d is None:
+            return False
+        self._dnd_dead = self._drag is not None
+        self._drag_end(d, False)
+        return True
+
+    def _drag_end(self, d, dropped):
+        """Take the drag ``d`` down: no state, no timer, the target told
+        (``drop_leave``), then the source (``drag_ended``)."""
+        self._dnd = None
+        timer, self._dnd_timer = self._dnd_timer, None
+        if timer is not None:
+            timer.cancel()
+        target, d.target, d.effect = d.target, None, None
+        self.invalidate()
+        try:
+            self._drop_leave(target)
+        finally:
+            self._drag_told(d, dropped)
+
+    def _drop_leave(self, w):
+        hook = getattr(w, "drop_leave", None) if w is not None else None
+        if hook is not None:
+            hook(self)
+
+    def _drag_told(self, d, dropped):
+        """The source of the drag ``d`` learns that it is over."""
+        hook = getattr(d.source, "drag_ended", None)
+        if hook is not None:
+            hook(self, dropped)
+
+    def _lost_release(self, x, y):
+        """The press is over though no release was reported for it: the
+        widget that has it gets its ``on_release`` at ``(x, y)``."""
+        holder, self._drag = self._drag, None
+        self._dnd_dead = False
+        if (holder is not None and not holder.disabled
+                and getattr(holder, "on_release", None)):
+            self._mouse_call(holder, "on_release", x - holder.x, y - holder.y)
+
+    def _drag_pulse(self):
+        d = self._dnd
+        if d is not None:
+            self._drag_over(d.x, d.y, d.mods)
+
+    def _drag_barred(self):
+        """True while no drag between widgets may run: a modal dialog or a
+        menu is up, or a blocking overlay (a progress dialog)."""
+        if self.overlay is not None:
+            return True
+        blk = self._blockers
+        return bool(blk and blk[-1].blocks(self))
+
+    def _on_page(self, w):
+        """True while the widget ``w`` is one the app shows: added to the
+        app, or a child (``children()``) of one that is, and not hidden."""
+        if getattr(w, "hidden", False):
+            return False
+        kids_of = self._children_of
+        seen = set()
+        stack = list(self.widgets)
+        while stack:
+            node = stack.pop()
+            if node is w:
+                return True
+            if id(node) in seen or getattr(node, "hidden", False):
+                continue
+            seen.add(id(node))
+            stack.extend(kids_of(node))
+        return False
+
+    def _drag_stale(self):
+        """True when the drag cannot go on: a dialog or a blocking overlay
+        is up, or the widget that has the press is no longer on the page
+        (removed, hidden), or the source is not: one that was found among
+        the children of the page's widgets when the drag began and is not
+        any more (hidden, taken out of its container, in a window that was
+        closed). A source a container does not list as a child is the
+        container's to watch (``Desk`` cancels the drag of a window it
+        closes)."""
+        if self._drag_barred():
+            return True
+        w = self._drag
+        if w is None or getattr(w, "hidden", False):
+            return True
+        for top in self.widgets:
+            if top is w:
+                break
+        else:
+            return True
+        d = self._dnd
+        if d is not None and d.on_page:
+            return not self._on_page(d.source)
+        return False
+
+    def _drop_target(self, x, y):
+        """``(widget, lx, ly)``: the innermost widget under the screen cell
+        that has ``drop_accepts`` or ``on_drop``, and the cell inside it;
+        ``(None, 0, 0)`` when there is none. Containers are entered through
+        ``child_at``, but not on a frame of their own that clips the
+        children (``_on_frame(lx, ly)``, a ``ScrollView``); a disabled or
+        hidden widget ends the search."""
+        w = self._hit_test(x, y)
+        found = (None, 0, 0)
+        if w is None:
+            return found
+        lx, ly = x - w.x, y - w.y
+        for _depth in range(32):
+            if getattr(w, "disabled", False) or getattr(w, "hidden", False):
+                break
+            if (getattr(w, "drop_accepts", None) is not None
+                    or getattr(w, "on_drop", None) is not None):
+                found = (w, lx, ly)
+            child_at = getattr(w, "child_at", None)
+            if child_at is None:
+                break
+            on_frame = getattr(w, "_on_frame", None)
+            if on_frame is not None and on_frame(lx, ly):
+                break
+            ch = child_at(lx, ly)
+            if ch is None:
+                break
+            to_child = getattr(w, "_to_child", None)
+            if to_child is not None:
+                lx, ly = to_child(ch, lx, ly)
+            else:
+                lx, ly = w.x + lx - ch.x, w.y + ly - ch.y
+            w = ch
+        return found
+
+    def _drag_over(self, x, y, mods):
+        """The pointer of a drag is at ``(x, y)``: ask the widget there.
+        Returns ``(widget, lx, ly)`` of it (the widget is None when the drag
+        was cancelled or nothing there takes drops). An exception out of a
+        hook cancels the drag and goes on up."""
+        d = self._dnd
+        if d is None:
+            return None, 0, 0
+        if self._drag_stale():
+            self.cancel_drag()
+            return None, 0, 0
+        moved = (x, y) != (d.x, d.y)
+        d.x, d.y, d.mods = x, y, mods
+        w, lx, ly = self._drop_target(x, y)
+        old = d.target
+        try:
+            if old is not None and old is not w:
+                d.target = d.effect = None
+                self._drop_leave(old)
+                if self._dnd is not d:
+                    return None, 0, 0
+            effect = None
+            if w is not None:
+                d.target = w            # told to leave, whatever comes of the question
+                ask = getattr(w, "drop_accepts", None)
+                effect = True if ask is None else ask(d.payload, lx, ly, mods)
+                if self._dnd is not d:          # the hook ended the drag
+                    return None, 0, 0
+        except BaseException:
+            if self._dnd is d:
+                self.cancel_drag()
+            raise
+        if moved or w is not old or effect != d.effect:
+            self.invalidate()
+        d.target, d.effect = w, effect
+        return w, lx, ly
+
+    def _drag_drop(self, x, y, mods):
+        """The button of a drag went up at ``(x, y)``. The widget there is
+        asked once more; what it answers now is what is dropped on."""
+        try:
+            w, lx, ly = self._drag_over(x, y, mods)
+        except BaseException:
+            self._lost_release(x, y)            # the button is up all the same
+            raise
+        d = self._dnd
+        if d is None:                           # the question ended the drag
+            self._lost_release(x, y)
+            return
+        drop = None
+        if w is not None and d.effect is not None:
+            drop = getattr(w, "on_drop", None)
+        # The drag is over before anybody is told: on_drop may open a
+        # dialog. The highlight (drop_leave) stays until it returns.
+        self._dnd = None
+        timer, self._dnd_timer = self._dnd_timer, None
+        if timer is not None:
+            timer.cancel()
+        d.target = d.effect = None
+        self.invalidate()
+        try:
+            try:
+                self._drag_told(d, drop is not None)
+            finally:
+                self._lost_release(x, y)        # the holder's on_release
+            if drop is not None:
+                drop(d.payload, lx, ly, mods, self)
+        finally:
+            self._drop_leave(w)
+
+    def _draw_drag(self, scr):
+        """The label of the drag, one row next to the pointer: below and to
+        the right, or above when the pointer is on the last row. It is
+        drawn in the colours of a tooltip, in the tooltip's border colour
+        while the widget under the pointer takes no drop."""
+        d = self._dnd
+        if d is None or not d.label:
+            return
+        text = " %s " % d.label
+        w = min(display_width(text), scr.cols)
+        if w < 1:
+            return
+        bx = max(0, min(d.x + 1, scr.cols - w))
+        by = d.y + 1 if d.y + 1 < scr.rows else d.y - 1
+        if not 0 <= by < scr.rows:
+            return
+        pal = self.palette
+        fg = _part(pal, "tooltip", "fg" if d.effect is not None else "border")
+        scr.text(bx, by, text, fg, _part(pal, "tooltip", "bg"), 0, clip=w, ellipsis=True)
+
+    # ---- the key bar (chrome "hotkeys") --------------------------------------
+    #: Text at the right end of the key bar (``chrome = "hotkeys"``), or a
+    #: ``callable(app)`` that returns it for every frame; None draws none.
+    #: The entries of the bar end before it.
+    hotkeys_status = None
+
+    def _hotkey_bar(self):
+        """The ``HotkeyBar`` of this frame, from ``hotkeys`` (a bar is used
+        as it is, with ``hotkeys_status`` when that is set)."""
+        from .dialogs import HotkeyBar
+        bar = self.hotkeys
+        if not isinstance(bar, HotkeyBar):
+            if bar and any(isinstance(e, str) for e in bar):
+                bar = HotkeyBar.from_actions(self, bar)     # action ids
+            else:
+                bar = HotkeyBar(0, bar)
+        # The status: the hint of a keyboard mode the focused widget is in
+        # (mode_hint), else hotkeys_status. A bar the app was handed gets
+        # back the status it had once neither is there.
+        status = self._mode_hint()
+        if not status:
+            status = self.hotkeys_status
+            if callable(status):
+                status = status(self)
+        kept = self._bar_status
+        if kept is not None and (kept[0] is not bar or bar.status != kept[1]):
+            kept = self._bar_status = None      # another bar, or one set by hand since
+        if status is None or status == "":
+            if kept is not None:
+                bar.status = kept[2]
+                self._bar_status = None
+        else:
+            status = str(status)
+            self._bar_status = (bar, status, bar.status if kept is None else kept[2])
+            bar.status = status
+        return bar
+
+    # (bar, the status this app gave it, the status it had before): see
+    # _hotkey_bar.
+    _bar_status = None
+
+    def _mode_hint(self):
+        """The ``mode_hint`` of the focused widget or of the nearest parent
+        that has one: the text a widget shows while a keyboard mode of its
+        own is on (``Desk`` while a window is placed with the keys), "" or
+        None otherwise. The key bar draws it in the status place, where a
+        ``status_hint`` has no row."""
+        w = self.focused()
+        if w is None:
+            return None
+        for node in self._path_for(w):
+            hint = getattr(node, "mode_hint", None)
+            if hint:
+                return hint
+        return None
+
+    def _mode_key(self, key):
+        """Offer ``key`` to the widget on the focus path that is in a
+        keyboard mode of its own (a truthy ``mode_hint``): its
+        ``mode_key(key, app)``, True when it took the key."""
+        if key in ("EOF", "FOCUS_IN", "FOCUS_OUT"):
+            return False
+        w = self.focused()
+        if w is None:
+            return False
+        for node in self._path_for(w):
+            if getattr(node, "mode_hint", None):
+                take = getattr(node, "mode_key", None)
+                return bool(take is not None and take(key, self))
+        return False
+
+    def _hotkey_press(self, x):
+        """A left press on column ``x`` of the key bar. An entry made from
+        an action id runs that action (``run_action``); a ``(key, label)``
+        entry is dispatched as a key when its key text names one (see
+        ``_hotkey_name``). True when the press was on an entry, whatever
+        came of it."""
+        bar = self._hotkey_bar()
+        cols = self.cols
+        hit = None
+        for i, (x0, x1, key, _label) in enumerate(bar.spans(cols)):
+            if x0 <= x < x1:
+                hit = (i, key)
+                break
+        if hit is None:
+            return False
+        i, key = hit
+        ids = bar.action_ids
+        aid = ids[i] if i < len(ids) else None
+        if aid is not None:
+            self.run_action(aid)
+            return True
+        name = self._hotkey_name(key)
+        if name is not None:
+            self._dispatch_unrecorded(name)     # a macro holds the press
+        return True
+
+    #: Short forms a hand-written key bar uses for a key, besides the texts
+    #: ``key_text`` makes.
+    _HOTKEY_ALIASES = {"ESC": "ESCAPE", "DEL": "DELETE", "INS": "INSERT"}
+    _hotkey_bases = None        # the key names without a modifier, built once
+
+    @classmethod
+    def _hotkey_base_names(cls):
+        """The names of the keys that have one, without modifiers: what
+        the decoders of both backends report (arrows, the edit block, F1 to
+        F12, Enter, Tab, Escape, Backspace, the numeric pad)."""
+        got = cls._hotkey_bases
+        if got is None:
+            from . import keynames
+            got = set(keynames.KEYPAD_KEYS)
+            got.update(n for n in keynames.CONTROL_KEYS.values() if "_" not in n)
+            for table in ("_CSI", "_TILDE", "_SS3"):
+                got.update(getattr(keyboard, table, {}).values())
+            got.update(n for n in getattr(keyboard_win, "_VK", {}).values() if "_" not in n)
+            got.add("BACKTAB")
+            got.difference_update(("FOCUS_IN", "FOCUS_OUT"))
+            cls._hotkey_bases = got = frozenset(got)
+        return got
+
+    @classmethod
+    def _hotkey_name(cls, text):
+        """The key name a key bar entry's key text stands for, or None when
+        it names no key a press can send.
+
+        Read back are the texts ``key_text`` makes (``"Ctrl+K"`` ->
+        ``"CTRL_K"``, ``"Shift+F6"``, ``"Backtab"``, ``"Ctrl+\\"``,
+        ``"NumEnter"``), the key names themselves (``"F5"``, ``"CTRL_K"``),
+        the caret form of a control key (``"^O"`` -> ``"CTRL_O"``) and the
+        short forms ``Esc``, ``Del`` and ``Ins``. Only names the keyboard
+        backends report come out: a word that merely looks like a key name
+        (``"QUIT"``, ``"F99"``) gives None. None too for a chord
+        (``"Ctrl+K Ctrl+S"``) and for a single character, the space
+        included: a press never types text, and a bar that numbers its
+        entries ``1`` to ``10`` means F1 to F10."""
+        text = str(text).strip()
+        if not text or " " in text:
+            return None
+        if len(text) == 2 and text[0] == "^":
+            from .keynames import control_key
+            o = ord(text[1].upper()) - 64
+            return control_key(o) if 0 < o < 32 else None
+        held = set()
+        rest = text
+        while True:
+            for mod in ("CTRL", "ALT", "SHIFT"):
+                n = len(mod) + 1
+                if (len(rest) > n and rest[:n - 1].upper() == mod and rest[n - 1] in "+_"
+                        and mod not in held):
+                    held.add(mod)
+                    rest = rest[n:]
+                    break
+            else:
+                break
+        ctrl, alt, shift = "CTRL" in held, "ALT" in held, "SHIFT" in held
+        base = None
+        for name, shown in _actions._NAME_TEXT.items():
+            if rest == shown or rest == name:
+                base = name
+        if base == "BACKSLASH":
+            # only Ctrl+\ has a name of its own
+            return keyboard.CTRL_BACKSLASH if (ctrl and not alt and not shift) else None
+        if base is None:
+            up = rest.upper()
+            up = cls._HOTKEY_ALIASES.get(up, up)
+            if up in cls._hotkey_base_names():
+                base = up
+        if base is not None:
+            return _key_modified(base, ctrl, alt, shift)
+        if len(rest) != 1 or not rest.isprintable() or rest.isspace():
+            return None
+        # A character: a key name only with Ctrl or Alt in front of it.
+        if ctrl and (rest.isalpha() or rest.isdigit()):
+            return _key_modified(rest.upper(), True, alt, shift)
+        if alt and not ctrl and not shift:
+            return "ALT_" + rest
+        return None
 
     def _context_menu(self, w, x, y):
         """Right-click on ``w``: ``w.context_menu(app, lx, ly)`` returning a
@@ -3911,12 +4714,25 @@ class App:
         return None
 
     def _dispatch(self, key):
+        # The held modifier keys changed: the only event that is a 2-tuple.
+        # It is taken out here, ahead of everything that reads an event as a
+        # key name or as a mouse tuple.
+        if isinstance(key, tuple) and key[0] == "MODS":
+            self._set_mods(key[1])
+            return
         if self._devon and not self._dev_busy:
             return self._devtools_dispatch(key)
         # Every event — key, mouse or resize — hides a shown tooltip first.
         self._hide_tooltip()
         if self._macro_rec is not None:
             self._note_event(key)
+        # Escape ends a drag between widgets, and does nothing else. So does
+        # the loss of the terminal's focus (the release may never arrive);
+        # that report goes on.
+        if self._dnd is not None and (key == "ESCAPE" or key == "FOCUS_OUT"):
+            self.cancel_drag()
+            if key == "ESCAPE":
+                return
         # The keymap follows the legacy attributes: a changed one (or a
         # changed registry / override, which reset _keys_sig) rebuilds the
         # dispatch tables before this key is looked up.
@@ -3947,10 +4763,18 @@ class App:
             top = blk[-1]
             if isinstance(key, str):
                 if (key not in ("EOF", "FOCUS_IN", "FOCUS_OUT") and top.blocks(self)):
-                    top.on_key(key, self)
+                    if not top.on_key(key, self) and "_" in key:
+                        plain = self._plain_key(key)
+                        while plain is not None and not top.on_key(plain, self):
+                            plain = self._plain_key(plain)
                     return
             elif key[0] == "PASTE" and top.blocks(self):
                 return
+        # A widget in a keyboard mode of its own (mode_hint: a Desk whose
+        # window is placed with the keys) gets the key before the app's own
+        # keys and before key_capture.
+        if key.__class__ is str and self._mode_key(key):
+            return
         if isinstance(key, tuple):
             if key[0] == "RESIZE":
                 # Windows console backend's WINDOW_BUFFER_SIZE_EVENT; same
@@ -4057,6 +4881,55 @@ class App:
                     continue
                 if a.handler(self, self) is not False:
                     return
+        # Nothing took a numeric-pad name (key_reports "keypad") or a name
+        # only the kitty protocol tells apart (key_reports "kitty"): it is
+        # the key it stands for, KP_PLUS a "+" and SHIFT_ENTER an ENTER.
+        if key.__class__ is str and "_" in key:
+            plain = self._plain_key(key)
+            if plain is not None:
+                self._dispatch_unrecorded(plain)    # a macro holds the key itself
+
+    def _plain_key(self, key):
+        """The key an unconsumed key name stands for, or None when it
+        stands for itself. A numeric-pad name is the key of the main block
+        (``keynames.keypad_fallback``: ``KP_PLUS`` a ``+``, ``CTRL_KP_ENTER``
+        a ``CTRL_ENTER``). With "kitty" in ``key_reports``, Enter and Tab
+        with Ctrl or Shift are what a terminal sends for them without the
+        protocol (``_KITTY_PLAIN``: ``SHIFT_ENTER`` and ``CTRL_ENTER`` an
+        ``ENTER``, ``CTRL_TAB`` a ``TAB``), so turning the protocol on
+        does not take Shift+Enter away from a widget that knows only
+        Enter."""
+        if "KP_" in key:
+            plain = _keypad_fallback(key)
+            if plain is not None:
+                return plain
+        plain = _KITTY_PLAIN.get(key)
+        if plain is not None and "kitty" in self._key_report_names():
+            return plain
+        return None
+
+    def _dispatch_unrecorded(self, key):
+        """``_dispatch(key)`` for a key that stands for an event a macro
+        being recorded already holds (a numeric-pad name, a press on the key
+        bar): it is not recorded a second time."""
+        rec, self._macro_rec = self._macro_rec, None
+        try:
+            self._dispatch(key)
+        finally:
+            if self._macro_rec is None:
+                self._macro_rec = rec
+
+    def _set_mods(self, bits):
+        """A ``("MODS", bits)`` event: keep ``mods``, ask for a frame, and
+        ask the widget under a drag again (it is given the modifiers)."""
+        bits = int(bits)
+        if bits == self.mods:
+            return
+        self.mods = bits
+        self.invalidate()
+        d = self._dnd
+        if d is not None:
+            self._drag_over(d.x, d.y, bits)
 
     def _dispatch_paste(self, text):
         """A bracketed paste: the focused widget's ``on_paste(text, app)``
@@ -4124,6 +4997,12 @@ class App:
         if readers:
             self._reader_frame = True
         ran = self._ran_posted = self._run_posted()
+        if self._graphics_asked and self.transport.attributes() is not None:
+            # The answer graphics_protocol() asked for: it ended the read
+            # early, and what shows a picture is drawn again.
+            self._graphics_asked = False
+            self.invalidate()
+            ran = True
         # A handler that ran may have changed anything: idle_repaint="auto"
         # composes after it, unless it returned False.
         self._ticked = (self.on_tick() is not False
@@ -4164,6 +5043,8 @@ class App:
                     if self._eof_hits >= self.EOF_BLOCKING_BATCHES:
                         self._stdin_gone = True
                         self.quit()
+            elif 0 < timeout < self.EOF_MIN_TIMEOUT:
+                pass                # too short a wait to tell (EOF_MIN_TIMEOUT)
             elif time.monotonic() - t0 < timeout / 4:
                 self._eof_hits += 1
                 if self._eof_hits >= self.EOF_EMPTY_BATCHES:
@@ -4572,7 +5453,7 @@ class App:
     # absolute cell coordinates, so a macro is for the same layout.
     macro_record_key = None      # toggles recording; None = no hotkey
     macro_play_key = None        # replays the last macro; None = no hotkey
-    _MACRO_SKIP = ("MOUSE_MOVE", "RESIZE", "FOCUS_IN", "FOCUS_OUT", "EOF")
+    _MACRO_SKIP = ("MOUSE_MOVE", "RESIZE", "FOCUS_IN", "FOCUS_OUT", "EOF", "MODS")
 
     def start_macro(self):
         """Begin recording dispatched events into a fresh macro."""
@@ -4659,6 +5540,7 @@ class App:
         """Common start of ``run`` / ``run_async``: flags, input state, the
         optional recording wrapper and raw mode. Returns the transport to
         hand back to ``_run_end``."""
+        self._key_report_names()        # ValueError before anything is changed
         self._running = True
         self._in_run = True
         self._pending.clear()
@@ -4668,10 +5550,26 @@ class App:
         # App's in the same process.
         keyboard_win.set_hover(self._hover_on())
         saved_transport = self.transport
+        # The key reports (see key_reports) are this App's on the real
+        # terminal only: _enter_terminal sets the process-wide switches
+        # there and _leave_terminal puts them back.
+        self._on_tty = isinstance(saved_transport, TtyTransport)
         rec = os.environ.get("CONUI_RECORD")
         if rec:
             self.transport = RecordingTransport(saved_transport, rec)
-        self._enter_terminal()
+        try:
+            self._enter_terminal()
+        except BaseException:
+            # the terminal was not taken: this is no run
+            self._running = self._in_run = self._on_tty = False
+            self.transport = saved_transport
+            raise
+        try:
+            self._ask_graphics()
+        except BaseException:
+            self._running = False
+            self._run_end(saved_transport)
+            raise
         if self.run_paints_all:
             # A frame painted before this (repaint() before run(), an
             # earlier run()) is not on the alternate screen just entered.
@@ -4688,6 +5586,28 @@ class App:
     #: also after ``quit()``: a modal opened in that span ends with the loop.
     _in_run = False
 
+    # True while run() is on a TtyTransport: only there does the app set the
+    # process-wide key report switches.
+    _on_tty = False
+    # What the four switches were before this app took the terminal
+    # (extended, keypad, mods, kitty), or None while it does not have it.
+    _key_saved = None
+
+    def _key_report_names(self):
+        """``key_reports`` as a tuple of names out of ``KEY_REPORTS``
+        (True: all of them). ValueError for a name that is not one."""
+        want = self.key_reports
+        if want is True:
+            return self.KEY_REPORTS
+        if not want:
+            return ()
+        names = (want,) if isinstance(want, str) else tuple(want)
+        for name in names:
+            if name not in self.KEY_REPORTS:
+                raise ValueError("key_reports: %r is not one of %r"
+                                 % (name, self.KEY_REPORTS))
+        return names
+
     def _drop_graphics(self):
         """Take terminal-drawn pictures off the screen and give the
         terminal its cursor shape back (quit, suspend)."""
@@ -4698,11 +5618,35 @@ class App:
     def _run_end(self, saved_transport):
         try:
             self._drop_graphics()
-            self.transport.exit()
+            self._leave_terminal()
         finally:
             self._in_run = False
             self._inline_on = False
+            self._on_tty = False
             self.transport = saved_transport
+
+    def _leave_terminal(self):
+        """``transport.exit`` (the end of ``run``, ``suspend``). A drag
+        between widgets ends, and the process-wide key report switches go
+        back to what they were when this app took the terminal, so whoever
+        reads keys next (the program run meanwhile, a prompt after the app,
+        the app this one was started from) finds its own."""
+        try:
+            if self._dnd is not None:
+                self.cancel_drag()
+        finally:
+            try:
+                self.transport.exit()
+            finally:
+                self._key_reports_back()
+
+    def _key_reports_back(self):
+        saved, self._key_saved = self._key_saved, None
+        if saved is not None:
+            keyboard.set_extended_keys(saved[0])
+            keyboard.set_keypad_names(saved[1])
+            keyboard.set_mod_events(saved[2])
+            keyboard.set_kitty_keys(saved[3])
 
     # ---- terminal setup / inline mode ----------------------------------------
     _inline_on = False
@@ -4717,12 +5661,42 @@ class App:
         app is inline while the transport reports a region."""
         kw = {"hover": self._hover_on(), "paste": bool(self.paste),
               "focus": bool(self.focus_events)}
+        if self._on_tty:
+            # The key reports (see key_reports) at every entry: the start
+            # of run(), and again after suspend() and run_external(), where
+            # another program, or another App, had the terminal. What the
+            # process had before is kept for _leave_terminal.
+            names = self._key_report_names()
+            if self._key_saved is None:
+                self._key_saved = (keyboard.get_extended_keys(),
+                                   keyboard.get_keypad_names(),
+                                   keyboard.get_mod_events(),
+                                   keyboard.get_kitty_keys())
+            keyboard.set_extended_keys("extended" in names)
+            keyboard.set_keypad_names("keypad" in names)
+            keyboard.set_mod_events("mods" in names)
+            keyboard.set_kitty_keys("kitty" in names)
+            if os.name != "nt" and "mods" in names:
+                # A key let go while another window has the focus is never
+                # reported: the focus report is what releases it (the
+                # Windows console says so by itself).
+                kw["focus"] = True
+        # The backend counts the held keys from 0 again at every enter, and
+        # a drag between widgets does not outlive the terminal.
+        if self.mods:
+            self.mods = 0
+        if self._dnd is not None:
+            self.cancel_drag()
         n = int(self.inline or 0)
         if n > 0:
             kw["inline"] = n
             if not self.inline_keep:
                 kw["inline_keep"] = False
-        self.transport.enter(**kw)
+        try:
+            self.transport.enter(**kw)
+        except BaseException:
+            self._key_reports_back()
+            raise
         self._inline_on = n > 0 and getattr(self.transport, "inline_region", None) is not None
 
     @property
@@ -4879,6 +5853,10 @@ class App:
         ``overlay`` at all — what ``show_tooltip`` needs, since the tip is
         painted by ``repaint``'s own tooltip layer.
 
+        A dialog takes the pointer, so a drag between widgets
+        (``start_drag``) is cancelled when one opens. With ``draw=None``
+        the drag goes on.
+
         This exists so widgets never have to reach into ``App`` privates for a
         modal: ``popup_list``, ``message_box`` and this are the whole public
         overlay surface.
@@ -4887,7 +5865,13 @@ class App:
         # a test that replaces _modal_loop(handle) keeps working.
         args = (handle,) if finished is None else (handle, finished)
         if draw is None:
+            # No overlay is claimed and the pointer is not taken: a drag
+            # between widgets goes on (a host that gives this app one pass
+            # of its loop, as an app shown inside a widget is given).
             return self._modal_loop(*args)
+        # A dialog takes the pointer: a drag between widgets ends here.
+        if self._dnd is not None:
+            self.cancel_drag()
         prev = self.overlay
         self.overlay = draw
         try:
@@ -4943,10 +5927,22 @@ class App:
             acted = bool(pending)
             while pending:
                 ev = pending.popleft()
-                if isinstance(ev, tuple) and ev[0] == "RESIZE":
-                    self._apply_resize(ev[1], ev[2])
-                    continue
+                if isinstance(ev, tuple):
+                    if ev[0] == "RESIZE":
+                        self._apply_resize(ev[1], ev[2])
+                        continue
+                    if ev[0] == "MODS":
+                        self._set_mods(ev[1])       # never a mouse tuple
+                        continue
                 self._note_event(ev)
+                if ev.__class__ is str and "_" in ev:
+                    # A dialog does not say whether it took a key: it gets
+                    # the key a numeric-pad name stands for, and with
+                    # "kitty" in key_reports the key Shift+Enter is without
+                    # the protocol (see _plain_key).
+                    plain = self._plain_key(ev)
+                    while plain is not None:
+                        ev, plain = plain, self._plain_key(plain)
                 if self.capture_modals:
                     ev = self._captured(ev)
                     if ev is None:
@@ -5072,7 +6068,9 @@ class App:
 
         Navigation keys are routed through calendar_model.cal_move; ENTER
         accepts the highlighted day, ESCAPE (or Ctrl-Q/C) cancels, and a
-        MOUSE_DOWN on a day cell selects+accepts that day."""
+        MOUSE_DOWN on a day cell selects+accepts that day, on the ``◂`` and
+        ``▸`` beside the month shows the month before or after, and outside
+        the box cancels."""
         import datetime
         from .calendar_model import cal_grid, cal_move
         if date is None:
@@ -5092,6 +6090,8 @@ class App:
             months = i18n.list("cal.month.long")
             title = "%s %d" % (months[d.month - 1], d.year)
             scr.text_center(x, y + 1, w, title, "accent", "winBg2", BOLD)
+            scr.put(x + 2, y + 1, "◂", "text", "winBg2")
+            scr.put(x + w - 3, y + 1, "▸", "text", "winBg2")
             for c, lab in enumerate(i18n.list("cal.weekday.short")):
                 scr.text(x + 1 + c * 3, y + 2, "%3s" % lab, "label", "winBg2")
             for r, week in enumerate(grid):
@@ -5109,7 +6109,12 @@ class App:
                     return self._CONTINUE        # ("PASTE", text): not a mouse event
                 kind, mx, my = key[0], key[1], key[2]
                 if kind == "MOUSE_DOWN":
+                    if not self._in_box(mx, my, x, y, w, h):
+                        return None            # click outside dismisses
                     d = state["date"]
+                    if my == y + 1 and (mx < x + 4 or mx >= x + w - 4):
+                        state["date"] = cal_move(d, "PGUP" if mx < x + 4 else "PGDN")
+                        return self._CONTINUE
                     grid = cal_grid(d.year, d.month)
                     wr = my - (y + 3)
                     col = (mx - (x + 1)) // 3
@@ -5193,10 +6198,12 @@ class App:
         """One open dropdown. An item with a ``"theme"`` key is previewed while
         highlighted; the previous theme is back when the loop returns, and the
         chosen item's action is what applies a theme for good. A dropdown
-        taller than the screen scrolls with the selection."""
+        taller than the screen scrolls with the selection, and one that would
+        leave the screen at the right is moved to the left."""
         w = max(14, max((display_width(parse_hotkey(it.get("label", ""))[0]) +
                          (display_width(it.get("hint", "")) + 3 if it.get("hint") else 0) + 4)
                         for it in items if not it.get("sep")))
+        x = max(0, min(x, self.screen.cols - w))
         state = {"sel": sel, "top": 0}
         show = None                     # set once the preview is open
 
@@ -5332,12 +6339,18 @@ class App:
         return dialogs.choose(self, title, items, sel=sel,
                               on_highlight=on_highlight)
 
-    def file_dialog(self, title, start=".", mode="open", filters=None):
+    #: A name under which ``file_dialog`` saves the folders files were chosen
+    #: from, for the next run. None: they are forgotten when the program ends.
+    recent_folders = None
+
+    def file_dialog(self, title, start=".", mode="open", filters=None, *,
+                    name="", ask_overwrite=False, links=True):
         """Modal file picker (``mode`` = "open" | "save" | "dir"). Returns the
         chosen path, or None. See ``dialogs.file_dialog``."""
         from . import dialogs
         return dialogs.file_dialog(self, title, start=start, mode=mode,
-                                   filters=filters)
+                                   filters=filters, name=name,
+                                   ask_overwrite=ask_overwrite, links=links)
 
     def command_palette(self, commands=None, title=None):
         """Modal fuzzy command list over ``[(label, callback, keys), ...]``;

@@ -152,6 +152,26 @@ class TestTextInputEditing(unittest.TestCase):
         si.on_key("CTRL_Z", FakeApp())
         self.assertEqual((si.value, si.caret), ("ab", 1))   # one undo step
 
+    def test_a_selection_of_nothing_takes_no_letter(self):
+        """Shift with a key that does not move the caret, or that brings it
+        back to where the selection began."""
+        app = FakeApp()
+        for value, caret, keys in (("", 0, ["SHIFT_HOME"]), ("", 0, ["SHIFT_LEFT"]),
+                                   ("", 0, ["SHIFT_END"]), ("ab", 2, ["SHIFT_RIGHT"]),
+                                   ("ab", 0, ["CTRL_SHIFT_LEFT"]),
+                                   ("ab", 1, ["SHIFT_LEFT", "SHIFT_RIGHT"])):
+            with self.subTest(value=value, keys=keys):
+                ti = W.TextInput(0, 0, 20, value=value)
+                ti.caret = caret
+                for key in keys + ["x", "y", "z"]:
+                    ti.on_key(key, app)
+                self.assertEqual(ti.value, value[:caret] + "xyz" + value[caret:])
+                self.assertEqual(ti.caret, caret + 3)
+        ti = W.TextInput(0, 0, 20, value="ab")
+        for key in ("SHIFT_LEFT", "x"):
+            ti.on_key(key, app)
+        self.assertEqual(ti.value, "ax")
+
     def test_password_paste_and_copy(self):
         pw = WI.PasswordInput(0, 0, 20, value="")
         pw.on_paste("s3cret", FakeApp())

@@ -17,7 +17,7 @@ Run this from the repository root:
 python run_demo.py
 ```
 
-The demo opens on a Home page. Its menus, Features, Use cases and Lab, list 37 pages (38 on Linux, which adds the Shell page). `Ctrl+P` finds any page by name. To open a page directly, give its id:
+The demo opens on a Home page. Its menus, Features, Use cases and Lab, list 41 pages (42 on Linux, which adds the Shell page). `Ctrl+P` finds any page by name. To open a page directly, give its id:
 
 ```powershell
 python run_demo.py --page forms

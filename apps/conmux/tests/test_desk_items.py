@@ -77,8 +77,10 @@ class Tree(ItemsBase):
                 seen["fit"].append((_label(m), x0 - 1 + w <= 80, len(items) + 2 <= 23))
         self.drive(dk, script())
         names = [m for m, _ in seen["menus"]]
-        self.assertEqual(names, ["Session", "Edit", "Pane", "Tab", "Window", "Desk"])
+        self.assertEqual(names, ["≡", "Session", "Edit", "Pane", "Tab", "Window", "Desk"])
         items = dict(seen["menus"])
+        self.assertEqual(items["≡"], ["Help", "Theme…", "Language…", "FPS counter",
+                                      "Uncapped frame rate", "About", "Quit"])
         for want in ("Theme...", "All commands...", "Rename session...", "Close window",
                      "Kill session..."):
             self.assertIn(want, items["Session"])

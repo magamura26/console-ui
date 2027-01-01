@@ -206,6 +206,47 @@ class RuntimeTests(_Base):
         self.assertEqual(i18n.fmt_bytes(1536), "1.5 KB")
         self.assertEqual(i18n.fmt_bytes(3 * 1024 ** 3), "3.0 GB")
 
+    def test_fmt_size_at_the_borders(self):
+        kib = 1024
+        for n, want in ((0, "0 B"), (1023, "1023 B"), (1024, "1.00 KiB"),
+                        (int(9.99 * kib), "9.99 KiB"), (int(9.996 * kib), "10.0 KiB"),
+                        (10 * kib, "10.0 KiB"), (int(99.9 * kib) + 1, "99.9 KiB"),
+                        (int(99.96 * kib), "100 KiB"), (100 * kib, "100 KiB"),
+                        (1023 * kib, "1023 KiB"), (kib * kib - 1, "1.00 MiB"),
+                        (kib * kib, "1.00 MiB"), (1556925644, "1.45 GiB"),
+                        (2 ** 60, "1.00 EiB")):
+            self.assertEqual(i18n.fmt_size(n), want, n)
+            self.assertLessEqual(len(i18n.fmt_size(n)), 8)
+        for n, want in ((999, "999 B"), (1000, "1.00 KB"), (999499, "999 KB"),
+                        (999500, "1.00 MB"), (13002342, "13.0 MB"), (2 ** 60, "1.15 EB")):
+            self.assertEqual(i18n.fmt_size(n, "auto_decimal"), want, n)
+
+    def test_fmt_size_exact_and_in_a_width(self):
+        size = i18n.fmt_size
+        self.assertEqual(size(1048576, "exact_bytes"), "1,048,576")
+        self.assertEqual(size(1048576, "exact_bytes", unit=True), "1,048,576 B")
+        self.assertEqual(size(2 ** 60, "exact_bytes"), "1,152,921,504,606,846,976")
+        for mode in ("exact_bytes", "dynamic"):
+            self.assertEqual(size(1048576, mode, 9), "1,048,576")
+            self.assertEqual(size(1048576, mode, 8), "1.00 MiB")
+        self.assertEqual(size(1048576, "dynamic"), "1.00 MiB")
+        self.assertEqual(size(int(9.99 * 1024), "auto_binary", 7), "10 KiB")
+        self.assertEqual(size(1023 * 1024, "auto_binary", 7), "1.0 MiB")
+        with self.assertRaises(ValueError):
+            size(1, "other")
+
+    def test_fmt_size_both(self):
+        self.assertEqual(i18n.fmt_size_both(1556925644), "1.45 GiB (1,556,925,644 B)")
+        self.assertEqual(i18n.fmt_size_both(1556925644, "auto_decimal"),
+                         "1.56 GB (1,556,925,644 B)")
+        self.assertEqual((i18n.fmt_size_both(0), i18n.fmt_size_both(1023)), ("0 B", "1,023 B"))
+
+    def test_fmt_size_follows_the_language(self):
+        i18n.load("de")
+        self.assertEqual(i18n.fmt_size_both(1556925644), "1,45 GiB (1.556.925.644 B)")
+        i18n.load("fr")
+        self.assertEqual(i18n.fmt_size(1536), "1,50 Kio")
+
     def test_fmt_number_uses_meta_separators(self):
         i18n.load("en")
         i18n._tables["en"]["_meta"].update({"decimal": ",", "group": " "})

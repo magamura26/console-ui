@@ -119,7 +119,7 @@ SPECS = [
     ("RadioGroup", "choice.prev", "LEFT", lambda: RadioGroup(0, 0, ["a", "b", "c"], 1), _simple(["sel"])),
     ("Select", "choice.open", "ENTER", lambda: _counter(Select(0, 0, ["a", "b"]), "open"), lambda w: len(w.calls)),
     ("Select", "choice.open", "DOWN", lambda: _counter(Select(0, 0, ["a", "b"]), "open"), lambda w: len(w.calls)),
-    ("DatePicker", "choice.open", " ", lambda: _counter(DatePicker(0, 0), "open"), lambda w: len(w.calls)),
+    ("DatePicker", "choice.open", "F4", lambda: _counter(DatePicker(0, 0), "open"), lambda w: len(w.calls)),
     ("Slider", "choice.increase", "RIGHT", lambda: Slider(0, 0, 50), _simple(["value"])),
     ("Slider", "choice.decrease", "LEFT", lambda: Slider(0, 0, 50), _simple(["value"])),
     ("Slider", "choice.minimum", "HOME", lambda: Slider(0, 0, 50), _simple(["value"])),

@@ -98,7 +98,7 @@ import os
 import re
 import time
 
-from . import i18n
+from . import _timelimit, bytesource, i18n
 from .bytesource import (PENDING, LINE_MAX, ByteSource, LocalSource, BytesSource,
                          BlockSource, PageCache, LineIndex, Searcher)
 from .editbuf import (EditBuffer, BufferSource, ReplaceAllJob, SaveJob, FileSink,
@@ -1761,6 +1761,8 @@ class EditorView(Widget):
                 st.goal = None
                 st.last_kind = None
                 self.match = None
+            elif job.error is not None:
+                self.message = i18n.t("viewer.too_slow", what=query)
             else:
                 self.message = i18n.t("editor.not_found", what=query)
             if then is not None:
@@ -1775,10 +1777,27 @@ class EditorView(Widget):
         data = self._encode(self._norm_newlines(repl))
         return data
 
+    def _repl_wrong(self, repl, mode, rx):
+        """True, with a message, when ``repl`` cannot replace a match of the
+        regex ``rx``: it names a group ``rx`` does not have, say."""
+        if mode != "regex":
+            return False
+        from .searchbox import replacement_error
+        wrong = replacement_error(self._norm_newlines(repl), rx, self.encoding)
+        if wrong is None:
+            return False
+        text, at = wrong
+        self.message = i18n.t("editor.not_replaced", error=text if at is None else i18n.t(
+            "viewer.regex.at", error=text, n=at + 1))
+        return True
+
     def replace_all(self, query, repl, mode="text", ignore_case=False, on_done=None):
         """Replace every match of ``query`` with ``repl`` (for a regex,
         ``\\1`` and ``\\g<name>`` are expanded) in slices, as one undo group.
-        ``on_done(view, count)`` afterwards. False when refused."""
+        ``on_done(view, count)`` afterwards. False when refused. A regex
+        that takes too long for the text (``bytesource.REGEX_SECONDS``)
+        ends it with a message and nothing replaced; a ``repl`` that is
+        wrong for the regex is refused before it starts."""
         if not self._can_edit():
             return False
         try:
@@ -1787,7 +1806,7 @@ class EditorView(Widget):
             self.message = str(e)
             return False
         data = self._repl_bytes(repl, mode)
-        if data is None:
+        if data is None or self._repl_wrong(repl, mode, rx):
             return False
         st = self._st
         st.last_search = (query, mode, ignore_case, needle, rx, None)
@@ -1802,7 +1821,10 @@ class EditorView(Widget):
 
         def done(job):
             if job.error:
-                self.message = i18n.t("editor.replace_changed")
+                self.message = (i18n.t("viewer.too_slow", what=query) if job.error == "slow"
+                                else i18n.t("editor.not_replaced", error=job.reason)
+                                if job.error == "failed"
+                                else i18n.t("editor.replace_changed"))
                 n = 0
             else:
                 n = job.count
@@ -1818,7 +1840,9 @@ class EditorView(Widget):
 
     def replace_next(self, query=None, repl=None, mode="text", ignore_case=False):
         """Replace the selected match (if the selection is one) and select
-        the next match."""
+        the next match. False, with a message and nothing replaced, when
+        a regex takes too long for the selected text or ``repl`` is wrong
+        for it."""
         st = self._st
         if query is not None:
             try:
@@ -1831,6 +1855,8 @@ class EditorView(Widget):
         if st.last_search is None or not self._can_edit():
             return False
         q, mode, ic, needle, rx, _d = st.last_search
+        if self._repl_wrong(st.last_repl or "", mode, rx):
+            return False
         sel = self.selection()
         if sel is not None:
             d = self.buffer.read(sel[0], sel[1] - sel[0])
@@ -1841,7 +1867,11 @@ class EditorView(Widget):
             if needle is not None and d == needle:
                 new = self._repl_bytes(st.last_repl or "", mode)
             elif rx is not None:
-                m = rx.fullmatch(d)
+                try:
+                    m = _timelimit.run(lambda: rx.fullmatch(d), bytesource.REGEX_SECONDS)
+                except _timelimit.TooSlow:
+                    self.message = i18n.t("viewer.too_slow", what=q)
+                    return False
                 if m is not None:
                     tmpl = self._repl_bytes(st.last_repl or "", mode)
                     if tmpl is not None:
@@ -1937,7 +1967,8 @@ class EditorView(Widget):
             if job.cancelled:
                 return
             if job.error is not None:
-                self.message = i18n.t("editor.save_failed", error=str(job.error))
+                self.message = i18n.t("editor.save_failed", error=getattr(
+                    job.error, "strerror", None) or str(job.error))
             else:
                 buf.mark_saved(job.gid)
                 self.message = i18n.t("editor.saved", size=_num(job.written))
@@ -1980,8 +2011,9 @@ class EditorView(Widget):
         """Ask for a search: text, ``hex:de ad`` or ``re:pattern``."""
         if app is None:
             return
-        text = app.input_box(i18n.t("editor.search.title"), i18n.t("viewer.search.prompt"),
-                             value=self._prev_query())
+        from .searchbox import search_box
+        text = search_box(app, i18n.t("editor.search.title"), i18n.t("viewer.search.prompt"),
+                          value=self._prev_query(), encoding=self.encoding)
         if not text:
             return
         mode, q = self._parse_query(text)
@@ -1991,15 +2023,25 @@ class EditorView(Widget):
         """Ask what to replace, with what, and how (all, or step by step)."""
         if app is None or not self._can_edit():
             return
-        text = app.input_box(i18n.t("editor.replace.title"), i18n.t("viewer.search.prompt"),
-                             value=self._prev_query())
+        from .searchbox import replace_box, search_box
+        text = search_box(app, i18n.t("editor.replace.title"), i18n.t("viewer.search.prompt"),
+                          value=self._prev_query(), encoding=self.encoding)
         if not text:
             return
-        repl = app.input_box(i18n.t("editor.replace.title"), i18n.t("editor.replace.with"),
-                             value=self._st.last_repl or "")
+        mode, q = self._parse_query(text)
+        title, ask = i18n.t("editor.replace.title"), i18n.t("editor.replace.with")
+        last = self._st.last_repl or ""
+        if mode == "regex":
+            try:
+                rx = self._compile(q, mode, False)[1]
+            except ValueError as e:         # one too long for the box to check
+                self.message = str(e)
+                return
+            repl = replace_box(app, title, ask, rx, value=last, encoding=self.encoding)
+        else:
+            repl = app.input_box(title, ask, value=last)
         if repl is None:
             return
-        mode, q = self._parse_query(text)
         how = app.choose(i18n.t("editor.replace.title"),
                          [i18n.t("editor.replace.all"), i18n.t("editor.replace.next")])
         if how == 0:

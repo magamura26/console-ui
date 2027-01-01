@@ -192,6 +192,25 @@ class TestLostStdin(_LoopCase):
         self.assertFalse(app._stdin_gone)
         self.assertEqual(app.ticks, App.EOF_EMPTY_BATCHES + 5)
 
+    def test_a_wait_under_a_millisecond_does_not_count(self):
+        # Something is due in a quarter of a millisecond for many passes: the
+        # Windows console waits in whole milliseconds, so each read is a poll
+        # that returns empty at once. The keyboard is not gone.
+        app = _LoopApp(max_ticks=App.EOF_EMPTY_BATCHES * 3)
+        app.tick_interval = 0.00025
+        self.run_app(app, [])                        # [] forever, instantly
+        self.assertFalse(app._stdin_gone)
+        self.assertEqual(app.ticks, App.EOF_EMPTY_BATCHES * 3)
+
+    def test_short_waits_between_instant_reads_do_not_clear_the_count(self):
+        # A stdin that is gone is still found when short waits are mixed in.
+        app = _LoopApp()
+        waits = iter([0.2, 0.00025] * (App.EOF_EMPTY_BATCHES * 2))
+        app._read_timeout = lambda: next(waits)
+        self.run_app(app, [])
+        self.assertTrue(app._stdin_gone)
+        self.assertEqual(app.ticks, App.EOF_EMPTY_BATCHES * 2 - 1)
+
     def test_an_event_resets_the_count(self):
         app = _LoopApp(max_ticks=App.EOF_EMPTY_BATCHES + 10)
         batches = [[]] * (App.EOF_EMPTY_BATCHES - 1) + [["a"]] + [[]] * 20

@@ -365,6 +365,23 @@ def fmt_datetime(dt):
     return dt.strftime(t("fmt.datetime"))
 
 
+def date_letters(form=None, time=None):
+    """How a date is typed, for a placeholder or a message: ``TT.MM.JJJJ`` for
+    ``%d.%m.%Y`` in German. ``form`` None is the one of the language; ``time``
+    (``"minutes"`` or ``"seconds"``) puts the clock behind it. A form with more
+    in it than numbers is shown by an example."""
+    form = form or t("fmt.date")
+    said, letters = form, list("fmt.date.letters")
+    for mark, letter in zip(("%Y", "%m", "%d"), letters):
+        said = said.replace(mark, letter)
+    if "%" in said:
+        import datetime
+        said = datetime.date(2026, 12, 31).strftime(form)
+    if time:
+        said += " " + ":".join(letters[3:6 if time == "seconds" else 5])
+    return said
+
+
 def fmt_number(x, digits=None):
     """Thousands grouping and decimal mark from ``_meta.group`` / ``_meta.decimal``.
     ``digits=None`` keeps an int as-is and a float at its shortest repr."""
@@ -396,13 +413,76 @@ def fmt_bytes(n):
     return "%s %s" % (fmt_number(n, digits=1), units[i])
 
 
+#: The ways ``fmt_size`` writes a number of bytes, in the order a program steps
+#: through them.
+SIZE_MODES = ("auto_binary", "auto_decimal", "exact_bytes", "dynamic")
+
+
+def _scaled(n, decimal, width=None):
+    """``n`` bytes in the largest unit that leaves at least 1 of it: 2 decimals
+    below 10, 1 below 100, none from 100. A ``width`` that is too small for that
+    takes decimals away."""
+    units = list("units.decimal" if decimal else "units.binary")
+    base, last = 1000 if decimal else 1024, len(units) - 1
+    i, v = 0, n
+    # what is rounded up to the next border is written as that: 1.00 MiB, not
+    # 1024 KiB; 10.0, not 10.00
+    while i < last and round(v) >= base:
+        i += 1
+        v = n / base ** i
+    digits = 0 if i == 0 else 2 if round(v, 2) < 10 else 1 if round(v, 1) < 100 else 0
+    while True:
+        s = "%s %s" % (("%.*f" % (digits, v)).replace(".", meta().get("decimal", ".")), units[i])
+        if width is None or len(s) <= width:
+            return s
+        if digits:
+            digits -= 1
+        elif 0 < i < last and round(v) >= 1000:     # 1023 KiB: 1.0 MiB is shorter
+            i += 1
+            v, digits = n / base ** i, 2
+        else:
+            return s
+
+
+def fmt_size(n, mode="auto_binary", width=None, unit=False):
+    """``n`` bytes as text, in one of ``SIZE_MODES``:
+
+    ``auto_binary``   ``12.4 MiB``, by 1024 (``units.binary``)
+    ``auto_decimal``  ``13.0 MB``, by 1000 (``units.decimal``)
+    ``exact_bytes``   ``13,002,342``, grouped as the language does
+    ``dynamic``       the exact number where it fits ``width``, else as
+                      ``auto_binary``; so too without a ``width``
+
+    ``width`` is the room in a column. An exact number that is wider is
+    written as ``auto_binary``; that needs 8 at the most, and decimals go when
+    there is less (it always fits 7). ``unit``: the exact number gets its
+    "B", for a sentence."""
+    if mode not in SIZE_MODES:
+        raise ValueError("unknown size mode %r" % (mode,))
+    if mode == "exact_bytes" or mode == "dynamic" and width is not None:
+        s = fmt_number(int(n))
+        if unit:
+            s += " " + list("units.binary")[0]
+        if width is None or len(s) <= width:
+            return s
+    return _scaled(n, mode == "auto_decimal", width)
+
+
+def fmt_size_both(n, mode="auto_binary"):
+    """``1.45 GiB (1,556,925,644 B)``: scaled (by 1000 in the mode
+    ``auto_decimal``, else by 1024) and exact; one of them where they are the
+    same number."""
+    s, exact = _scaled(n, mode == "auto_decimal"), fmt_size(n, "exact_bytes", unit=True)
+    return exact if n < (1000 if mode == "auto_decimal" else 1024) else "%s (%s)" % (s, exact)
+
+
 # ``set`` and ``list`` stay module functions (``i18n.set``, ``i18n.list``) but
 # are kept out of ``__all__`` so ``from console_ui.i18n import *`` cannot
 # shadow the builtins.
 __all__ = ["LIB_DIR", "DEFAULT", "ENV_VAR", "add_dir", "load", "ensure_loaded", "detect",
            "on_change", "off_change", "available", "meta", "has", "t", "plural",
-           "resolve", "fmt_date", "fmt_time", "fmt_datetime", "fmt_number",
-           "fmt_bytes", "reset"]
+           "resolve", "fmt_date", "fmt_time", "fmt_datetime", "date_letters", "fmt_number",
+           "fmt_bytes", "SIZE_MODES", "fmt_size", "fmt_size_both", "reset"]
 
 
 # Names this file used to bind at import time; they resolve on first access

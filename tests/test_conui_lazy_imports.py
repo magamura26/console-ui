@@ -87,7 +87,8 @@ class ImportsStayLazy(unittest.TestCase):
                       "m for m in sys.modules if m.startswith('console_ui'))))")
         for name in ("intro", "calendar_model", "designer", "spec", "markdown",
                      "imagefmt", "termgfx", "widgets_image", "widgets_data",
-                     "widgets_ext", "widgets_input", "widgets_layout", "dialogs"):
+                     "widgets_ext", "widgets_input", "widgets_layout", "dialogs",
+                     "filepicker", "pathfield", "folder_tree"):
             self.assertNotIn("console_ui." + name, mods)
 
     def test_package_still_exposes_the_submodules_it_used_to(self):

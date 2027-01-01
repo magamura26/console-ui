@@ -1,5 +1,6 @@
 import subprocess
 import sys
+import time
 from concurrent.futures import CancelledError
 
 import pytest
@@ -8,7 +9,8 @@ from console_ui.bytesource import BytesSource
 from console_ui.testing import Harness
 from console_ui.widgets_layout import SplitPane
 from apps.convu.embed import DocumentSession, DocumentWorkspace, DocumentPane, DocumentHost
-from apps.convu.core import session
+from apps.convu import properties
+from apps.convu.core import persistence, session
 
 
 def test_import():
@@ -48,6 +50,63 @@ def test_mount_ownership(owned):
     p.attach()
     assert p.dispose() and p.dispose()
     assert src.closes == int(owned)
+
+
+def shown_boxes(monkeypatch):
+    """The rows of every Properties box that would open, as {id: value}."""
+    boxes = []
+
+    def run(box):
+        boxes.append({row: value for row, _label, value in box.rows})
+        return properties.CLOSE
+
+    monkeypatch.setattr(properties.PropertiesBox, "run", run)
+    return boxes
+
+
+def test_the_properties_have_both_forms_of_the_size(monkeypatch):
+    app, boxes = App(), shown_boxes(monkeypatch)
+    doc = DocumentSession.from_source(BytesSource(b"x\n" * 768), "note.txt", owns_source=True)
+    pane = DocumentPane(doc, DocumentHost(app))
+    assert pane.invoke("info")
+    assert boxes[0]["size"] == "1.50 KiB (1,536 B)"
+    pane.dispose()
+
+
+def test_a_host_of_private_copies_names_the_file_itself(tmp_path, monkeypatch):
+    class Host(DocumentHost):
+        def place(self, doc):
+            return "the place of " + doc.name
+
+        def reason(self, error):
+            return getattr(error, "strerror", None) or super().reason(error)
+
+    path = tmp_path / "copy.txt"
+    for kind, place in ((DocumentHost, str(path)), (Host, "the place of copy.txt")):
+        path.write_text("text\n")
+        app, boxes, said = App(), shown_boxes(monkeypatch), []
+        app.toast = lambda text, *_args: said.append(text)
+        space = DocumentWorkspace(kind(app), features=("viewer", "editor"))
+        space.open_path(str(path))
+        for mode in ("source", "editor"):
+            assert space.set_mode(mode) and space.invoke("info")
+        assert [box["place"] for box in boxes] == [place] * 2
+
+        def refuse(sink):
+            raise PermissionError(13, "Permission denied", str(path))
+
+        with monkeypatch.context() as patch:
+            patch.setattr(persistence.FileSink, "close", refuse)
+            space.active_pane.editor.insert_text("x")
+            space.invoke("save")
+        path.unlink()
+        assert space.open_path(str(path) + "x") is None
+        said.append(space.errors[-1])
+        assert len(said) == 2
+        for text in said:
+            assert ("copy.txt" in text) == (kind is DocumentHost), text
+        assert "copy.txt" not in space.active_pane.editor.message
+        space.dispose(discard=True)
 
 
 def test_two_hosts_in_one_app():
@@ -101,6 +160,49 @@ def test_workspace_isolation(tmp_path):
     assert w2.invoke("wrap") and not two.view.wrap
     assert not w1.invoke("wrap")
     w2.dispose()
+
+
+def test_a_host_that_opens_and_writes_itself(tmp_path, monkeypatch):
+    """reload with a path or a source, save with a path: no dialog, and the
+    document is about the path that was given."""
+    app = App()
+    monkeypatch.setattr(app, "file_dialog", lambda *a, **kw: pytest.fail("a dialog"))
+    one, two = tmp_path / "one.txt", tmp_path / "two.py"
+    one.write_text("first")
+    two.write_text("second")
+    workspace = DocumentWorkspace(DocumentHost(app), features={"viewer", "editor"})
+    app.add(workspace)
+    h = Harness(app)
+    doc = workspace.open_path(one)
+    one.write_text("newer")
+    workspace.reload(doc)                       # as ever: its own path
+    assert "newer" in h.key().text() and workspace.ws.active.path == str(one)
+    workspace.reload(workspace.ws.active, str(two))
+    doc = workspace.ws.active
+    assert "second" in h.key().text() and doc.path == str(two)
+    workspace.reload(doc, str(tmp_path / "shown"), BytesSource(b"from a source"))
+    doc = workspace.ws.active
+    assert "from a source" in h.key().text() and doc.name == "shown"
+    workspace.reload(doc, str(two))
+    doc = workspace.ws.active
+
+    def until(there):
+        end = time.monotonic() + 20
+        while not there() and time.monotonic() < end:
+            h.key()
+            time.sleep(0.01)
+
+    assert workspace.invoke("editor")
+    until(lambda: doc.buffer is not None and workspace.active_pane.editor is not None)
+    workspace.active_pane.editor.on_key("x", app)
+    assert doc.dirty
+    ended, target = [], tmp_path / "three.md"
+    workspace.save(path=str(target), callback=ended.append)
+    until(lambda: ended)
+    assert ended == [True] and target.read_text() == "xsecond"
+    assert two.read_text() == "second" and not doc.dirty
+    assert (doc.path, doc.name) == (str(target), "three.md")
+    workspace.dispose()
 
 
 def test_tile_shares_one_column(tmp_path):

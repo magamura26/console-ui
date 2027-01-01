@@ -24,6 +24,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
@@ -477,6 +478,49 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(v.selection(), (2, 6))
         h.run([["ALT_F8", "1", ":", "3", "ENTER"]], max_ticks=2)
         self.assertEqual(v.cursor, 2)
+
+    def test_a_wrong_replacement_replaces_nothing(self):
+        """In the box Enter does not leave it; a call is refused before the
+        job starts, and an error while it runs ends the job."""
+        said = i18n.t("viewer.regex.group") + " (character 2)"
+        v = _ed(b"alpha beta alpha\n")
+        h = Harness(_app(v), size=(COLS, ROWS))
+        frames = h.run([[k] for k in ["CTRL_F7"] + list("re:(al)") + ["ENTER"] + list("\\3")
+                        + ["ENTER", "BACKSPACE", "1", "!", "ENTER", "ENTER"]], max_ticks=3)
+        wrong = [f for f in frames if f.find(said)]
+        self.assertEqual(len(wrong), 2)                     # typed, and after Enter
+        x, y = wrong[1].find("\\3")
+        self.assertEqual(wrong[1].row(y + 1)[x + 1], "▲")
+        self.assertEqual((_text(v), v.busy), (b"al!pha beta al!pha\n", None))
+        for repl, error in (("\\2", said), ("\\g<x>", i18n.t("viewer.regex.group")),
+                            ("é\\q", i18n.t("editor.replace.bad.escape") + " (character 2)"),
+                            ("\\g1", i18n.t("editor.replace.bad.name") + " (character 3)")):
+            with self.subTest(repl=repl):
+                self.assertFalse(v.replace_all("(al)", repl, mode="regex"))
+                self.assertEqual(v.message, i18n.t("editor.not_replaced", error=error))
+                self.assertEqual((_text(v), v.busy), (b"al!pha beta al!pha\n", None))
+        counts = []
+        with mock.patch("console_ui.searchbox.replacement_error", lambda *a: None):
+            self.assertTrue(v.replace_all("(al)", "\\2", mode="regex",
+                                          on_done=lambda view, n: counts.append(n)))
+        h.run([[]], max_ticks=3)
+        self.assertIn("nothing replaced: invalid group reference 2", v.message)
+        self.assertEqual((_text(v), v.busy, counts), (b"al!pha beta al!pha\n", None, [0]))
+
+    def test_a_wrong_replacement_step_by_step(self):
+        """Refused before the first change; right again, it goes on."""
+        v = _ed(b"alpha beta alpha\n")
+        v.search("(al)", mode="regex")
+        self.assertEqual(v.selection(), (0, 2))
+        self.assertFalse(v.replace_next("(al)", "\\3", mode="regex"))
+        self.assertIn(i18n.t("viewer.regex.group"), v.message)
+        self.assertEqual((_text(v), v.selection(), v.busy), (b"alpha beta alpha\n", (0, 2), None))
+        self.assertFalse(v.replace_next())                  # the same again
+        self.assertEqual(_text(v), b"alpha beta alpha\n")
+        self.assertTrue(v.replace_next("(al)", "\\1!", mode="regex"))
+        self.assertEqual((_text(v), v.selection()), (b"al!pha beta alpha\n", (12, 14)))
+        self.assertTrue(v.replace_next("al", "\\3"))        # no template in a plain replace
+        self.assertEqual(_text(v), b"al!pha beta \\3pha\n")
 
     def test_goto_forms(self):
         data = b"".join(b"L%d\n" % i for i in range(1, 1001))

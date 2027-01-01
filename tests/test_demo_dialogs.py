@@ -9,6 +9,8 @@ Headless: nothing reaches a terminal.
 """
 import os
 import sys
+import tempfile
+import time
 import types
 import unittest
 from unittest import mock
@@ -24,6 +26,7 @@ except Exception:  # noqa: BLE001
 
 import demo  # noqa: E402
 from console_ui import i18n  # noqa: E402
+from console_ui.pathfield import PathField  # noqa: E402
 from console_ui.testing import Harness  # noqa: E402
 from demo import nav  # noqa: E402
 from demo.features import dialogs  # noqa: E402
@@ -34,6 +37,13 @@ SIZE = (100, 30)
 class DialogsPageTests(unittest.TestCase):
     def setUp(self):
         i18n.reset()
+        # the file dialogs read pins: never the user's own places.json
+        folder = tempfile.TemporaryDirectory(prefix="conui-demo-dialogs-")
+        self.addCleanup(folder.cleanup)
+        env = mock.patch.dict(os.environ, {"CONUI_CONFIG":
+                                           os.path.join(folder.name, "config.json")})
+        env.start()
+        self.addCleanup(env.stop)
         self.app = demo.build(*SIZE, static=True, page="dialogs")
         self.page = self.app.pm.current
         self.opened = []
@@ -72,6 +82,22 @@ class DialogsPageTests(unittest.TestCase):
         role, text = self.open("masked", ["s", "e", "c", "r", "e", "t"], ["ENTER"])
         self.assertIn("6", text)
         self.assertNotIn("secret", text)
+
+    def test_the_path_field_holds_the_repo_folder_and_marks_it(self):
+        field = self.page.folder
+        self.assertIsInstance(field, PathField)
+        self.assertEqual((field.mode, field.value), ("dir", dialogs.HERE))
+        harness = Harness(self.app, size=SIZE)
+        harness.frame()                     # the first draw asks the disk
+        for _ in range(100):
+            if field.ok is not None:
+                break
+            time.sleep(0.05)
+            harness.run([[]])
+        self.assertIs(field.ok, True)
+        frame = harness.frame()
+        self.assertEqual(frame.cell(field.x + field.w - 4, field.y)[0], "✓")
+        self.assertEqual(frame.cell(field.x + field.w - 1, field.y)[0], "…")
 
     def test_choose_previews_and_cancel_restores_the_theme(self):
         start = self.app.theme_key

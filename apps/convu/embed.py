@@ -13,11 +13,12 @@ from .core.persistence import Save, check_target
 from console_ui.widgets_layout import Flex, Tabs, SplitPane
 
 from . import commands as registry
-from .core import browse
+from .core import browse, settings
 from .core.document import FileSource, safe, sniff
 from .core.host import DocumentHost, DocumentEvent
 from .core.session import CHUNK, DocumentSession
 from .core.workspace import Workspace
+from .properties import PropertiesBox, document_rows
 from .renderers import markdown, hex_view, image_view
 from .renderers.compare import compare
 
@@ -28,11 +29,28 @@ __all__ = [
     "DocumentPane",
     "DocumentSplit",
     "DocumentWorkspace",
+    "PropertiesBox",
     "describe",
+    "document_rows",
+    "picture_mode",
+    "picture_modes",
 ]
 
 
-def describe(path_or_source, name=None):
+def picture_modes(app):
+    """The ways to draw a picture in the terminal of app, names of
+    settings.PICTURE_MODES. "sixel" and "kitty" are among them when the
+    terminal answered that it has them."""
+    return image_view.offered(app)
+
+
+def picture_mode(app):
+    """The way a picture is drawn in the terminal of app: the saved mode, or
+    the best one there is when the terminal does not have it."""
+    return image_view.fitting(app, settings.saved_picture_mode())
+
+
+def describe(path_or_source, name=None, *, edit=False):
     """Say how a file or byte source opens, without building a view.
 
     Returns "text", "markdown", "binary", "image", "archive" or "unreadable".
@@ -42,6 +60,7 @@ def describe(path_or_source, name=None):
     A source has no name of its own, so pass one to recognize Markdown.
     A source whose first bytes are still pending counts as text, as in a
     session. Ask again after its "data" notice.
+    With edit an SVG, a picture that is a text, counts as text.
     """
     source = path_or_source
     is_path = isinstance(source, (str, bytes, os.PathLike))
@@ -63,7 +82,7 @@ def describe(path_or_source, name=None):
     except Exception:  # noqa: BLE001 - a supplied source may raise anything
         return "unreadable"
     sample = sample or b""
-    if picture:
+    if picture and (binary or not edit or picture.format != "SVG"):
         return "image"
     if browse.looks_like_archive(sample):
         return "archive"
@@ -96,9 +115,17 @@ class DocumentSplit(SplitPane):
 
 
 class DocumentPane(Flex):
-    """One document. Detach preserves the session, dispose closes it."""
+    """One document. Detach preserves the session, dispose closes it.
 
-    def __init__(self, session, host, features=("viewer",), *, boxed=True):
+    pictures is a picture mode, such as "quad", for a pane that shows one file
+    after the other. Every picture is drawn in it and an animation stands on
+    its first frame. The saved mode is neither read nor changed, and there is
+    no next one.
+    """
+
+    def __init__(self, session, host, features=("viewer",), *, boxed=True, pictures=None):
+        if pictures is not None and pictures not in settings.PICTURE_MODES:
+            raise ValueError("Unknown picture mode")
         self.workspace = None
         super().__init__(0, 0, 40, 10)
         self.host = host
@@ -108,7 +135,7 @@ class DocumentPane(Flex):
         self.editor = self.live = None
         self.edit_renderer = EditorRenderer(self.save_key)
         self.inspector = BufferRenderer()
-        self.images = image_view.ImageRenderer(self.picture_failed)
+        self.images = image_view.ImageRenderer(self.picture_failed, pictures)
         self.pending_mode = "editor"
         self.timer = self.steps = None
         self.attached = False
@@ -250,7 +277,8 @@ class DocumentPane(Flex):
         return self.session.release()
 
     def picture_failed(self, doc, error):
-        self.host.emit("error", doc, error)
+        if error:
+            self.host.emit("error", doc, error)
         self.refresh_view()
         self.host.emit("mode", doc, doc.state.mode)
         if self.workspace:
@@ -335,7 +363,7 @@ class DocumentPane(Flex):
             self.set_mode(self.pending_mode)
         except OSError as exc:
             self.steps = None
-            self.host.emit("error", doc, safe(exc))
+            self.host.emit("error", doc, safe(self.host.reason(exc)))
         else:
             self.timer = self.host.schedule(lambda: self._advance(steps))
             self.host.emit("progress", doc, progress)
@@ -407,6 +435,70 @@ class DocumentPane(Flex):
         self.host.emit("mode", doc, mode)
         if self.workspace:
             self.workspace.mode_changed(self)
+        return True
+
+    def next_picture_mode(self):
+        """Draw the picture in the next of picture_modes(), and remember it."""
+        doc = self.session
+        if doc.picture is None:
+            return False
+        modes = image_view.offered(self.host.app)
+        at = modes.index(doc.picture.choice) if doc.picture.choice in modes else -1
+        return self.set_picture_mode(modes[(at + 1) % len(modes)])
+
+    def set_picture_mode(self, mode):
+        """Draw the picture in this mode, and remember it. False without a
+        picture, in a pane with a mode of its own, and for a mode that
+        picture_modes() does not have."""
+        doc = self.session
+        if not self.attached or doc.state.mode != "image" or doc.picture is None:
+            return False
+        if self.images.mode is not None or mode not in image_view.offered(self.host.app):
+            return False
+        error = settings.set_picture_mode(mode)
+        if error:
+            self.host.emit("error", doc, "Picture mode not saved. " + safe(error))
+        doc.picture.wanted = mode
+        self.images.choose(doc, self.host, mode)
+        self.host.app.invalidate()
+        return True
+
+    def can_zoom(self):
+        """Is there a picture whose size on the screen the user may change?
+        Not in a pane with a picture mode of its own."""
+        doc = self.session
+        return bool(
+            self.attached
+            and doc.state.mode == "image"
+            and doc.picture is not None
+            and self.images.mode is None
+        )
+
+    def zoom_picture(self, step, at=None):
+        """The next larger (1) or smaller (-1) size of the picture, or the one
+        at which the whole of it fits the window (0). The point at the cell at
+        of the picture's area stays where it is, else the one in the middle.
+        False without a picture to zoom."""
+        if not self.can_zoom():
+            return False
+        picture = self.session.picture
+        if picture.zoom_step(step, at) if step else picture.zoom_to(100):
+            self.host.app.invalidate()
+        return True
+
+    def pan_picture(self, x, y):
+        """Move over a picture that is larger than the window, by these parts
+        of the window, to the right and down. False when none is."""
+        if not self.can_zoom() or not self.session.picture.can_pan():
+            return False
+        picture = self.session.picture
+        _dx, _dy, w, h = picture.frame_inset()
+        cells = [
+            (1 if part > 0 else -1) * max(1, round(abs(part) * side)) if part else 0
+            for part, side in ((x, w), (y, h))
+        ]
+        if picture.pan(*cells):
+            self.host.app.invalidate()
         return True
 
     def commands(self):
@@ -661,13 +753,15 @@ class DocumentWorkspace(Flex):
 
         advance()
 
-    def save(self, doc=None, *, save_as=False, callback=None):
+    def save(self, doc=None, *, save_as=False, callback=None, path=None):
+        """Save doc. With path the host has chosen the target already, so no
+        dialog asks for it and none asks whether to overwrite it."""
         doc = doc or self.ws.active
         app = self.host.app
 
         def done(ok, error=""):
             if error:
-                app.toast(safe(error), "warning")
+                app.toast(safe(self.host.reason(error)), "warning")
             if ok:
                 if self.panes[doc].live and not markdown.recognized(doc):
                     self.panes[doc].stop_live()
@@ -685,8 +779,10 @@ class DocumentWorkspace(Flex):
             return done(False)
         try:
             editor = self.panes[doc].ready_editor()
-            path = doc.path
-            if save_as or doc.untitled:
+            chosen, path = path, path or doc.path
+            if chosen:
+                expected = check_target(doc, path, self.ws.docs)
+            elif save_as or doc.untitled:
                 path = app.file_dialog("Save As", start=os.path.dirname(path), mode="save")
                 if not path:
                     return done(False)
@@ -850,11 +946,14 @@ class DocumentWorkspace(Flex):
             title="Tabs",
         )
 
-    def reload(self, old):
+    def reload(self, old, path=None, source=None):
+        """Read the document again, in its place and with its view kept. A
+        host that opens files itself passes the path to open, or a source of
+        its own and the path to show for it."""
         try:
-            new = DocumentSession(old.path)
+            new = DocumentSession(path or old.path, source)
         except OSError as exc:
-            self.host.app.toast(safe(exc), "warning")
+            self.host.app.toast(safe(self.host.reason(exc)), "warning")
             return
         if old.saving or (
             old.dirty
@@ -944,7 +1043,7 @@ class DocumentWorkspace(Flex):
                 self.host.emit("active", doc)
             return doc
         except (OSError, ValueError) as exc:
-            self.errors.append(str(exc))
+            self.errors.append(self.host.reason(exc))
 
     def select(self, i, app=None):
         self.ws.pair = self.diff = None

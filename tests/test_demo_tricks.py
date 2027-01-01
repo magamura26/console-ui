@@ -335,7 +335,7 @@ class IndexInTheDemoTests(unittest.TestCase):
 
     def test_the_lab_menu_at_80x24_lists_all_fourteen_pages(self):
         app = demo.build(80, 24, static=True)
-        frames = Harness(app, size=(80, 24)).run([["F10"], ["RIGHT"], ["RIGHT"]], max_ticks=2)
+        frames = Harness(app, size=(80, 24)).run([["F10"], ["RIGHT"], ["RIGHT", "RIGHT"]], max_ticks=2)
         frame = frames[2]
         for info in demo_registry.discover().by_section()["lab"]:
             self.assertIsNotNone(frame.find(nav.page_title(info)), info.id)

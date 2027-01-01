@@ -8,6 +8,10 @@ console-ui works without this package. When it is installed, console-ui
 loads it and runs its hot paths in compiled code. The output is the same
 byte for byte; only the speed changes.
 
+It needs nothing installed beside it: the crates it is built from
+(`regex-automata`, `pyo3` and what they pull in) are compiled in. Their licence
+texts are in the wheel, in `.dist-info/licenses/THIRD-PARTY.txt`.
+
 ## Install
 
 ```sh

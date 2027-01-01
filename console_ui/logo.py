@@ -1,5 +1,6 @@
 """
-logo.py — the product logos: pixel-art cats drawn with half blocks.
+logo.py — the product logos: pixel-art cats drawn with half blocks, and the
+logos as pictures.
 
 The four marks of the framework and its programs (``ConsoleUI``, ``CONMUX``,
 ``CONTHEME``, ``CONVU``) live in ``logos.json`` beside this file as square
@@ -23,13 +24,20 @@ it takes a theme role. A logo keeps its own dark tile under every theme.
 ``cells(name, size)`` gives the packed rows, ``fit`` picks the largest size
 for a space, and ``Logo`` is a widget that paints one. The data is read on
 first use and kept.
+
+The logos as pictures are PNG files with transparency in the folder
+``logos`` (128 and 256 pixels, square): ``picture(name, size)`` gives one as
+an ``imagefmt.Bitmap``. Their names (``PICTURES``) are those of the marks,
+``CONNAV``, and ``ConsoleUICore`` for the compiled core. An app whose
+``LOGO_PICTURE`` is true shows its logo this way in the About box.
 """
 import json
 import os
 
 from .widgets import Widget
 
-__all__ = ["PALETTE", "names", "sizes", "cells", "fit", "Logo"]
+__all__ = ["PALETTE", "PICTURES", "PICTURE_SIZES", "names", "sizes", "cells", "fit",
+           "picture", "Logo"]
 
 #: Palette letter -> colour. ``.`` is the background of every logo.
 PALETTE = {
@@ -46,6 +54,42 @@ _IVORY = PALETTE["W"]
 _PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logos.json")
 _maps = None            # {name: {size (int): [row strings]}}, read on first use
 _cells = {}             # (name, size) -> packed rows
+
+
+#: Logo name -> its files in the folder ``logos``: ``<file>-<size>.png``.
+PICTURES = {
+    "ConsoleUI": "console-ui",
+    "ConsoleUICore": "console-ui-core",
+    "CONNAV": "connav",
+    "CONMUX": "conmux",
+    "CONVU": "convu",
+    "CONTHEME": "contheme",
+}
+#: Pixels on a side of the files, smallest first.
+PICTURE_SIZES = (128, 256)
+_pictures = {}          # (name, size) -> imagefmt.Bitmap
+
+
+def picture(name, size=128, *, deadline=None):
+    """Logo ``name`` as an ``imagefmt.Bitmap``, from the smallest file that
+    has at least ``size`` pixels on a side, else from the largest. Read on
+    first use and kept: do not change it. ``KeyError`` for an unknown name,
+    ``imagefmt.ImageError`` when the file cannot be read, or not before
+    ``deadline`` (``time.monotonic()``)."""
+    if name not in PICTURES:
+        raise KeyError("unknown logo %r; known pictures: %s" % (name, ", ".join(PICTURES)))
+    n = next((s for s in PICTURE_SIZES if s >= size), PICTURE_SIZES[-1])
+    got = _pictures.get((name, n))
+    if got is None:
+        from .imagefmt import ImageError, load
+        path = os.path.join(os.path.dirname(_PATH), "logos", "%s-%d.png" % (PICTURES[name], n))
+        try:
+            with open(path, "rb") as fh:
+                data = fh.read()
+        except OSError as e:
+            raise ImageError(str(e))
+        got = _pictures[(name, n)] = load(data, deadline=deadline)
+    return got
 
 
 def _load():

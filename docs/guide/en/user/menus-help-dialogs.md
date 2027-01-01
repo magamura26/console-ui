@@ -42,11 +42,28 @@ Dialogs open in the centre of the screen. A dialog takes all keys until it close
 | Confirm | A question with Yes and No. Y and N choose, and so does the first letter of a button |
 | Message box | Shows lines of text and one or more buttons. It returns the button pressed |
 | Choose | A list of items. Enter picks the highlighted one. It can be resized |
-| File dialog | Browse folders and pick a file. Enter on a folder opens it, Enter on a file picks it. In save mode, a new file name can be typed. It can be resized |
+| File dialog | Browse folders and pick a file or a folder. Enter on a folder opens it, Enter on a file picks it; in the folder picker Enter picks the folder. In save mode a new name can be typed, and the dialog warns before an existing file is picked. It can be resized. See [File dialog](#file-dialog) |
 | Command palette | A list of commands that narrows as you type. Up, Down, PgUp and PgDn move, Enter runs the highlighted command, Esc closes it. It can be resized |
+| Form | Several fields and a row of buttons. Tab moves on, Enter accepts, Esc cancels. `▾` marks a field with a list: Enter, Space, F4 or a click opens it. A form with tabs changes the page with Ctrl+PgUp, Ctrl+PgDn or a click on a tab; a dim tab or field cannot be used now |
 | Help popup | A box of help text. Any key closes it, except the scroll keys when the text is longer than the box |
 
 Every dialog can be moved by dragging its title bar. Its position is kept until it closes.
+
+## File dialog
+
+The top row shows where you are; click a part of the path to go there. The open and save dialogs have places on the left (home folders, pinned and recent folders, drives) when they are wide enough. A path can also be typed: the rest of a matching name shows as dim text, which Tab or Right takes.
+
+| Key | Effect |
+|---|---|
+| Letters | Find an entry by the start of its name |
+| Left, Backspace | Go to the parent folder. In the folder picker Left collapses the folder or goes to the parent row, and Backspace goes to the parent row |
+| Alt+Left, Alt+Right, Alt+Up | Back, forward, up (open and save) |
+| Ctrl+D | Pin or unpin the folder shown, not the one under the cursor (open and save) |
+| Right click on a folder | A menu to pin or unpin that folder (open and save) |
+| Alt+. | Show or hide hidden files |
+| Ctrl+R | Read the folder again |
+| F7 | New folder (save and folder picker) |
+| F4 or `…` | On a path field of a form or page: open the file dialog |
 
 ## Messages
 

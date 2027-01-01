@@ -203,10 +203,15 @@ def _str_info(s):
     frame."""
     info = _WIDTH_CACHE.get(s)
     if info is None and _core is not None:
-        if len(_WIDTH_CACHE) > 4096:
-            _WIDTH_CACHE.clear()
-        info = _WIDTH_CACHE[s] = _core.str_info(s)
-    elif info is None:
+        try:
+            info = _core.str_info(s)
+        except UnicodeEncodeError:
+            pass                        # a lone surrogate: measured below
+        else:
+            if len(_WIDTH_CACHE) > 4096:
+                _WIDTH_CACHE.clear()
+            _WIDTH_CACHE[s] = info
+    if info is None:
         w = 0
         narrow = True
         for t, cw in segments_py(s):
@@ -318,13 +323,26 @@ def _char_props(c):
 
 
 #: The pure-Python cluster functions, the reference the kernels are tested
-#: against; ``segments`` and ``cells`` are the accelerator's when it is on.
+#: against; ``segments`` and ``cells`` are the accelerator's when it is on,
+#: but for a string with a lone surrogate, which it cannot take.
 segments_py = segments
 cells_py = cells
 if _core is not None:
     _core.set_char_props(_char_props)
-    segments = _core.segments
-    cells = _core.cells
+
+    def segments(s, _fast=_core.segments):
+        try:
+            return _fast(s)
+        except UnicodeEncodeError:
+            return segments_py(s)
+
+    def cells(s, _fast=_core.cells):
+        try:
+            return _fast(s)
+        except UnicodeEncodeError:
+            return cells_py(s)
+
+    segments.__doc__, cells.__doc__ = segments_py.__doc__, cells_py.__doc__
 
 
 def hex_to_rgb(h):
@@ -362,8 +380,11 @@ def resolve_color(palette, role):
 
 # C0, DEL and C1: the characters a terminal acts on instead of showing. A
 # cell never holds one. The whitespace among them becomes a blank, every
-# other one U+FFFD, so the text keeps its length and its columns.
-_CONTROL_TABLE = {c: 0xFFFD for c in list(range(0x20)) + list(range(0x7F, 0xA0))}
+# other one U+FFFD, so the text keeps its length and its columns. A lone
+# surrogate (a byte of a file name that is no text) is U+FFFD too: it cannot
+# be encoded for the terminal.
+_CONTROL_TABLE = {c: 0xFFFD for c in list(range(0x20)) + list(range(0x7F, 0xA0))
+                  + list(range(0xD800, 0xE000))}
 for _c in (0x09, 0x0A, 0x0B, 0x0C, 0x0D):
     _CONTROL_TABLE[_c] = 0x20
 del _c
@@ -372,7 +393,8 @@ del _c
 def clean(s):
     """``s`` with every control character replaced by one character: a
     blank for tab, line feed, vertical tab, form feed and carriage return,
-    U+FFFD for the rest of U+0000..U+001F, U+007F and U+0080..U+009F.
+    U+FFFD for the rest of U+0000..U+001F, U+007F and U+0080..U+009F, and
+    for a lone surrogate.
 
     ``Screen`` runs every text it is given through this, so nothing drawn
     can reach the terminal as an escape sequence, whatever it came from (a

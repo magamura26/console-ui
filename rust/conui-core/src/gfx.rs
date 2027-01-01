@@ -237,137 +237,331 @@ pub fn image_cells(
     Some(out)
 }
 
-/// `value * steps / 255`, rounded, as Python's `int(round(v * steps / 255.0))`
-/// (no value of a byte lands on a half, so the rounding rule does not matter).
-fn level(v: usize, steps: usize) -> u8 {
-    ((v * steps) as f64 / 255.0).round() as u8
-}
-
 fn push_number(out: &mut String, n: usize) {
     use std::fmt::Write;
     let _ = write!(out, "{}", n);
 }
 
-/// RGBA pixels as a sixel string, pixel for pixel.
+/// Sixel counts colours in percent: the percent of a byte, and the byte a
+/// terminal makes of a percent.
+fn percent(v: u8) -> u8 {
+    ((v as u32 * 200 + 255) / 510) as u8
+}
+
+fn shown(p: u8) -> i32 {
+    (p as i32 * 255 + 50) / 100
+}
+
+/// Colours of a picture that has more of them than this are counted in larger
+/// and larger cubes until it has not.
+const BUCKETS: usize = 32768;
+/// How much a distance in red, green and blue counts when a box is cut.
+const WEIGHT: [u64; 3] = [3, 4, 2];
+
+/// Pixels of one colour, or of the colours in one cube.
+#[derive(Clone, Copy)]
+struct Bucket {
+    at: [u8; 3],
+    count: u64,
+    sum: [u64; 3],
+}
+
+/// Where the cut of a box leads: on with `low` for a channel up to `limit`,
+/// else with `high`; or to a colour.
+#[derive(Clone, Copy)]
+enum Node {
+    Cut { axis: usize, limit: i32, low: usize, high: usize },
+    Colour(u16),
+}
+
+/// The side a box is cut on and what that is worth: its length times the
+/// pixels in the box. Nothing for a box of one colour.
+fn measure(part: &[Bucket]) -> (u64, usize) {
+    let (mut best, mut axis) = (0, 0);
+    for k in 0..3 {
+        let (mut low, mut high) = (255, 0);
+        for b in part {
+            low = low.min(b.at[k]);
+            high = high.max(b.at[k]);
+        }
+        let side = high.saturating_sub(low) as u64 * WEIGHT[k];
+        if side > best {
+            (best, axis) = (side, k);
+        }
+    }
+    (best * part.iter().map(|b| b.count).sum::<u64>(), axis)
+}
+
+/// The buckets of the opaque pixels, and how many bits each channel lost.
+fn buckets(data: &[u8]) -> (Vec<Bucket>, u32) {
+    let mut keys: Vec<u32> = data
+        .chunks_exact(4)
+        .filter(|p| p[3] >= 128)
+        .map(|p| (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32)
+        .collect();
+    keys.sort_unstable();
+    let mut out: Vec<Bucket> = Vec::new();
+    for run in keys.chunk_by(|a, b| a == b) {
+        let at = [(run[0] >> 16) as u8, (run[0] >> 8) as u8, run[0] as u8];
+        let count = run.len() as u64;
+        out.push(Bucket { at, count, sum: at.map(|v| v as u64 * count) });
+    }
+    let mut shift = 0;
+    while out.len() > BUCKETS {
+        shift += 1;
+        for b in out.iter_mut() {
+            b.at = b.at.map(|v| v >> 1);
+        }
+        out.sort_unstable_by_key(|b| b.at);
+        out.dedup_by(|b, kept| {
+            let same = b.at == kept.at;
+            if same {
+                kept.count += b.count;
+                for k in 0..3 {
+                    kept.sum[k] += b.sum[k];
+                }
+            }
+            same
+        });
+    }
+    (out, shift)
+}
+
+/// Median cut: a palette of at most `colours` colours in percent, and the
+/// tree that leads from a colour to its number.
 ///
-/// Colours are rounded to a 6 x 7 x 6 cube; pixels less than half opaque
-/// are not drawn. `None` when `w` x `h` is nothing or does not fit `data`.
-pub fn sixel(data: &[u8], w: usize, h: usize) -> Option<String> {
-    sixel_within(data, w, h, DOTS_BUDGET)
+/// The box worth most is cut, of equal ones the first, at the median of its
+/// longest side. A colour of the palette is the mean of the pixels in a box.
+fn palette_of(data: &[u8], colours: usize) -> (Vec<[u8; 3]>, Vec<Node>) {
+    use std::cmp::Reverse;
+    let (mut all, shift) = buckets(data);
+    let mut nodes = vec![Node::Colour(0)];
+    let mut boxes = vec![0..all.len()];
+    let mut heap = std::collections::BinaryHeap::new();
+    let mut leaves = 1;
+    let (worth, axis) = measure(&all);
+    if worth > 0 {
+        heap.push((worth, Reverse(0usize), axis));
+    }
+    while leaves < colours {
+        let Some((_, Reverse(at), axis)) = heap.pop() else { break };
+        let part = boxes[at].clone();
+        let mut counts = [0u64; 256];
+        for b in &all[part.clone()] {
+            counts[b.at[axis] as usize] += b.count;
+        }
+        let total: u64 = counts.iter().sum();
+        let last = counts.iter().rposition(|&n| n > 0).unwrap_or(0);
+        let (mut cut, mut seen) = (0, 0);
+        for v in (0..last).filter(|&v| counts[v] > 0) {
+            cut = v;
+            seen += counts[v];
+            if 2 * seen >= total {
+                break;
+            }
+        }
+        // the buckets up to the cut to the front
+        let mut middle = part.start;
+        for i in part.clone() {
+            if all[i].at[axis] as usize <= cut {
+                all.swap(i, middle);
+                middle += 1;
+            }
+        }
+        let low = nodes.len();
+        nodes[at] = Node::Cut { axis, limit: ((cut as i32 + 1) << shift) - 1, low, high: low + 1 };
+        for half in [part.start..middle, middle..part.end] {
+            let (worth, axis) = measure(&all[half.clone()]);
+            if worth > 0 {
+                heap.push((worth, Reverse(nodes.len()), axis));
+            }
+            nodes.push(Node::Colour(0));
+            boxes.push(half);
+        }
+        leaves += 1;
+    }
+    let mut palette: Vec<[u8; 3]> = Vec::with_capacity(leaves);
+    let mut number = std::collections::HashMap::new();
+    for (node, part) in nodes.iter_mut().zip(boxes) {
+        if matches!(node, Node::Cut { .. }) {
+            continue;
+        }
+        let (mut count, mut sum) = (0, [0u64; 3]);
+        for b in &all[part] {
+            count += b.count;
+            for k in 0..3 {
+                sum[k] += b.sum[k];
+            }
+        }
+        let colour = sum.map(|s| percent(((2 * s + count) / (2 * count.max(1))) as u8));
+        let next = palette.len() as u16;
+        let c = *number.entry(colour).or_insert(next);
+        if c == next {
+            palette.push(colour);
+        }
+        *node = Node::Colour(c);
+    }
+    (palette, nodes)
+}
+
+/// "No pixel" among the numbers of colours.
+const NONE: u16 = u16::MAX;
+
+/// The number of a colour for each pixel, with the error of each spread over
+/// its neighbours as Floyd and Steinberg do: 7/16 to the right, 3/16, 5/16 and
+/// 1/16 to the three below, row by row from the left.
+fn dither(data: &[u8], w: usize, palette: &[[u8; 3]], nodes: &[Node]) -> Vec<u16> {
+    let shown: Vec<[i32; 3]> = palette.iter().map(|c| c.map(shown)).collect();
+    let mut out = Vec::with_capacity(data.len() / 4);
+    // sixteenths, for the pixels of this row and the next
+    let mut here = vec![[0i32; 3]; w + 2];
+    let mut below = vec![[0i32; 3]; w + 2];
+    for row in data.chunks_exact(w * 4) {
+        std::mem::swap(&mut here, &mut below);
+        below.fill([0; 3]);
+        let mut right = [0i32; 3];
+        for (x, p) in row.chunks_exact(4).enumerate() {
+            if p[3] < 128 {
+                right = [0; 3];
+                out.push(NONE);
+                continue;
+            }
+            let mut v = [0i32; 3];
+            for k in 0..3 {
+                v[k] = (p[k] as i32 + ((here[x + 1][k] + right[k] + 8) >> 4)).clamp(0, 255);
+            }
+            let mut at = 0;
+            let c = loop {
+                match nodes[at] {
+                    Node::Cut { axis, limit, low, high } => at = if v[axis] <= limit { low } else { high },
+                    Node::Colour(c) => break c,
+                }
+            };
+            out.push(c);
+            for k in 0..3 {
+                let e = v[k] - shown[c as usize][k];
+                right[k] = 7 * e;
+                below[x][k] += 3 * e;
+                below[x + 1][k] += 5 * e;
+                below[x + 2][k] += e;
+            }
+        }
+    }
+    out
+}
+
+/// The palette and the numbers of a picture that has at most `colours`
+/// colours as sixel counts them; they stay as they are.
+fn exact(data: &[u8], colours: usize) -> Option<(Vec<[u8; 3]>, Vec<u16>)> {
+    let key = |p: &[u8]| {
+        let c = [p[0], p[1], p[2]].map(|v| percent(v) as usize);
+        (c[0] * 101 + c[1]) * 101 + c[2]
+    };
+    let mut number = vec![NONE; 101 * 101 * 101];
+    let mut count = 0;
+    for p in data.chunks_exact(4).filter(|p| p[3] >= 128) {
+        let n = &mut number[key(p)];
+        if *n == NONE {
+            count += 1;
+            if count > colours {
+                return None;
+            }
+            *n = 0;
+        }
+    }
+    let mut palette = Vec::with_capacity(count);
+    for (k, n) in number.iter_mut().enumerate().filter(|(_, n)| **n == 0) {
+        *n = palette.len() as u16;
+        palette.push([(k / 10201) as u8, (k / 101 % 101) as u8, (k % 101) as u8]);
+    }
+    let index = data.chunks_exact(4).map(|p| if p[3] < 128 { NONE } else { number[key(p)] }).collect();
+    Some((palette, index))
+}
+
+/// RGBA pixels as a sixel string, each pixel as a square of `grain` x `grain`.
+///
+/// A picture of at most `colours` colours keeps them, as far as sixel can say
+/// them: in percent. Another one gets a palette of its own (`palette_of`) and
+/// is dithered (`dither`). Pixels less than half opaque are not drawn. `None`
+/// when `w` x `h` is nothing or does not fit `data`, or for a number of colours
+/// or a grain that is out of range.
+pub fn sixel(data: &[u8], w: usize, h: usize, colours: usize, grain: usize) -> Option<String> {
+    sixel_within(data, w, h, colours, grain, DOTS_BUDGET)
 }
 
 /// Bytes `sixel` may use for the dots of one band (colours x width). A
 /// picture past it is left to the Python code.
 const DOTS_BUDGET: usize = 1 << 26;
 
-fn sixel_within(data: &[u8], w: usize, h: usize, budget: usize) -> Option<String> {
+fn sixel_within(data: &[u8], w: usize, h: usize, colours: usize, grain: usize, budget: usize) -> Option<String> {
     let n = w.checked_mul(h)?;
-    if n == 0 || n.checked_mul(4)? != data.len() {
+    if n == 0 || n.checked_mul(4)? != data.len() || !(1..NONE as usize).contains(&colours) || grain == 0 {
         return None;
     }
-    const NONE: u8 = 255; // "no pixel"; the largest palette index is 251
-    let mut red = [0u8; 256];
-    let mut green = [0u8; 256];
-    let mut blue = [0u8; 256];
-    for v in 0..256 {
-        red[v] = level(v, 5) * 42;
-        green[v] = level(v, 6) * 6;
-        blue[v] = level(v, 5);
-    }
-    let mut used = [false; 256];
-    let index: Vec<u8> = data
-        .chunks_exact(4)
-        .map(|p| {
-            if p[3] < 128 {
-                NONE
-            } else {
-                let c = red[p[0] as usize] + green[p[1] as usize] + blue[p[2] as usize];
-                used[c as usize] = true;
-                c
-            }
-        })
-        .collect();
-    // a row of dots for each colour of the picture
-    let mut slot = [0usize; 256];
-    let mut colours = 0;
-    for c in 0..NONE as usize {
-        if used[c] {
-            slot[c] = colours;
-            colours += 1;
-        }
-    }
-    if colours.checked_mul(w)? > budget {
+    let (full_w, full_h) = (w.checked_mul(grain)?, h.checked_mul(grain)?);
+    let (palette, index) = exact(data, colours).unwrap_or_else(|| {
+        let (palette, nodes) = palette_of(data, colours);
+        let index = dither(data, w, &palette, &nodes);
+        (palette, index)
+    });
+    if palette.len().checked_mul(w)? > budget {
         return None;
     }
-    let mut out = String::with_capacity(n / 2 + 64);
+    let mut out = String::with_capacity(n + 64);
     out.push_str("\x1bP0;1;0q\"1;1;");
-    push_number(&mut out, w);
+    push_number(&mut out, full_w);
     out.push(';');
-    push_number(&mut out, h);
-    for c in 0..NONE as usize {
-        if !used[c] {
-            continue;
-        }
-        let (r, rest) = (c / 42, c % 42);
-        let (g, b) = (rest / 6, rest % 6);
+    push_number(&mut out, full_h);
+    for (i, c) in palette.iter().enumerate() {
         out.push('#');
-        push_number(&mut out, c);
-        out.push_str(";2;");
-        push_number(&mut out, r * 20);
-        out.push(';');
-        push_number(&mut out, (g as f64 * 100.0 / 6.0).round() as usize);
-        out.push(';');
-        push_number(&mut out, b * 20);
+        push_number(&mut out, i);
+        out.push_str(";2");
+        for &p in c {
+            out.push(';');
+            push_number(&mut out, p as usize);
+        }
     }
     // per colour, the dots of the band in each column (bit k is row k)
-    let mut dots = vec![0u8; colours * w];
-    for y0 in (0..h).step_by(6) {
-        let mut seen = [false; 256];
-        for k in 0..6.min(h - y0) {
-            let row = &index[(y0 + k) * w..(y0 + k + 1) * w];
-            for (x, &c) in row.iter().enumerate() {
+    let mut dots = vec![0u8; palette.len() * w];
+    let mut seen = vec![false; palette.len()];
+    for y0 in (0..full_h).step_by(6) {
+        seen.fill(false);
+        let end = full_h.min(y0 + 6);
+        for y in y0 / grain..(end - 1) / grain + 1 {
+            // the rows of the band that show this row of the picture
+            let bits = (y0..end).filter(|row| row / grain == y).fold(0u8, |bits, row| bits | 1 << (row - y0));
+            for (x, &c) in index[y * w..(y + 1) * w].iter().enumerate() {
                 if c == NONE {
                     continue;
                 }
                 let c = c as usize;
                 if !seen[c] {
                     seen[c] = true;
-                    dots[slot[c] * w..(slot[c] + 1) * w].fill(0);
+                    dots[c * w..(c + 1) * w].fill(0);
                 }
-                dots[slot[c] * w + x] |= 1 << k;
+                dots[c * w + x] |= bits;
             }
         }
         let mut first = true;
-        for c in 0..NONE as usize {
-            if !seen[c] {
-                continue;
-            }
+        for c in (0..palette.len()).filter(|&c| seen[c]) {
             if !first {
                 out.push('$');
             }
             first = false;
             out.push('#');
             push_number(&mut out, c);
-            let line = &dots[slot[c] * w..(slot[c] + 1) * w];
-            let mut x = 0;
-            while x < w {
-                let d = line[x];
-                let mut end = x + 1;
-                while end < w && line[end] == d {
-                    end += 1;
-                }
-                let glyph = (63 + d) as char;
+            for run in dots[c * w..(c + 1) * w].chunk_by(|a, b| a == b) {
+                let (glyph, long) = ((63 + run[0]) as char, run.len() * grain);
                 // four and more of one character are written as a repeat
-                if end - x >= 4 {
+                if long >= 4 {
                     out.push('!');
-                    push_number(&mut out, end - x);
+                    push_number(&mut out, long);
                     out.push(glyph);
                 } else {
-                    for _ in x..end {
+                    for _ in 0..long {
                         out.push(glyph);
                     }
                 }
-                x = end;
             }
         }
         out.push('-');
@@ -457,33 +651,67 @@ mod tests {
 
     #[test]
     fn sixel_of_one_red_pixel() {
-        assert_eq!(sixel(&RED, 1, 1).unwrap(), "\x1bP0;1;0q\"1;1;1;1#210;2;100;0;0#210@-\x1b\\");
+        assert_eq!(sixel(&RED, 1, 1, 16, 1).unwrap(), "\x1bP0;1;0q\"1;1;1;1#0;2;100;0;0#0@-\x1b\\");
+        // as a square of eight, over two bands
+        assert_eq!(
+            sixel(&RED, 1, 1, 16, 8).unwrap(),
+            "\x1bP0;1;0q\"1;1;8;8#0;2;100;0;0#0!8~-#0!8B-\x1b\\"
+        );
     }
 
     #[test]
     fn sixel_repeats_runs_of_four() {
         // three columns stay literal, four become a repeat
-        let three = sixel(&rgba(&[RED; 3]), 3, 1).unwrap();
-        assert!(three.ends_with("#210@@@-\x1b\\"), "{:?}", three);
-        let four = sixel(&rgba(&[RED; 4]), 4, 1).unwrap();
-        assert!(four.ends_with("#210!4@-\x1b\\"), "{:?}", four);
+        let three = sixel(&rgba(&[RED; 3]), 3, 1, 16, 1).unwrap();
+        assert!(three.ends_with("#0@@@-\x1b\\"), "{:?}", three);
+        let four = sixel(&rgba(&[RED; 4]), 4, 1, 16, 1).unwrap();
+        assert!(four.ends_with("#0!4@-\x1b\\"), "{:?}", four);
     }
 
     #[test]
     fn sixel_leaves_transparent_pixels_out() {
-        let s = sixel(&rgba(&[CLEAR, RED]), 2, 1).unwrap();
-        assert!(s.ends_with("#210?@-\x1b\\"), "{:?}", s);
-        assert_eq!(sixel(&CLEAR, 1, 1).unwrap(), "\x1bP0;1;0q\"1;1;1;1-\x1b\\");
+        let s = sixel(&rgba(&[CLEAR, RED]), 2, 1, 16, 1).unwrap();
+        assert!(s.ends_with("#0?@-\x1b\\"), "{:?}", s);
+        assert_eq!(sixel(&CLEAR, 1, 1, 16, 1).unwrap(), "\x1bP0;1;0q\"1;1;1;1-\x1b\\");
     }
 
     #[test]
-    fn sixel_refuses_sizes_that_do_not_fit() {
-        assert!(sixel(&RED, 0, 1).is_none());
-        assert!(sixel(&RED, 2, 1).is_none());
-        assert!(sixel(&RED, usize::MAX, 2).is_none());
+    fn sixel_refuses_what_does_not_fit() {
+        assert!(sixel(&RED, 0, 1, 16, 1).is_none());
+        assert!(sixel(&RED, 2, 1, 16, 1).is_none());
+        assert!(sixel(&RED, usize::MAX, 2, 16, 1).is_none());
+        assert!(sixel(&RED, 1, 1, 0, 1).is_none());
+        assert!(sixel(&RED, 1, 1, 65535, 1).is_none());
+        assert!(sixel(&RED, 1, 1, 16, 0).is_none());
+        assert!(sixel(&rgba(&[RED, RED]), 2, 1, 16, usize::MAX).is_none());
         // two colours on three columns need six bytes of dots
         let data = rgba(&[RED, BLUE, RED]);
-        assert!(sixel_within(&data, 3, 1, 6).is_some());
-        assert!(sixel_within(&data, 3, 1, 5).is_none());
+        assert!(sixel_within(&data, 3, 1, 16, 1, 6).is_some());
+        assert!(sixel_within(&data, 3, 1, 16, 1, 5).is_none());
+    }
+
+    #[test]
+    fn a_palette_is_cut_where_the_pixels_are() {
+        // 64 greys, and half of the pixels in the four darkest: 4 colours
+        let mut px: Vec<[u8; 4]> = (0..64u8).map(|v| [v * 4, v * 4, v * 4, 255]).collect();
+        px.extend((0..60).map(|v| [v % 4 * 4; 4]).map(|c| [c[0], c[1], c[2], 255]));
+        let data = rgba(&px);
+        let (palette, nodes) = palette_of(&data, 4);
+        assert_eq!(palette.len(), 4);
+        assert_eq!(nodes.len(), 7);
+        let index = dither(&data, px.len(), &palette, &nodes);
+        assert!(index.iter().all(|&c| c < 4));
+        // one colour is one colour, however many are allowed
+        assert_eq!(palette_of(&RED, 9).0, [[100, 0, 0]]);
+    }
+
+    #[test]
+    fn many_colours_are_counted_in_cubes() {
+        let px: Vec<[u8; 4]> = (0..40000u32).map(|v| [v as u8, (v >> 8) as u8, (v * 7) as u8, 255]).collect();
+        let (all, shift) = buckets(&rgba(&px));
+        assert!(all.len() <= BUCKETS && shift > 0);
+        assert_eq!(all.iter().map(|b| b.count).sum::<u64>(), 40000);
+        let red: u64 = px.iter().map(|p| p[0] as u64).sum();
+        assert_eq!(all.iter().map(|b| b.sum[0]).sum::<u64>(), red);
     }
 }

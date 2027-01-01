@@ -8,7 +8,7 @@ no page list to keep in step.
 
 Menu bar
 --------
-``Features``, ``Use cases``, ``Lab``, ``Tour``, then the stock system menu.
+the stock system menu, then ``Features``, ``Use cases``, ``Lab``, ``Tour``.
 A section menu lists its pages and ends with ``Home``. The first nine pages
 of the section the current page belongs to show their ``Alt+digit`` hint.
 
@@ -392,7 +392,7 @@ class Nav:
 
     # ---- menu bar -----------------------------------------------------------
     def menubar(self):
-        """The menus in front of the system menu. Built again only when the
+        """The menus after the system menu. Built again only when the
         registry, the language or the current section changed."""
         reg = self.registry()
         key = (id(reg), tuple(p.id for p in reg), i18n.lang, self.section(), DIGIT_KEYS,

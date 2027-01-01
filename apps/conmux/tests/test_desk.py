@@ -383,7 +383,7 @@ class Windows(DeskBase):
         self.assertNotIn("mark42", seen["b"])
         self.assertIn("alpha", seen["desk"])
         self.assertIn("beta", seen["desk"])
-        self.assertTrue(seen["desk"].split("\n")[0].lstrip().startswith("Session"))
+        self.assertEqual(seen["desk"].split("\n")[0].split()[:2], ["\u2261", "Session"])
         self.assert_clients_gone()
 
     def test_corner_drag_resizes_the_pane(self):
@@ -980,7 +980,7 @@ class Sessions(DeskBase):
             old = self.slot(dk, "alpha")
             seen["old_id"] = old.sid
             menu = dk.app.menus()               # built now, picked after the restart
-            items = dict((_label(it["label"]), it["action"]) for it in menu[0][1]
+            items = dict((_label(it["label"]), it["action"]) for it in menu[1][1]
                          if not it.get("sep"))
             self.srv.stop()
             yield lambda: dk.known is None and self.slot(dk, "alpha") is None

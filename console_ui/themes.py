@@ -55,19 +55,25 @@ _ROLE_ORDER = (
 
 _HEX_RE = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
-# The name of a part and of a slot.
+# The name of a slot, and of a part: one name, or two with a dot between them
+# ("dialog.danger").
 _NAME_RE = re.compile(r"^[a-z][A-Za-z0-9]*$")
+_PART_NAME_RE = re.compile(r"^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)?$")
 
 # ---- parts -----------------------------------------------------------------
 #: The catalogue of theme parts: part name -> {slot: default role}. A slot's
 #: default is exactly the role its paint site used before parts existed, so a
 #: theme without ``"parts"`` paints every cell as it did. A theme file's
 #: ``"parts"`` object sets some slots of some parts (a role name or a hex
-#: colour); :func:`part` resolves the rest. Every default is a name of
-#: ``ROLE_KEYS``. The desktop has no part: ``desktopBg`` / ``desktopFg`` are its
-#: own. Text whose role says what it means (``success``, ``warning``,
-#: ``danger``, ``info``, a toast's or a log level's role, a table column's
-#: ``role``) has no slot either: it keeps its role in every part.
+#: colour); :func:`part` resolves the rest. A default is a name of
+#: ``ROLE_KEYS``, or a hex colour where the paint site had one
+#: (``button.dangerFg``). The desktop has no part: ``desktopBg`` /
+#: ``desktopFg`` are its own. A colour that an application passes (a toast's
+#: role outside :data:`KINDS`, a table column's ``role``) has no slot either:
+#: it keeps its role in every part.
+#:
+#: A part named in ``_TEMPLATES`` is written with its difference only: it has
+#: every slot of its template too, filled in below the table.
 PARTS = {
     # -- the framework's chrome --------------------------------------------
     # The menu bar on row 0 (App._draw_menubar, _draw_bar_overlay,
@@ -124,17 +130,34 @@ PARTS = {
         "listBg": "winBg2",     # the list that fills choose
         "selBg": "selBg",
         "selFg": "selFg",
+        "icon": "info",         # the icon of a buttons_box without a kind
     },
+    # A message box of one kind (dialogs.buttons_box with a role of KINDS,
+    # App.message_box; confirm is a warning). It paints bg, border, titleBg,
+    # titleFg, dim (the lines), icon and fg (blank cells); the other slots of
+    # its template have no effect there.
+    "dialog.info": {},
+    "dialog.success": {"icon": "success"},
+    "dialog.warning": {"icon": "warning"},
+    "dialog.danger": {"icon": "danger"},
     # The hover tooltip (App._draw_tooltip).
     "tooltip": {
         "bg": "winBg2",
         "fg": "text",
         "border": "border",
     },
-    # A toast (App._draw_toasts): its frame, icon and text take the toast's role.
+    # A toast (dialogs.draw_toast). One with a role outside KINDS takes the
+    # bg here and keeps its role for frame, icon and text.
     "toast": {
         "bg": "winBg2",
+        "border": "info",       # the frame
+        "icon": "info",
+        "fg": "info",           # the text
     },
+    "toast.info": {},
+    "toast.success": {"border": "success", "icon": "success", "fg": "success"},
+    "toast.warning": {"border": "warning", "icon": "warning", "fg": "warning"},
+    "toast.danger": {"border": "danger", "icon": "danger", "fg": "danger"},
     # widgets_overlay.LoadingOverlay: its box over the dimmed page.
     "loading": {
         "bg": "winBg2",
@@ -206,6 +229,10 @@ PARTS = {
         "selFg": "selFg",
         "match": "hotkey",      # HListBox's highlighted text
     },
+    # widgets_input.CheckList; border is also the "[ ]" of a row.
+    "checkList": {
+        "mark": "accent",       # the mark of a checked row, not the selected one
+    },
     # widgets_data.Tree.
     "tree": {
         "bg": "winBg2",
@@ -248,6 +275,8 @@ PARTS = {
         "label": "label",       # TextInput's label
         "arrow": "textDim",     # Select's arrow
     },
+    # widgets_input.SpinBox: bg, fg, border, focus and arrow.
+    "spinBox": {},
     # Button, and the button row of the dialogs (dialogs._draw_buttons).
     "button": {
         "bg": "btnBg",
@@ -257,8 +286,59 @@ PARTS = {
         "primaryBg": "accent",  # variant="primary"
         "primaryFg": "accentFg",
         "dangerBg": "danger",   # variant="danger"
+        "dangerFg": "#ffffff",
         "disabledBg": "winBg2",
         "disabledFg": "disabled",
+    },
+    # The template of checkbox, radio and toggle; no widget paints with it.
+    "choice": {
+        "bg": "winBg",          # behind brackets, mark and label
+        "fg": "text",           # the label
+        "focusFg": "accent",    # the label while focused
+        "border": "border",     # the brackets
+        "borderFocus": "accent",
+        "mark": "accent",       # the mark of a chosen entry
+        "disabled": "disabled",     # mark and label while disabled
+    },
+    # Checkbox and RadioGroup (which has no disabled state).
+    "checkbox": {},
+    "radio": {},
+    # Toggle: bg, border and borderFocus paint its round ends; fg, focusFg,
+    # mark and disabled have no effect.
+    "toggle": {
+        "onBg": "accent",       # the inside while on
+        "onFg": "accentFg",
+        "offBg": "troughBg",    # the inside while off
+        "offFg": "textMuted",
+    },
+    # widgets_layout.Segmented.
+    "segmented": {
+        "bg": "winBg",
+        "border": "border",     # brackets and separators
+        "borderFocus": "borderFocus",
+        "dim": "textDim",       # the segments that are not selected
+        "selBg": "selBg",       # the selected segment
+        "selFg": "selFg",
+        "focusBg": "btnFocusBg",    # the selected segment while focused
+        "focusFg": "btnFocusFg",
+        "disabled": "disabled",
+    },
+    # Slider.
+    "slider": {
+        "bg": "winBg",
+        "fill": "accent",       # the track left of the knob
+        "knob": "accent",
+        "trough": "border",     # the track right of the knob
+        "dim": "textDim",       # the number
+        "focusFg": "accent",    # the number while focused
+    },
+    # widgets_wizard.Stepper.
+    "stepper": {
+        "bg": "winBg",
+        "dim": "textDim",       # the steps to come, the separators
+        "done": "success",
+        "activeBg": "accent",   # the current step
+        "activeFg": "accentFg",
     },
     # draw_scrollbar.
     "scrollbar": {
@@ -283,6 +363,12 @@ PARTS = {
         "borderFocus": "accent",
         "title": "title",
     },
+    # A line of one level: fg its text, bg the whole row. The other slots of
+    # the template have no effect here.
+    "log.info": {"fg": "textDim"},
+    "log.success": {"fg": "success"},
+    "log.warning": {"fg": "warning"},
+    "log.danger": {"fg": "danger"},
     # widgets_view.FileViewer.
     "viewer": {
         "bg": "winBg2",
@@ -298,6 +384,19 @@ PARTS = {
         "statusFg": "textMuted",
     },
 }
+
+#: The kinds of message that have a part of their own below ``"dialog"``,
+#: ``"toast"`` and ``"log"`` (:func:`kind_part`).
+KINDS = ("info", "success", "warning", "danger")
+
+# Part of the catalogue -> its template, a part without a template (one
+# level). A slot the theme does not set for the part follows the template.
+_TEMPLATES = {name + "." + kind: name for name in ("dialog", "toast", "log") for kind in KINDS}
+_TEMPLATES.update(checkList="list", spinBox="input",
+                  checkbox="choice", radio="choice", toggle="choice")
+for _name, _like in _TEMPLATES.items():
+    PARTS[_name] = {**PARTS[_like], **PARTS[_name]}
+del _name, _like
 
 #: Parts an application registered with :func:`register_part`:
 #: name -> ``(like, {slot: default})``.
@@ -472,6 +571,23 @@ def _check_name(where, what, name):
             f"{where}: invalid {what} name {name!r} (expected [a-z][A-Za-z0-9]*)")
 
 
+def _check_part_name(where, name):
+    """A part's name: ``[a-z][A-Za-z0-9]*``, or two of them with one dot
+    between. The names below a part of the catalogue (``dialog.x``) are the
+    catalogue's: one it does not hold is a mistake."""
+    if not isinstance(name, str) or not _PART_NAME_RE.match(name):
+        raise ValueError(
+            f"{where}: invalid part name {name!r} (expected [a-z][A-Za-z0-9]*, "
+            "or two such names with a dot between them)")
+    if "." in name and name not in PARTS:
+        base = name.partition(".")[0]
+        if base in PARTS:
+            below = [p for p in PARTS if p.startswith(base + ".")]
+            raise ValueError(
+                f"{where}: unknown part {name!r} "
+                f"(below {base!r}: {', '.join(below) or 'no parts'})")
+
+
 def check_parts(path, obj):
     """Validate the ``"parts"`` object of a theme file: ``{part: {slot:
     role name or "#rgb"/"#rrggbb"}}``. Returns it with hex values as
@@ -479,15 +595,16 @@ def check_parts(path, obj):
     and the slot.
 
     A slot that :data:`PARTS` does not hold for a part that it holds is an
-    error (a typing mistake). A part that :data:`PARTS` does not hold is kept
-    with its slots unchecked: an application registers its own parts
-    (``register_part``) after the theme files are listed."""
+    error (a typing mistake), and so is a name below a part of it that it does
+    not hold (``dialog.dangr``). Any other part that :data:`PARTS` does not
+    hold is kept with its slots unchecked: an application registers its own
+    parts (``register_part``) after the theme files are listed."""
     where = f"{path}: parts"
     if not isinstance(obj, dict):
         raise ValueError(f"{where}: must be an object of part -> {{slot: colour}}")
     out = {}
     for name, slots in obj.items():
-        _check_name(where, "part", name)
+        _check_part_name(where, name)
         if not isinstance(slots, dict):
             raise ValueError(f"{where}: part {name!r} must be an object of slot -> colour")
         known = PARTS.get(name)
@@ -513,13 +630,17 @@ def register_part(name, slots=None, *, like=None):
     colour apart from every other list. A slot of ``slots`` that the ``like``
     part has too takes the default given here. Registering the same name
     with the same content again is not an error; with other content, or a
-    name of the catalogue, it is a ``ValueError``."""
+    name of the catalogue, it is a ``ValueError``. So is a ``like`` part that
+    follows a template itself (:func:`like_of`): there is one level."""
     where = "register_part"
-    _check_name(where, "part", name)
+    _check_part_name(where, name)
     if name in PARTS:
         raise ValueError(f"{where}: {name!r} is a part of the catalogue")
     if like is not None and like not in PARTS:
         raise ValueError(f"{where}: {name!r}: like={like!r} is not a part of the catalogue")
+    if like in _TEMPLATES:
+        raise ValueError(f"{where}: {name!r}: like={like!r} follows {_TEMPLATES[like]!r} "
+                         f"itself; use like={_TEMPLATES[like]!r}")
     own = {}
     for slot, val in dict(slots or {}).items():
         _check_name(f"{where}: {name}", "slot", slot)
@@ -535,13 +656,13 @@ def register_part(name, slots=None, *, like=None):
 
 def _resolve(palette, name, slot):
     """``(value, origin)`` of ``slot`` of part ``name`` under ``palette``:
-    the palette's own ``parts[name][slot]`` ("theme"); for a part registered
-    with ``like=``, the palette's ``parts[like][slot]`` ("like"); else the
-    default of the catalogue or of the registration ("default"). An unknown
-    part or slot raises ``KeyError``."""
-    like = None
+    the palette's own ``parts[name][slot]`` ("theme"); for a part with a
+    template or registered with ``like=``, the palette's ``parts[like][slot]``
+    ("like"); else the default of the catalogue or of the registration
+    ("default"). An unknown part or slot raises ``KeyError``."""
     defaults = PARTS.get(name)
     if defaults is not None:
+        like = _TEMPLATES.get(name)
         default = defaults.get(slot)
     else:
         reg = _REGISTERED.get(name)
@@ -573,9 +694,10 @@ def part(palette, name, slot):
     """The colour that paints ``slot`` of part ``name``: a role name or a
     ``"#rrggbb"``, for ``Screen`` to resolve against ``palette``.
 
-    In this order: the palette's own ``parts[name][slot]``; for a part
-    registered with ``like=``, the palette's ``parts[like][slot]``; the
-    default of the part's own slot, else of the ``like`` part's. A palette
+    In this order: the palette's own ``parts[name][slot]``; for a part with a
+    template (``dialog.danger``) or registered with ``like=``, the palette's
+    ``parts[like][slot]``; the default of the part's own slot, else of the
+    ``like`` part's. A palette
     without parts (a plain dict, None) gives the default, which is the role
     the paint site used before parts existed. An unknown part or slot raises
     ``KeyError``: it is a mistake in the code that asks."""
@@ -585,10 +707,30 @@ def part(palette, name, slot):
 def part_origin(palette, name, slot):
     """``(value, origin)``: the value :func:`part` returns for ``slot`` of
     part ``name`` and where it comes from: ``"theme"`` (the palette's own
-    parts), ``"like"`` (the parts of the part it was registered like) or
+    parts), ``"like"`` (the parts of its template, :func:`like_of`) or
     ``"default"`` (the catalogue, or the registration's own default). Same
     walk as :func:`part`; the same ``KeyError`` for an unknown part or slot."""
     return _resolve(palette, name, slot)
+
+
+def like_of(name):
+    """The part whose slots and theme colours part ``name`` follows:
+    ``"dialog"`` for ``"dialog.danger"``, the ``like=`` of a registered part;
+    None for a part that follows none. ``KeyError`` for an unknown part."""
+    if name in PARTS:
+        return _TEMPLATES.get(name)
+    reg = _REGISTERED.get(name)
+    if reg is None:
+        raise KeyError(f"unknown theme part {name!r}")
+    return reg[0]
+
+
+def kind_part(name, kind):
+    """The part of one kind of message below ``name`` (``"dialog"``,
+    ``"toast"``, ``"log"``): ``kind_part("dialog", "danger")`` is
+    ``"dialog.danger"``. ``name`` itself for a ``kind`` outside :data:`KINDS`
+    (None too)."""
+    return name + "." + kind if kind in KINDS else name
 
 
 def part_names():

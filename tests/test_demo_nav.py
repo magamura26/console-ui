@@ -93,13 +93,13 @@ class MenuBarTests(_Base):
     def test_the_labels(self):
         app = _build()
         labels = [parse_hotkey(label)[0] for label, _ in app.menus()]
-        self.assertEqual(labels, ["Features", "Use cases", "Lab", "Tour", App.SYSTEM_MENU_LABEL])
+        self.assertEqual(labels, [App.SYSTEM_MENU_LABEL, "Features", "Use cases", "Lab", "Tour"])
         row = _frame(app).row(0)
         at = [row.find(label) for label in labels]
         self.assertTrue(all(a >= 0 for a in at), row)
         self.assertEqual(at, sorted(at))
         # Alt+letter opens each of them
-        self.assertEqual([parse_hotkey(label)[2] for label, _ in app.menus()[:4]],
+        self.assertEqual([parse_hotkey(label)[2] for label, _ in app.menus()[1:]],
                          ["f", "u", "l", "t"])
 
     def test_section_menus_list_their_pages_then_home(self):
@@ -130,27 +130,27 @@ class MenuBarTests(_Base):
         app.open("gamma")
         self.assertEqual(hints("Features"), [None, None, "F2"])
         self.assertEqual(hints("Lab"), ["Alt+1", "F2"])
-        self.assertIs(app.menus()[0][1], app.menus()[0][1])               # built once per state
+        self.assertIs(app.menus()[1][1], app.menus()[1][1])               # built once per state
 
     def test_no_alt_digit_hint_where_the_keyboard_has_no_such_key(self):
         app = _build()
         with mock.patch.object(nav, "DIGIT_KEYS", False):
-            hints = [it.get("hint") for it in app.menus()[0][1] if not it.get("sep")]
+            hints = [it.get("hint") for it in app.menus()[1][1] if not it.get("sep")]
             self.assertEqual(hints, [None, None, "F2"])
             self.assertEqual([c[2] for c in app.nav.commands()], ["F2", "", "", ""])
-        self.assertEqual(app.menus()[0][1][0].get("hint"), "Alt+1")
+        self.assertEqual(app.menus()[1][1][0].get("hint"), "Alt+1")
 
     def test_only_nine_pages_get_a_digit(self):
         many = [PageInfo("p%02d" % n, section="usecases", order=n, title="Page %d" % n,
                          blurb="b", factory=_page("p%d" % n)) for n in range(11)]
         app = _build(page="p00", reg=_registry(many))
-        items = app.menus()[1][1]
+        items = app.menus()[2][1]
         self.assertEqual([it.get("hint") for it in items[:11]],
                          ["Alt+%d" % n for n in range(1, 10)] + [None, None])
 
     def test_a_menu_item_opens_its_page(self):
         app = _build()
-        frames = Harness(app, size=SIZE).run([["F10"], ["DOWN"], ["ENTER"]], max_ticks=2)
+        frames = Harness(app, size=SIZE).run([["F10"], ["RIGHT", "DOWN"], ["ENTER"]], max_ticks=2)
         self.assertIsNotNone(frames[0].find("Beta page"))                 # the open menu
         self.assertEqual(_where(app), "beta")
         self.assertIsNotNone(frames[-1].find("beta content"))
@@ -389,7 +389,7 @@ class TourTests(_Base):
         app = _build()
         with mock.patch.dict(sys.modules, {"demo.tour": fake}):
             self.assertIs(nav.tour_module(), fake)
-            tour_menu = app.menus()[3][1]
+            tour_menu = app.menus()[4][1]
             for item in tour_menu[:2]:
                 item["action"](app)
             self.assertEqual(calls, [("play", app), ("stop", app)])
@@ -400,7 +400,7 @@ class TourTests(_Base):
         app = _build()
 
         def speeds():
-            items = [it for it in app.menus()[3][1] if not it.get("sep")][3:]
+            items = [it for it in app.menus()[4][1] if not it.get("sep")][3:]
             return items, [bool(it.get("hint")) for it in items]
 
         items, marks = speeds()

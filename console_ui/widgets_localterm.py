@@ -76,7 +76,8 @@ called), sets ``error`` and puts a new ``Vt`` of the same size in place of
 the failed one, with the line ``[terminal emulator failed: pane closed]``.
 The app's loop goes on. Any other RuntimeError goes on to the caller.
 
-Environment of the child: ``TERM=xterm-256color`` and ``COLORTERM=truecolor``
+Environment of the child: ``TERM=xterm-256color``, ``COLORTERM=truecolor`` and
+``CONUI_GRAPHICS=cells`` (a console_ui program in it draws pictures with cells)
 over a copy of ``os.environ``, then ``env``. What is not emulated is
 ``Vt``'s list (no sixel or kitty graphics, no DECSLRM, no DECCOLM).
 """
@@ -314,6 +315,7 @@ class LocalTerminal(object):
         full = dict(os.environ)
         full["TERM"] = "xterm-256color"
         full["COLORTERM"] = "truecolor"
+        full["CONUI_GRAPHICS"] = "cells"    # the emulator drops sixel and kitty pictures
         for k, v in (env or {}).items():
             if v is None:
                 full.pop(k, None)
@@ -387,6 +389,15 @@ class LocalTerminal(object):
         """Paste ``text`` (bracketed when the child asked for it). Returns
         what ``write`` returns."""
         return self.write(encode_paste(text, self.vt.modes))
+
+    def alone(self):
+        """None: not told here. See ``ShellTerminal.alone``."""
+        return None
+
+    def drain(self):
+        """Read now what the child printed, without waiting for the loop."""
+        if self.fd is not None:
+            self._drain()               # the end of the output is for the loop
 
     def resize(self, cols, rows):
         """Set the terminal size now. A view in a layout does this itself

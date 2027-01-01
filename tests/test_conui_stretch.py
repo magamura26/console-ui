@@ -21,7 +21,7 @@ except Exception:  # noqa: BLE001
 
 from console_ui.app import App  # noqa: E402
 from console_ui.screen import Screen  # noqa: E402
-from console_ui import (forms, widgets, widgets_data, widgets_ext,  # noqa: E402,F401
+from console_ui import (pathfield, forms, widgets, widgets_data, widgets_ext,  # noqa: E402,F401
                         widgets_diff, widgets_image, widgets_input, widgets_layout,
                         widgets_tree, widgets_window, widgets_wizard, widgets_overlay)
 from console_ui.widgets import REGISTRY, Widget, place  # noqa: E402
@@ -34,6 +34,7 @@ STRETCH = {
     "timepicker": "none",
     # one row high, as wide as they are given
     "input": "w", "passwordinput": "w", "searchinput": "w", "combobox": "w",
+    "pathfield": "w",
     "maskedinput": "w", "spinbox": "w", "select": "w", "datepicker": "w",
     "slider": "w", "progress": "w", "sparkline": "w", "gauge": "w",
     "keyvalue": "w", "collapsible": "w", "rule": "w",
@@ -87,7 +88,7 @@ MIN_SIZE = {
     "statuslog": (3, 3), "logpanel": (3, 3), "tabs": (3, 3),
     "scrollview": (3, 3), "splitpane": (7, 3),
     "input": (2, 1), "passwordinput": (2, 1), "searchinput": (2, 1),
-    "combobox": (2, 1), "select": (2, 1), "datepicker": (2, 1),
+    "combobox": (2, 1), "pathfield": (2, 1), "select": (2, 1), "datepicker": (2, 1),
     "spinbox": (3, 1), "progress": (5, 1), "slider": (5, 1),
     "keyvalue": (2, 1), "wizard": (24, 7),
     "field": (28, 1),                   # label_w (26 by default) + 2

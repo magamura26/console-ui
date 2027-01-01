@@ -56,6 +56,30 @@ _SURFACE_PAIRS = (
     (("tableHead", "bg"), ("table", "altBg")),
 )
 
+#: The parts of a message box of one kind.
+KIND_BOXES = tuple(themes.kind_part("dialog", kind) for kind in themes.KINDS)
+
+# part -> the slots it has (from its template) and never paints, read off the
+# paint code: they can be set, and no cell changes.
+_NO_EFFECT = {
+    "radio": ("disabled",),
+    "toggle": ("fg", "focusFg", "mark", "disabled"),
+    "checkList": ("match",),
+    "spinBox": ("caret", "muted", "selBg", "selFg", "label"),
+}
+# A box of a kind is painted by dialogs.draw_message_box alone.
+_NO_EFFECT.update((part, ("muted", "label", "accent", "hotkey", "divider", "listBg",
+                          "selBg", "selFg")) for part in KIND_BOXES)
+# A log line of one level takes fg and bg, nothing else.
+_NO_EFFECT.update((themes.kind_part("log", kind), ("border", "borderFocus", "title"))
+                  for kind in themes.KINDS)
+
+
+def has_effect(part, slot):
+    """False for a slot that ``part`` has and no paint code reads."""
+    return slot not in _NO_EFFECT.get(part, ())
+
+
 _KEY_RE = re.compile(r"[a-z0-9][a-z0-9_-]*")
 _KEY_MAX = 40
 _HEX_RE = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
@@ -326,10 +350,16 @@ class Draft:
                           f"{part}.{fg} on {part}.{bg}"))
         for part in themes.part_names():
             slots = themes.slots_of(part)
-            if "fg" in slots and "bg" in slots:
-                pairs.append((self._resolve(pal, (part, "fg")),
-                              self._resolve(pal, (part, "bg")),
-                              f"{part}.fg on {part}.bg"))
+            if "fg" not in slots or "bg" not in slots or not has_effect(part, "fg"):
+                continue
+            # The text of a box of a kind is "dim" (its "fg" paints blank
+            # cells only), and its title has colours of its own.
+            text = (("dim", "bg"), ("titleFg", "titleBg")) if part in KIND_BOXES else (
+                ("fg", "bg"),)
+            for fg, bg in text:
+                pairs.append((self._resolve(pal, (part, fg)),
+                              self._resolve(pal, (part, bg)),
+                              f"{part}.{fg} on {part}.{bg}"))
         return pairs
 
     def _contrast_findings(self):

@@ -660,6 +660,53 @@ class SearcherTests(unittest.TestCase):
         got = self._run(Searcher(src, regex=rx, start=6, chunk=1))
         self.assertEqual(got, (5 + 27, 7 + 27) if False else (32, 34))
 
+    #: Patterns that need more steps than anybody waits for, each with a line.
+    SLOW = """
+import re, signal, time
+from console_ui import bytesource
+from console_ui.bytesource import BytesSource, Searcher
+from console_ui.widgets_edit import EditorView
+from console_ui.widgets_view import FileViewer
+was = signal.getsignal(signal.SIGINT)
+for pattern, line in (("(a+)+$", "a" * 60 + "b"), ("(a|a)*$", "a" * 60 + "b"),
+                      ("a*a*a*a*a*a*c", "a" * 9000)):
+    bytesource.REGEX_SECONDS = 0.3
+    data = ("first\\n" + line + "\\nlast\\n").encode()
+    for backwards in (False, True):
+        job = Searcher(BytesSource(data), regex=re.compile(pattern.encode(), re.M),
+                       start=len(data) if backwards else 0, backwards=backwards)
+        while not job.step():
+            pass
+        print(job.error, job.found)
+    for cls in (EditorView, FileViewer):
+        view = cls(0, 0, 60, 10, source=BytesSource(data))
+        view.search(pattern, mode="regex")
+        print(view.message == "this pattern takes too long here: " + pattern, view.busy)
+    view = EditorView(0, 0, 60, 10, source=BytesSource(data))
+    view.replace_all("x|" + pattern, "y", mode="regex")
+    print(view.message == "this pattern takes too long here: x|" + pattern, view.busy,
+          view.buffer.read(0, view.size) == data, view.buffer.undo_depth)
+    view.goto_offset(6)
+    view.on_key("SHIFT_END", None)
+    print(view.replace_next(pattern, "y", mode="regex"),
+          view.message == "this pattern takes too long here: " + pattern,
+          view.buffer.read(0, view.size) == data)
+    view = FileViewer(0, 0, 60, 10, source=BytesSource(data))
+    bytesource.REGEX_SECONDS = 60
+    view.search("l.st", mode="regex")
+    print(view.message, view.match == (len(data) - 5, len(data) - 1))
+print(signal.getsignal(signal.SIGINT) is was)
+"""
+
+    def test_a_pattern_that_never_ends_is_stopped(self):
+        """``re`` cannot be interrupted from here, so a child searches."""
+        out = subprocess.run([sys.executable, "-c", self.SLOW], cwd=REPO,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        self.assertEqual(out.stdout.decode("utf-8", "replace").splitlines(), [
+            line for _pattern in range(3)
+            for line in ("slow None", "slow None", "True None", "True None",
+                         "True None True 0", "False True True", "None True")] + ["True"])
+
     def test_pending_blocks_pause_and_resume(self):
         data = b"z" * 50000 + b"FIND" + b"z" * 1000
         held = []

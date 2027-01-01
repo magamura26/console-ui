@@ -8,13 +8,14 @@ of the screen (the menu bar, table heads, your own sidebar) beyond the 35 roles,
 a terminal emulator widget and file widgets that handle files of any size. Every glyph is a real character and
 every colour is a 24-bit ANSI escape; it works on a bare TTY.
 
-This repository holds five installable packages:
+This repository holds six installable packages:
 
 | package | directory | what it is |
 |---|---|---|
 | `console-ui` | [`console_ui/`](console_ui/) | the framework, pure Python, standard library only |
 | `console-ui-core` | [`rust/`](rust/) | optional Rust accelerator for the hot paths; same output byte for byte |
 | `conmux` | [`apps/conmux/`](apps/conmux/) | a tmux-class terminal multiplexer built on the framework (Linux only) |
+| `connav` | [`apps/connav/`](apps/connav/) | a dual-pane file manager with its own Rust file engine (Linux and Windows) |
 | `convu` | [`apps/convu/`](apps/convu/) | a tabbed viewer and text editor with live Markdown preview, hex inspection and comparisons |
 | `contheme` | [`apps/contheme/`](apps/contheme/) | a theme builder: edit a theme next to real widgets painted with it, check the colours, save it |
 
@@ -73,6 +74,7 @@ anything newer). Try a windowed shell on either platform with
 | Feature | Linux / POSIX | Windows 10+ |
 |---|---|---|
 | Widgets, layout, themes, dialogs, mouse, images | yes | yes |
+| Drives in the file dialog | `/` and the volumes mounted under `/media`, `/run/media`, `/mnt`, `/Volumes` | drive letters, with free space for fixed drives |
 | `App.add_reader` / `remove_reader` | any descriptor | sockets only (one reader thread each) |
 | `App.call_later` / `call_every` | yes | yes |
 | Actions, keymaps, chords, generated menus / palette / help, keys dialog | yes | yes (a key the console cannot report cannot be bound: `Ctrl+Shift+P`; `Alt+X` opens the palette) |
@@ -115,7 +117,8 @@ console_ui/          the framework package (console-ui) — this is what you imp
   markup.py          inline colour tags, regions and ANSI text as styled spans
   markdown.py        Markdown laid out as styled rows (for MarkdownView)
   termgfx.py         kitty and sixel escape strings for Image
-  imagefmt.py        PNG / BMP / PNM decoding, PNG encoding, Bitmap
+  imagefmt.py        PNG / BMP / PNM decoding, PNG encoding, Bitmap; SVG by a module
+  _svg.py            the helper process that draws SVG (_svg_helper.py is what it runs)
   app.py             focus ring, event loop, menus, overlays, mouse dispatch
   ptyproc.py         run a program on a PTY (POSIX); standard library only
   keyenc.py          key names, mouse and paste back to terminal bytes
@@ -126,8 +129,10 @@ console_ui/          the framework package (console-ui) — this is what you imp
   pages.py, forms.py, menus.py   page stack, form rows, menu helpers
   spec.py, designer.py           pages as JSON, and a page designer
   syntax/            syntax highlighting: tokenizer, Highlighter, langs/*.json
-rust/                console-ui-core: Rust kernels (conui-core) + PyO3 module (conui-py)
+rust/                console-ui-core (conui-core, conui-py), console-ui-svg (conui-svg, conui-svg-py)
+                     and the ConNAV engine (connav-core, connav-py)
 apps/conmux/         conmux, a terminal multiplexer built on console_ui (Linux only)
+apps/connav/         ConNAV, a dual-pane file manager built on console_ui
 run_demo.py, demo/  the demo (one launcher, one package)
 examples/            small runnable examples (prompt, inline progress, web sharing)
 tests/               headless test suite (no TTY needed)
@@ -170,12 +175,42 @@ Python build always uses pure Python. Typical numbers on a 200x60 screen
 (Python 3.12, Windows 11): scene animation frame 4.9 ms -> 2.2 ms, datagrid
 Down 3.4 ms -> 1.9 ms, a JPEG decode 29.8 ms -> 2.1 ms.
 
+## Optional SVG module
+
+SVG pictures need a second compiled module, `console_ui_svg` (distribution
+`console-ui-svg`). It is optional and does not depend on the accelerator:
+without it an SVG answers "SVG needs the module console-ui-svg", and nothing
+else changes. It is built on [resvg](https://crates.io/crates/resvg), with
+[its crates](#what-the-rust-parts-are-made-of) compiled in.
+
+```sh
+tools/build-svg.sh                      # Windows: tools\build-svg.ps1
+```
+
+An SVG is drawn in a helper process, which starts with the first one and ends
+with the app or after 5 minutes without one. A file that breaks it costs one
+picture. The first build fetches those crates. A file cannot make the module open
+anything: no other file, no address, no font it names. Text is drawn with the
+fonts of the system.
+
 A copied `console_ui/` picks the extension up the same way: install the wheel
 into the target's Python, or unpack it (it is a zip) into a directory on
 `sys.path`. A wheel is built for one
 CPython version and one platform (`cp312-win_amd64`,
 `cp39-manylinux_2_28_x86_64`, ...); with no matching wheel the app simply runs
 on pure Python.
+
+## What the Rust parts are made of
+
+The Python library `console_ui` has no third-party dependency. The Rust parts are compiled modules that need nothing installed beside them, because the crates they are built from are compiled in: each is self-contained, and each is made from several sources. For the library they are optional. ConNAV needs its engine.
+
+| module | crates it is built from | crates of others in the binary |
+|---|---|---|
+| `console-ui-core` | `regex-automata` (search) and `pyo3` (the binding), with what they pull in | <!-- crates:count:console-ui-core -->8 on Linux, 8 on Windows<!-- /crates --> |
+| `console-ui-svg` | `resvg` (the pictures) and `pyo3`, with what they pull in | <!-- crates:count:console-ui-svg -->58 on Linux, 58 on Windows<!-- /crates --> |
+| `connav` (the engine) | hash, archive, secret-store, FTP and TLS crates, `regex-automata`, `pyo3`, with what they pull in | <!-- crates:count:connav -->52 on Linux, 54 on Windows<!-- /crates --> |
+
+`ring`, which ConNAV's engine has through `rustls`, is the one part with C and assembly. Each wheel and archive carries the licence texts of the crates compiled into it. The lists are in [`rust/README.md`](rust/README.md) and the [ConNAV README](apps/connav/README.md#what-the-engine-is-made-of); the counts come from `rust/Cargo.lock` through `tools/rust_licenses.py`.
 
 ## How it works
 
@@ -276,7 +311,8 @@ moves focus to it and fires its `on_click`.
 
 `Label` · `Button` (default/primary/danger) · `Checkbox` · `RadioGroup` ·
 `Toggle` · `Badge` · `TextInput` (+ masked password) · `Select` (dropdown) ·
-`DatePicker` (calendar overlay) · `ListBox` (scrolling) · `Slider` ·
+`DatePicker` (calendar overlay) · `ListBox` (scrolling) · `PathField` (path
+with completion, check mark and browse button) · `Slider` ·
 `ProgressBar` · `Table` (sortable, zebra) · `DataTable` (paging + column
 scroll) · `CheckTable` (DataTable + check marks) · `Panel`.
 
@@ -312,6 +348,19 @@ Every dialog can be **moved** by dragging its title bar (the top border), and
 bottom-right corner cell; the list rows follow the new height. Dialogs open
 centred and paint exactly as before until dragged. The position is kept for the
 life of that dialog only and is clamped to the screen on every frame.
+
+`app.file_dialog(title, start=".", mode="open", filters=None, *, name="",
+ask_overwrite=False, links=True)` returns a path or None and never writes the file. Open
+shows places (home folders, pins, recent folders, drives) beside a sortable file
+list with a path field; Save shows the same places and list, starts in the name
+field and warns before it returns an existing file (`ask_overwrite=True` adds a
+question); `mode="dir"` is
+a folder tree with the drives as roots. Set `App.recent_folders = "name"` to keep
+the recent folders between runs.
+
+`console_ui.help_window.help_window(app, book, names=())` shows help pages in
+Markdown in a window with links, Back, a contents list and a search; `book` is a
+`HelpBook` over a folder with one folder of pages for each language.
 
 ### Scrollbars, typeahead and filters
 
@@ -529,36 +578,39 @@ its rendering. A column dict controls how its raw values are *displayed*:
   When a non-default view is active, the column header shows the view's
   label after the title, e.g. `BYTES·human`.
 
-### `DatePicker` — bordered date field + calendar overlay
+### `DatePicker` — a date that is typed or picked
 
 ```python
-DatePicker(x, y, w=14, date=None, out_fmt="%Y-%m-%d", on_change=None)
+DatePicker(x, y, w=14, date=None, out_fmt="%Y-%m-%d", on_change=None,
+           fmt=None, time=None, parse=None)
 # out_fmt: "%Y-%m-%d" | "%m/%d/%Y" | "epoch"
 ```
 
-A single-line bordered field with a trailing `▾`. Pressing `Enter`/`Space` (or
-clicking it) opens a month-calendar overlay anchored just below the field —
-the same field-plus-popup handshake `Select` uses. Inside the calendar,
-`←/→` move a day, `↑/↓` move a week, `PgUp`/`PgDn` move a month (the day is
-clamped to the target month's length), `Home` jumps to today, `Enter` accepts
-the highlighted day, `Esc` cancels, and clicking a day cell selects and
-accepts it. On accept the widget's `date` updates and `on_change(app)` fires.
+A one-line text field with a trailing `▾`. A date is typed in the form of the
+language (`fmt.date`, or `fmt`) and read when the field is left or on `Enter`;
+a text that is no date stays, in red, with the reason in `error`. `F4`,
+`Alt+Down` or a click on `▾` opens a month calendar below the field. Inside the
+calendar, `←/→` move a day, `↑/↓` move a week, `PgUp`/`PgDn` or a click on
+`◂`/`▸` move a month (the day is clamped to the target month's length), `Home`
+jumps to today, `Enter` accepts the highlighted day, `Esc` or a click outside
+cancels, and clicking a day cell accepts it.
 
-- `date` is a `datetime.date` or `None`. While `None` the field shows the
-  `out_fmt` pattern as a muted placeholder and opening the picker starts on
-  today.
+- `date` is a `datetime.date` or `None`; with `time="minutes"` or `"seconds"` a
+  clock may follow, and `date` is a `datetime.datetime` once one was typed.
 - `.value` returns the formatted string for the two strftime formats, or the
-  int local-midnight epoch when `out_fmt == "epoch"`; it returns `""` for
-  every `out_fmt` while `date` is None.
-- `.epoch(end_of_day=False)` returns the int local-time epoch for the selected
-  date — local midnight, or local end-of-day (`midnight + 86399`) when
-  `end_of_day=True` — computed DST-safely via `time.mktime` on a
-  `struct_time` with `isdst=-1`. Returns `None` when no date is set.
+  int local epoch when `out_fmt == "epoch"`; without a date it returns `""`, or
+  the text that `parse` accepted.
+- `.epoch(end_of_day=False)` returns the int local-time epoch for the date —
+  local midnight, or local end-of-day when `end_of_day=True`. Returns `None`
+  when no date is set.
+- `parse(text)` is asked about a text that is no date: `True` keeps it (`"7d"`),
+  a date is taken in its place.
 
 The calendar's date arithmetic lives in `console_ui.calendar_model` as pure,
 stdlib-only functions (`cal_grid(year, month)`, `cal_move(date, key,
-today=None)`) so it is unit-testable without a terminal. `App.popup_calendar`
-just drives them in a nested read-key loop, exactly like `popup_list`.
+today=None)`, `read_date(text, form)`) so it is unit-testable without a
+terminal. `App.popup_calendar` just drives them in a nested read-key loop,
+exactly like `popup_list`.
 
 ## Layout: `Flex` and `Grid`
 
@@ -682,16 +734,40 @@ plays the widget reports `animating` and the app repaints at
 `App.ANIM_INTERVAL`, so each frame shows when its delay is over.
 `Image.smooth = False` bounds the frame rate by `App.tick_interval`, as before.
 
+With `fit="contain"` a picture zooms from 10 to 400 percent of the size at which
+it fits (`zoom_step(1)`, `zoom_step(-1)`, `zoom_to(percent)`), and `pan(dx, dy)`
+moves over one that is larger than the widget. The application binds the keys.
+
 `protocol` picks who draws the pixels: `cells` (default, any terminal),
 `kitty` or `sixel` (the terminal draws the picture itself, at full
-resolution, over the widget's cells), or `auto` (kitty where the environment
-names kitty, WezTerm or Ghostty; cells elsewhere). Sixel cannot be detected,
-so choose it yourself, and set `Image.cell_px` to your terminal's cell size
-in pixels. While a dialog, menu, tooltip or toast is up the widget draws
+resolution, over the widget's cells), or `auto`, which takes what
+`App.graphics_protocol()` says: the first of what the terminal answered that it
+has. `App.run()` asks it once in a process, in raw mode and before the first
+frame: the kitty graphics query, the number of sixel colours, the cell size in
+pixels and last the device attributes, where attribute 4 is sixel. That last
+answer ends the wait, which is one second at most
+(`keyboard.ANSWERS_DEADLINE`). What was not answered by then is not there, and
+a later answer is kept out of the keys. `App.graphics_found` holds the result:
+`engines` (best first, `"cells"` always last), `sixel_colours` and
+`cell_pixels`. `CONUI_GRAPHICS` (`sixel`, `kitty` or `cells`) sets the choice by
+hand, and `termgfx.tell(termgfx.parse_engine("sixel:256"))` before `run()` says
+it for a program that knows; then nothing is asked. A program in a
+`ShellTerminal` gets `cells`, because the emulator drops such pictures. Where no
+terminal can be asked (`PipeTransport`, a test harness, the msvcrt keyboard
+backend) the environment decides, as before: kitty where it names kitty, WezTerm
+or Ghostty. The cell size of a sixel picture is `Image.cell_px` when you set
+it, else what the terminal answered, else 10 by 20; `auto` also takes the tty's
+own numbers (`termsize.cell_pixels()`). A sixel picture has a palette of its own,
+as large as the terminal said (16 to 1024 colours, 256 when it did not say): a
+picture with no more colours than that keeps them, any other one gets the median
+cut of its colours and is dithered (Floyd-Steinberg). A large picture is sent in
+squares of 2 x 2 pixels or more (`termgfx.sixel_grain`): above 4,000,000 pixels
+with the accelerator, above 262,144 without it, and above an eighth of that while
+an animation plays. While a dialog, menu, tooltip or toast is up the widget draws
 with cells, because the terminal would put the picture on top. Run
 `python3 run_demo.py --page pictures` to see what your terminal does with each.
 
-`console_ui.imagefmt` does the decoding with the standard library only:
+`console_ui.imagefmt` does the decoding, all but the SVG with the standard library only:
 
 | format | read |
 |---|---|
@@ -700,6 +776,7 @@ with cells, because the terminal would put the picture on top. Run
 | GIF | 87a / 89a, every frame (`load_frames`), transparency, disposal, interlace |
 | BMP | uncompressed 24- and 32-bit |
 | PNM | binary PGM / PPM |
+| SVG | with the [optional module](#optional-svg-module); drawn anew at every size it is shown at, so it stays sharp |
 
 plus `encode_png()`. Every failure is an `ImageError`; pictures over
 `imagefmt.MAX_PIXELS` (16 million) and animations over `MAX_FRAMES` (4096)
@@ -1100,7 +1177,7 @@ language); page specs may use `"@key"` in place of literal text. See
 
 ## System menu and help
 
-Every app with a menu bar gets a trailing `≡` menu for free: Help (F1),
+Every app with a menu bar gets the `≡` menu for free, as its first menu: Help (F1),
 Theme…, Language…, FPS counter (frames per second and frame time, shown left
 of the screen size in the menu bar), Uncapped frame rate (`App.uncapped`: while
 anything animates the loop paints without waiting and the counter counts every
@@ -1826,7 +1903,8 @@ source=None, title="", view="full", sort="name", ...)` is one Far-style panel: a
 double frame around a virtual list that draws only the rows it shows, taken
 from a *row source* (`count()`, `row(i) -> (name, size, mtime, mode, flags)` or
 `None` while a row has not arrived, and optional `want`, `sort`, `index_of`,
-`find_prefix`, `names_matching`, `totals`, `gen`, `epoch`). A source of a
+`find_prefix`, `names_matching`, `totals`, `gen`, `epoch`, and `set_sizes` for
+sizes of folders the app counted). A source of a
 million rows costs the same to draw as one of a hundred. View modes brief,
 medium, full, wide and detailed; sort by name, extension, time, size or not at
 all (the same key again reverses); selection kept by name, Far masks
@@ -2223,7 +2301,7 @@ that improves it, never raise one without saying why.
   widens a text-presentation emoji base, VS15 forces 1) if your own widget
   needs it; `Screen.fit` and `Screen.text` use it for clipping and cell
   occupancy, the widgets themselves still use `len()`.
-- No third-party dependencies. Standard library only: `os`, `sys`, `shutil`
+- `console_ui` has no third-party dependencies. Standard library only: `os`, `sys`, `shutil`
   (`testing.py` only),
   `select`, `termios`, `tty`, `json`, `re`, `time`, `datetime`, `pathlib`,
   and `ctypes`/`msvcrt` on Windows.

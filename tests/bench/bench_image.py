@@ -9,8 +9,9 @@ Runs on the backend ``CONUI_CORE`` selects (py or rust) and prints it.
           for ``half``, ``quad`` and ``braille``, and the ASCII ramp of
           ``CONUI_PLAIN``. The frame is already scaled (``Image`` keeps the
           scaled frame), so this is the cost of each frame of an animation.
-  sixel   ``termgfx.sixel`` of 640 x 400 pixels: a gradient (252 colours,
-          short runs) and a picture of four flat colours (long runs).
+  sixel   ``termgfx.sixel`` of 640 x 400 pixels: a gradient (a palette
+          of 256 colours, dithered) and a picture of four flat colours
+          (which stay as they are, long runs).
 
 Best of ``reps`` runs (default 5).
 """

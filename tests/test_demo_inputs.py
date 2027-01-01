@@ -104,6 +104,29 @@ class InputsTests(unittest.TestCase):
         self.app.on_tick()
         self.assertEqual(dict(self.page.mirror.pairs)["DatePicker"], "2027-01-02 · Saturday")
 
+    def test_the_date_types_itself_on_entry(self):
+        """And stops when the visitor takes the field."""
+        app = demo.build(100, 30, page="inputs")
+        page = app.pm.current
+        check.frame(app)
+        field, seen = page.w["date"], []
+        for _tick in range(30):
+            page.tick(app, 0)
+            seen.append(field.text)
+        self.assertIn("2027-1", seen)
+        self.assertEqual(seen[-1], "2027-01-05")
+        self.assertIsNotNone(check.frame(app).find("typed 2027-1-5, read as 2027-01-05"))
+        app = demo.build(100, 30, page="inputs")
+        page = app.pm.current
+        check.frame(app)
+        for _tick in range(10):
+            page.tick(app, 0)
+        self.assertTrue(focus_on(app, page.w["date"]))
+        text = page.w["date"].text
+        for _tick in range(30):
+            page.tick(app, 0)
+        self.assertEqual(page.w["date"].text, text)
+
     def test_the_change_log_and_the_last_edit(self):
         self.assertIsNotNone(check.frame(self.app).find("Last edit: none yet"))
         self.type("slider", "RIGHT")

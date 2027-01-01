@@ -126,8 +126,8 @@ class DemoApp(App):
 
     # ---- menu bar and status row --------------------------------------------
     def menus(self):
-        """The section menus and the Tour menu (kept current by ``nav``),
-        then the stock system menu."""
+        """The stock system menu, then the section menus and the Tour menu
+        (kept current by ``nav``)."""
         nav = self.nav
         if nav is not None:
             bar = nav.menubar()

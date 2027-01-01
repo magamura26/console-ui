@@ -1353,8 +1353,7 @@ class Server(Commands, scriptsrv.ScriptCommands, procs.ProcCommands, gsearch.Sea
             nkeep += 1
             argv += ["--jobs-fd", str(self.jobs.host.fd)]
         from conmux import server as _server
-        env = dict(os.environ)
-        env["PYTHONPATH"] = _server._pythonpath()
+        env = _server.exec_env()
         log("upgrade: exec of a new server (%d panes, %d clients, state written in %.3f s)"
             % (len(self.ps.panes), len(keep) - nkeep, time.time() - t0))
         for k in keep:

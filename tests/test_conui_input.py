@@ -403,7 +403,7 @@ class TestAltHotkeyDispatch(unittest.TestCase):
         b = Button(4, 4, "&Save", on_activate=lambda a: fired.append(1))
         app.add(b)
         app._dispatch("ALT_s")
-        self.assertEqual(opened, [0])
+        self.assertEqual(opened, [1])
         self.assertEqual(fired, [])   # widget not activated when menubar matched
 
     def test_bare_letter_does_not_trigger_widget_hotkey(self):

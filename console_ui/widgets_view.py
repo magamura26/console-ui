@@ -50,7 +50,9 @@ because ``re`` and ``bytes.find`` hold the GIL for a whole chunk anyway (a
 thread would stall the loop just as long, at unpredictable times), because a
 remote source would have to be thread safe to be read from a worker, and
 because a slice that meets a pending block simply stops and the next one
-starts from the source's notice. The status line shows the progress; Escape
+starts from the source's notice. A regex that takes too long for a chunk (a
+repeat in a repeat) ends the search with a message (``REGEX_SECONDS`` of
+``console_ui.bytesource``). The status line shows the progress; Escape
 or ``cancel()`` stops it. A match is selected and scrolled into view; ``n``
 / ``N`` repeat the search forwards / backwards. ``goto_line``,
 ``goto_offset`` and ``goto_percent`` move the view; ``goto(text)`` reads
@@ -2001,7 +2003,7 @@ class FileViewer(Widget):
                 pat = query.encode(enc) if isinstance(query, str) else bytes(query)
                 flags = re.MULTILINE | (re.IGNORECASE if ignore_case else 0)
                 rx = re.compile(pat, flags)
-            except (re.error, UnicodeEncodeError) as e:
+            except (re.error, UnicodeEncodeError, OverflowError, RecursionError) as e:
                 raise ValueError(i18n.t("viewer.bad_regex", error=str(e)))
             return None, rx
         try:
@@ -2063,6 +2065,8 @@ class FileViewer(Widget):
             if job.found is not None:
                 self.match = job.found
                 self._show_offset(job.found[0], job.found[1])
+            elif job.error is not None:
+                self.message = i18n.t("viewer.too_slow", what=query)
             else:
                 self.message = i18n.t("viewer.not_found", what=query)
             if on_done is not None:
@@ -2249,12 +2253,13 @@ class FileViewer(Widget):
         """Ask for a search: plain text, ``hex:de ad`` or ``re:pattern``."""
         if app is None:
             return
+        from .searchbox import search_box
         prev = ""
         if self._st.last_search is not None:
             q, mode, _ic, _n, _r, _d = self._st.last_search
             prev = {"hex": "hex:", "regex": "re:"}.get(mode, "") + (q if isinstance(q, str) else "")
-        text = app.input_box(i18n.t("viewer.search.title"), i18n.t("viewer.search.prompt"),
-                             value=prev)
+        text = search_box(app, i18n.t("viewer.search.title"), i18n.t("viewer.search.prompt"),
+                          value=prev, encoding=self.encoding)
         if not text:
             return
         mode = "text"

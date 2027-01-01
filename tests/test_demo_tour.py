@@ -678,9 +678,11 @@ class FullTourTests(_Base):
         self.assertEqual(info["errors"], [])
         self.assertEqual(info["pages"], [HOME] + self.ids + [HOME])
         self.assertEqual(info["steps"], len(tour.build_script(demo_registry.discover())))
-        # three to five minutes at speed 1 (every page adds its stop)
+        # three to five minutes at speed 1 (every page adds its stop). The
+        # coarse clock here rounds the waits up: a second more in all than
+        # with the recorder's own step.
         self.assertGreaterEqual(info["seconds"], 180.0)
-        self.assertLessEqual(info["seconds"], 300.0)
+        self.assertLessEqual(info["seconds"], 300.0 + 4 * FULL_STEP)
 
     def test_it_left_the_app_on_home_with_everything_put_back(self):
         app = self.seen["app"]

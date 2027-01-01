@@ -16,9 +16,25 @@ class Command:
     handler: Callable
     enabled: Callable
     checked: Callable = None
+    state: Callable = None
 
     def run(self):
         return self.enabled() and self.handler() is not False
+
+    def text(self):
+        """The label with the state the command has now, if it has one."""
+        state = self.state() if self.state else ""
+        return f"{self.label}: {state}" if state else self.label
+
+
+class _Text:
+    """The label of an action, asked for each time it is drawn."""
+
+    def __init__(self, cmd):
+        self.cmd = cmd
+
+    def __str__(self):
+        return self.cmd.text()
 
 
 def invoke(items, name):
@@ -40,7 +56,7 @@ def register(app, workspace):
             aid,
             lambda *_, cmd=cmd: workspace.invoke(cmd.id),
             keys=cmd.keys,
-            label=cmd.label,
+            label=_Text(cmd) if cmd.state else cmd.label,
             priority=35,
             enabled=lambda *_, cmd=cmd: cmd.enabled(),
             checked=(lambda *_, cmd=cmd: cmd.checked()) if cmd.checked else None,
@@ -83,7 +99,7 @@ def collect(component):
 
     items = []
 
-    def add(group, name, label, fn, keys=(), enabled=None, checked=None):
+    def add(group, name, label, fn, keys=(), enabled=None, checked=None, state=None):
         feature = {"&Tabs": "tabs", "&Compare": "compare"}.get(group, "viewer")
         if group == "&Search" and "viewer" not in component.features:
             feature = "editor"
@@ -109,6 +125,7 @@ def collect(component):
                 and (not active() or not active().saving or name == "back")
                 and (enabled() if enabled else bool(active())),
                 (lambda: bool(active() and checked(active()))) if checked else None,
+                (lambda: state(active()) if active() else "") if state else None,
             )
         )
 
@@ -158,7 +175,8 @@ def collect(component):
             pane().return_editor = True
             return component.set_mode("hex")
         if doc.state.mode == "image":
-            return component.set_mode("hex")
+            # The bytes of an SVG are a text: the next step is hex.
+            return component.set_mode("source" if image_view.has_source(doc) else "hex")
         if doc.view.hex and getattr(pane(), "return_editor", False):
             pane().return_editor = False
             doc.view.set_hex(False)
@@ -206,6 +224,11 @@ def collect(component):
                 "F2       Save in editor, wrap in viewer",
                 "Ctrl+S   Save                 Ctrl+Shift+S   Save As",
                 "F4       Inspect bytes        Ctrl+H   Replace",
+                "         of an SVG first its text, then its bytes",
+                "p        Next picture mode    (blocks, braille, and sixel or",
+                "         kitty where the terminal has it)",
+                "+ - 0    Zoom a picture in, out, 100 % (it fits the window)",
+                "Arrows   Move over a large picture, PgUp PgDn Home End by a window",
                 "View     Live Markdown Preview, F8 switches narrow panes",
                 "Editor   Tab indents, Ctrl+Tab changes tile",
                 "Esc      Stop work or clear selection in the editor",
@@ -366,7 +389,7 @@ def collect(component):
         ("replace_all", "Replace a&ll…", ()),
     ]:
         add("&Edit", name, label, lambda d, name=name: search_action(name, None, d), key, editing)
-    add(f, "info", "&Information", lambda d: nav.info(app, d))
+    add(f, "info", "&Properties", component.host.properties)
     add(
         v,
         "preview",
@@ -383,6 +406,58 @@ def collect(component):
         enabled=lambda: reading() and image_view.recognized(active()),
         checked=lambda d: d.state.mode == "image",
     )
+
+    def picture():
+        return (
+            reading()
+            and active().state.mode == "image"
+            and active().picture is not None
+            and pane().images.mode is None
+        )
+
+    add(
+        v,
+        "picture_mode",
+        "Picture m&ode",
+        lambda d: pane().next_picture_mode(),
+        "p",
+        picture,
+        state=lambda d: image_view.MODES[d.picture.choice] if d.picture is not None else "",
+    )
+    for name, label in [("sixel", "Picture in si&xel"), ("kitty", "Picture in &kitty")]:
+        add(
+            v,
+            "picture_" + name,
+            label,
+            lambda d, name=name: pane().set_picture_mode(name),
+            enabled=lambda name=name: picture() and name in image_view.offered(app),
+            checked=lambda d, name=name: d.picture is not None and d.picture.choice == name,
+        )
+    for name, label, step, keys in [
+        ("zoom_in", "Zoom &in", 1, ("+", "=")),
+        ("zoom_out", "Zoom o&ut", -1, "-"),
+        ("zoom_fit", "Zoom &100 %", 0, "0"),
+    ]:
+        add(v, name, label, lambda d, step=step: pane().zoom_picture(step), keys, picture)
+    # No menu has these: a group that register() does not name.
+    for name, label, key in [
+        ("pan_up", "Picture: up", "UP"),
+        ("pan_down", "Picture: down", "DOWN"),
+        ("pan_left", "Picture: left", "LEFT"),
+        ("pan_right", "Picture: right", "RIGHT"),
+        ("pan_page_up", "Picture: a window up", "PGUP"),
+        ("pan_page_down", "Picture: a window down", "PGDN"),
+        ("pan_page_left", "Picture: a window to the left", "HOME"),
+        ("pan_page_right", "Picture: a window to the right", "END"),
+    ]:
+        add(
+            "Picture",
+            name,
+            label,
+            lambda d, key=key: pane().pan_picture(*image_view.PAN_KEYS[key]),
+            key,
+            lambda: picture() and active().picture.can_pan(),
+        )
     add(v, "source", "&Source", lambda d: component.set_mode("source"), enabled=reading)
     add(v, "language", "&Language…", language, enabled=reading)
     add(

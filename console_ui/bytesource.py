@@ -99,7 +99,10 @@ and each next one is sized from the rate of the last to take about a quarter
 of the budget, between 16 KiB and 4 MiB). Chunks overlap by
 ``len(needle) - 1`` bytes for a literal, so every match is found, and by
 ``REGEX_SPAN`` bytes for a regex: a regex match longer than that which
-starts near the end of a chunk can come out shortened. ``LineSeek`` finds
+starts near the end of a chunk can come out shortened. One regex search of
+a chunk ends after ``REGEX_SECONDS`` (``console_ui._timelimit``: on the main
+thread); a large chunk is tried once more as a small one, then the job ends
+with ``error`` "slow", since the pattern would stop the loop. ``LineSeek`` finds
 the start of line ``n`` the same way. Both stop (``waiting`` True) at a
 pending read and go on with the next ``step`` after the source's notice.
 """
@@ -124,6 +127,9 @@ LINE_MAX = 8192
 #: Overlap between search chunks for a regex: the longest match that is
 #: always found whole.
 REGEX_SPAN = 4096
+
+#: Seconds a regex may search one chunk; a usual one needs a few ms.
+REGEX_SECONDS = 1.0
 
 _NL = b"\n"
 
@@ -808,13 +814,19 @@ class _Job(object):
         self.done = True
 
 
+_SLOW = object()        # what a search answers whose regex took too long
+
+
 class Searcher(_Job):
     """Find ``needle`` (bytes) or ``regex`` (a compiled bytes pattern) in
     ``source``: forwards, the first match starting at or after ``start``;
     backwards, the last match starting before ``start``. ``end`` limits a
     forward search (default: the end of the source), ``stop`` a backward one
     (default 0). After it finished ``found`` is ``(start, end)`` or None.
+    ``error`` is "slow" when the regex took too long for the text, else None.
     ``scanned`` counts the bytes looked at."""
+
+    error = None
 
     def __init__(self, source, needle=None, regex=None, start=0, backwards=False,
                  end=None, stop=0, chunk=65536, overlap=None):
@@ -861,8 +873,17 @@ class Searcher(_Job):
         while not self.done:
             c0 = time.monotonic()
             n = self.chunk
-            if (self._back() if self.backwards else self._fwd()) is PENDING:
+            got = self._back() if self.backwards else self._fwd()
+            if got is PENDING:
                 return False
+            if got is _SLOW:
+                left = self.pos - self.lo if self.backwards else self.hi - self.pos
+                if min(n, left) > self.min_chunk:
+                    self.chunk = self.min_chunk
+                    return False
+                self.error = "slow"
+                self.done = True
+                break
             now = time.monotonic()
             # the next chunk should take about a quarter of the budget at
             # the rate this one went (a slow regex gets small chunks)
@@ -872,6 +893,28 @@ class Searcher(_Job):
             if now >= deadline:
                 break
         return self.done
+
+    def _match(self, d, ctx, limit):
+        """The match in ``d`` that counts, the first or (backwards) the last
+        one that starts from ``ctx`` on and before ``limit``: None, or
+        ``_SLOW``. An empty match shows nothing."""
+        from . import _timelimit
+
+        def look():
+            last = None
+            for m in self.regex.finditer(d, ctx):
+                if m.start() >= limit:
+                    break
+                if m.end() > m.start():
+                    last = m
+                    if not self.backwards:
+                        break
+            return last
+
+        try:
+            return _timelimit.run(look, REGEX_SECONDS)
+        except _timelimit.TooSlow:
+            return _SLOW
 
     def _fwd(self):
         pos, hi = self.pos, self.hi
@@ -893,14 +936,12 @@ class Searcher(_Job):
             d = self._read(pos - ctx, ctx + wend - pos + self.overlap)
             if d is PENDING:
                 return PENDING
-            limit = wend - pos + ctx
-            for m in self.regex.finditer(d, ctx):
-                if m.start() >= limit:
-                    break
-                if m.end() > m.start():         # an empty match shows nothing
-                    self.found = (pos - ctx + m.start(), pos - ctx + m.end())
-                    self.done = True
-                    break
+            m = self._match(d, ctx, wend - pos + ctx)
+            if m is _SLOW:
+                return _SLOW
+            if m is not None:
+                self.found = (pos - ctx + m.start(), pos - ctx + m.end())
+                self.done = True
         self.scanned += wend - pos
         self.pos = wend
         self.progress = min(1.0, (wend - self.first) / float(self.total))
@@ -928,15 +969,11 @@ class Searcher(_Job):
             d = self._read(wlo - ctx, ctx + hi - wlo + self.overlap)
             if d is PENDING:
                 return PENDING
-            last = None
-            for m in self.regex.finditer(d, ctx):
-                s = wlo - ctx + m.start()
-                if s >= hi:
-                    break
-                if m.end() > m.start():
-                    last = m
-            if last is not None:
-                self.found = (wlo - ctx + last.start(), wlo - ctx + last.end())
+            m = self._match(d, ctx, hi - wlo + ctx)
+            if m is _SLOW:
+                return _SLOW
+            if m is not None:
+                self.found = (wlo - ctx + m.start(), wlo - ctx + m.end())
                 self.done = True
         self.scanned += hi - wlo
         self.pos = wlo

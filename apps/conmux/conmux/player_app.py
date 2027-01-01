@@ -16,6 +16,7 @@ This module loads the UI; the server never imports it.
 from console_ui.app import App
 from console_ui.widgets_term import TerminalView
 
+from conmux.common_ui import about_lines
 from conmux.player import ReplaySource
 from conmux.replay_ui import KEYS, SPEEDS, ReplayDeck, ReplayMirror  # noqa: F401
 from conmux.replay_ui import clock as _clock  # noqa: F401
@@ -27,6 +28,7 @@ _Source = ReplayMirror
 
 class PlayerApp(App):
     LOGO = "CONMUX"
+    LOGO_PICTURE = True
     chrome = "none"
     idle_repaint = "auto"
     fps = 60
@@ -43,6 +45,8 @@ class PlayerApp(App):
         self.after_draw = self._bar
         self.on_resize = self._resized
         self.play()
+
+    about_lines = about_lines
 
     # ---- the deck's state, as the player shows it ----
     playing = property(lambda self: self.deck.playing)

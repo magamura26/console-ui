@@ -42,11 +42,9 @@ if os.name != "nt":
 #: to bases and abstract classes.
 EXCLUDED = {
     "Widget": "the base class every widget derives from",
-    # Until a demo page shows them (conmux plan F3.1 feeds them from the
-    # server's listings; the demo has no row source of its own yet). Drop
-    # these entries with that page.
-    "FileList": "draws a row source; shown by a Files page that is not written yet",
-    "FilePanels": "two FileLists; shown by the same page",
+    # The Drag and drop page shows FileList, each in a window of its own.
+    # Drop this entry with a page that shows the two-panel widget.
+    "FilePanels": "two FileLists side by side; no demo page holds a two-panel file manager yet",
 }
 
 

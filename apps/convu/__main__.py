@@ -18,8 +18,20 @@ def main(argv=None):
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("-e", "--edit", action="store_true", help="edit files or open a new buffer")
     modes.add_argument("--diff", action="store_true", help="compare two files")
+    parser.add_argument(
+        "--pixel-engine",
+        metavar="<kitty|sixel|blocks>[:<colors>]",
+        help="what the terminal draws pictures with, instead of asking it",
+    )
     parser.add_argument("paths", nargs="*", help="files to open in tabs")
     args = parser.parse_args(argv)
+    if args.pixel_engine is not None:
+        from console_ui import termgfx
+
+        try:
+            termgfx.tell(termgfx.parse_engine(args.pixel_engine))
+        except ValueError:
+            parser.error("--pixel-engine takes kitty, sixel or blocks, and sixel:<colors>")
     if args.diff and len(args.paths) != 2:
         parser.error("--diff requires two paths")
     app = ViewerApp(args.paths, args.diff, edit=args.edit)

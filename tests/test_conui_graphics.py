@@ -255,10 +255,10 @@ def _sixel_decode(text):
 
 
 class TestSixelEncoding(unittest.TestCase):
-    def test_the_stream_decodes_back_to_the_quantised_picture(self):
+    def test_the_stream_decodes_back_to_the_picture(self):
         import random
         rnd = random.Random(2)
-        w, h = 23, 15                                   # not a multiple of 6
+        w, h = 17, 15                                   # not a multiple of 6
         bmp = Bitmap(w, h, b"".join(bytes([rnd.randrange(256), rnd.randrange(256),
                                            rnd.randrange(256), 255]) for _ in range(w * h)))
         pixels = _sixel_decode(termgfx.sixel(bmp))
@@ -266,8 +266,8 @@ class TestSixelEncoding(unittest.TestCase):
         for y in range(h):
             for x in range(w):
                 got, want = pixels[(x, y)], bmp.pixel(x, y)[:3]
-                # a 6 x 7 x 6 colour cube: at most half a step off, plus rounding
-                self.assertTrue(all(abs(a - b) <= 28 for a, b in zip(got, want)), (x, y, got, want))
+                # 255 colours fit: each as near as a percent of sixel is
+                self.assertTrue(all(abs(a - b) <= 2 for a, b in zip(got, want)), (x, y, got, want))
 
     def test_flat_colours_are_exact_enough_and_runs_are_compressed(self):
         bmp = Bitmap.solid(60, 12, RED)
@@ -288,14 +288,96 @@ class TestSixelEncoding(unittest.TestCase):
         self.assertTrue(out.startswith(ESC + "P0;1;0q"))
         self.assertIn('"1;1;7;9', out)
 
-    def test_no_more_than_256_colours(self):
+    def test_sixteen_colours_come_out_exact(self):
+        """No dithering where the palette has room, also not with 16."""
+        import random
+        rnd = random.Random(3)
+        steps = (0, 51, 102, 153, 204, 255)             # whole percents
+        colours = [(r, g, b, 255) for r in steps for g in steps for b in steps]
+        colours = rnd.sample(colours, 16)
+        bmp = _bmp([[rnd.choice(colours) for _x in range(40)] for _y in range(30)])
+        for count in (16, 256):
+            pixels = _sixel_decode(termgfx.sixel(bmp, count))
+            self.assertEqual(pixels, {(x, y): bmp.pixel(x, y)[:3]
+                                      for x in range(40) for y in range(30)})
+
+    def test_a_gradient_uses_the_whole_palette(self):
+        w, h = 160, 120
+        bmp = Bitmap(w, h, b"".join(bytes((x * 255 // w, y * 255 // h, (x + y) * 255 // (w + h), 255))
+                                    for y in range(h) for x in range(w)))
+        for count in (16, 256, 1024):
+            text = termgfx.sixel(bmp, count)
+            told = [int(n) for n in re.findall(r"#(\d+);2;", text)]
+            self.assertLessEqual(len(told), count)
+            self.assertGreaterEqual(len(told), count * 95 // 100)
+            self.assertEqual(told, list(range(len(told))))
+            self.assertEqual(set(told), {int(n) for n in re.findall(r"#(\d+)(?![\d;])", text)})
+            # the error of a pixel goes to its neighbours: the mean colour stays
+            # (not at the edges: a palette of means does not reach the outermost
+            # colours)
+            pixels = _sixel_decode(text)
+            self.assertEqual(len(pixels), w * h)
+            for y0 in (40,):
+                for x0 in (40, 80):
+                    at = [(x, y) for y in range(y0, y0 + 40) for x in range(x0, x0 + 40)]
+                    for k in range(3):
+                        got = sum(pixels[p][k] for p in at) / 1600.0
+                        want = sum(bmp.pixel(*p)[k] for p in at) / 1600.0
+                        self.assertLess(abs(got - want), 2, (count, x0, y0, k))
+
+    def test_the_number_of_colours_is_the_one_of_the_terminal(self):
         import random
         rnd = random.Random(5)
         bmp = Bitmap(64, 64, bytes(rnd.randrange(256) if i % 4 != 3 else 255
                                    for i in range(64 * 64 * 4)))
-        numbers = {int(n) for n in re.findall(r"#(\d+);2;", termgfx.sixel(bmp))}
-        self.assertLessEqual(len(numbers), 256)
-        self.assertLessEqual(max(numbers), 255)
+
+        def used():
+            return len(re.findall(r"#\d+;2;", termgfx.sixel(bmp)))
+
+        saved = termgfx.found()
+        self.addCleanup(termgfx.tell, saved)
+        for told, low, high in ((None, 240, 256), (2, 16, 16), (16, 16, 16), (64, 60, 64),
+                                (1024, 900, 1024), (65536, 900, 1024)):
+            termgfx.tell(told and termgfx.Found(("sixel", "cells"), told, None))
+            self.assertTrue(low <= used() <= high, (told, used()))
+
+    def test_squares_of_pixels(self):
+        bmp = _bmp([[RED, BLUE, (0, 0, 0, 0)], [GREEN, RED, BLUE]])
+        for grain in (1, 2, 4, 7):
+            text = termgfx.sixel(bmp, grain=grain)
+            self.assertIn('"1;1;%d;%d' % (3 * grain, 2 * grain), text)
+            pixels = _sixel_decode(text)
+            self.assertEqual(pixels, {(x, y): bmp.pixel(x // grain, y // grain)[:3]
+                                      for x in range(3 * grain) for y in range(2 * grain)
+                                      if bmp.pixel(x // grain, y // grain)[3]})
+
+    def test_the_work_for_a_large_picture_is_bounded(self):
+        """Counted, not timed: the pixels that are dithered, and the colours
+        the cut begins with."""
+        class Kernel(object):
+            sixel_palette = None
+
+        saved = termgfx._core
+        self.addCleanup(setattr, termgfx, "_core", saved)
+        for core, limit in ((None, termgfx.SIXEL_WORK[1]), (Kernel, termgfx.SIXEL_WORK[0])):
+            Kernel.sixel_palette = staticmethod(lambda *args: None)
+            termgfx._core = core
+            self.assertEqual(termgfx.sixel_grain(300, 200), 1)
+            for w, h in ((4000, 4000), (16000000, 1), (1, 16000000), (1920, 1080)):
+                grain = termgfx.sixel_grain(w, h)
+                self.assertLessEqual((w // grain) * (h // grain), limit)
+                self.assertTrue(grain == 1 or (w // (grain - 1)) * (h // (grain - 1)) > limit)
+                grain = termgfx.sixel_grain(w, h, moving=True)
+                self.assertLessEqual((w // grain) * (h // grain), limit // 8)
+        many = [(r, g, b) for r in range(0, 256, 4) for g in range(0, 256, 4)
+                for b in range(0, 256, 8)]
+        self.assertGreater(len(many), termgfx._BUCKETS)
+        seen, measure = [], termgfx._measure
+        termgfx._measure = lambda box: seen.append(len(box)) or measure(box)
+        self.addCleanup(setattr, termgfx, "_measure", measure)
+        termgfx._palette(many, 256)
+        self.assertLessEqual(max(seen), termgfx._BUCKETS)
+        self.assertLessEqual(len(seen), 2 * 256)
 
 
 class TestAutoProtocol(unittest.TestCase):

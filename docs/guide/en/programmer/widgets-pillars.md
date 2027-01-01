@@ -178,7 +178,7 @@ The terminal determines which lines are visible. ANSI uses overline and underlin
 
 ### Windows that change at run time
 
-`Desk(wins=(), memory=None, taskbar=True, on_close=None, on_menu=None)` also serves an app whose windows come and go, such as `conmux desk` (one terminal window per session):
+`Desk(wins=(), memory=None, taskbar=True, on_close=None, on_menu=None)` also serves an app whose windows come and go, such as `conmux desk` (one terminal window per session) or ConNAV (panels, files, shells and jobs, each in a window in desk mode):
 
 - `add(win)` puts a window on the desk: on top, open, last in the taskbar, its child out of the focus ring. Geometry kept in `memory` under its key is recalled (place, and whether it was maximised); otherwise `spot` places it at the next layout. A key already on the desk raises `ValueError`. It returns the window.
 - `remove(win)` takes it off the desk (z-order, taskbar, children); a drag or press that involves it ends. Its geometry stays in `memory`, so a window added later with the same key comes back where it was. A window that is not on the desk is ignored.
@@ -200,6 +200,15 @@ app.key_capture = desk.capture
 ```
 
 `capture` passes a key on to the app when the desk does not have the focus, when the active window is not raw, when the key is in `pass_keys`, when the child does not take it, and while a menu or a modal dialog is open (with `App.capture_modals` set, those keys are offered to the capture too). Since such an app has no free key for window actions, give every one of them a menu item (`on_menu` and the menu bar); that is how `conmux desk` works.
+
+`capture` asks the child's own `capture(app, key)` first when it has one, then the child's `on_key`. A `FilePanels` in a raw window gets `Tab` and `Ctrl+U` this way: its `capture` counts the panels as focused while they are the child of the top raw window of the desk that has the focus, or inside that child. A key the panels do not take, such as `F5`, goes on to the app. The two panels of ConNAV are a subclass of `FilePanels` in a raw window with `frame="none"` that fills the desk.
+
+### Storing the layout, placing with the keys, title markers
+
+- `desk.snapshot()` returns the layout as plain data: `{"version": 1, "windows": [{"key": ..., "x": ..., "y": ..., "w": ..., "h": ..., "open": ..., "maxed": ...}, ...]}`, the windows in z-order, the bottom one first. `desk.apply(snapshot)` takes one back and returns the keys it names that are not on the desk. Windows the snapshot does not name keep their place and lie above the named ones. An entry or a value that is not valid is skipped, and True or False is no number. A window that is not `closable` stays open whatever the snapshot says. `"version"` is not looked at: a later version may add fields, which `apply` does not read, and gives no field another meaning, so a snapshot of any version is applied as far as it is known. The desk reads and writes no file: the application stores the data. ConNAV keeps a snapshot in each saved layout, beside what it needs to make the windows again (`apps/connav/core/layouts.py`).
+- The action `window.move_size` starts a mode for the top window: the arrows move it by `Desk.STEP`, Shift+arrows size it, `Enter` ends the mode and `Esc` ends it and puts the window back. Any other key and a mouse press end it too, and are then handled as usual. The mode takes its keys before the app's own keys, before `App.key_capture` and `App.on_escape`, and before the child of a raw window, so a terminal window can be placed without the mouse and `Esc` always puts the window back. It needs no `key_capture`. The mode also ends, the window staying where it is, when the desk loses the focus to another widget and when a dialog or a menu opens. While it is on, the window's title shows `↔` and the hint of the keys is the desk's `status_hint`; an app with `chrome = "hotkeys"` shows the hint in the status place of its key bar. No key is bound to the action: put it in a menu, or call `desk.begin_move_size(win=None)`, which returns False for a maximised window and for a desk that has no room yet. `desk.move_size` is the window being placed, or None, and `desk.end_move_size(keep=True)` ends the mode.
+- `Window(..., badge="")` and `window.badge` put a marker in front of the title in the title bar: a text, or a `callable(window)` that returns one. The taskbar entry shows the title alone. A window with the `edge` or `none` frame has no title row and shows no marker.
+- A drag between widgets (`App.start_drag`, see [Input](input.md#drag-and-drop-between-widgets)) reaches the child of the window under the pointer. Held over a taskbar entry for `Desk.TASK_HOLD` seconds (0.5) it raises that entry's window. A window that is closed or removed while a press on its child is a drag cancels that drag. A subclass that takes drops on a window itself overrides `drop_accepts` and `on_drop`.
 
 ## Hyperlinks (OSC 8)
 

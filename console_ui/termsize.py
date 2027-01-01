@@ -19,7 +19,7 @@ every headless run.
 import os
 import sys
 
-__all__ = ["get_terminal_size"]
+__all__ = ["get_terminal_size", "cell_pixels"]
 
 
 def get_terminal_size(fallback=(80, 24)):
@@ -46,3 +46,21 @@ def get_terminal_size(fallback=(80, 24)):
             lines = size.lines or fallback[1]
 
     return os.terminal_size((columns, lines))
+
+
+def cell_pixels():
+    """``(width, height)`` of a character cell in pixels, or None where the
+    terminal does not tell: POSIX asks the tty for its window size, which
+    holds the pixels too (many terminals leave them 0); Windows has no such
+    number."""
+    try:
+        import fcntl
+        import struct
+        import termios
+        rows, cols, w, h = struct.unpack("HHHH", fcntl.ioctl(
+            sys.__stdout__.fileno(), termios.TIOCGWINSZ, b"\0" * 8))
+    except (ImportError, AttributeError, ValueError, OSError):
+        return None
+    if not rows or not cols or w < cols * 2 or h < rows * 2:
+        return None
+    return w // cols, h // rows

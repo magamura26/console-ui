@@ -2415,7 +2415,7 @@ class FmClient(object):
     def open_menu(self):
         app = self.app
         app.menubar = self.menubar()
-        app.call_later(0, app.open_menubar, 0)
+        app.call_later(0, app.open_menubar, 1)      # Left; the system menu is before it
 
     def palette_entries(self):
         return self.mode_registry().palette(self.app, self.run)

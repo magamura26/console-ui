@@ -12,6 +12,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 try:
+    from console_ui import keyboard  # noqa: F401  (the platform dispatcher first)
     from console_ui.keyboard_win import decode
     _IMPORT_ERROR = None
 except Exception as e:  # pragma: no cover

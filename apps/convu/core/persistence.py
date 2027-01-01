@@ -133,4 +133,4 @@ class Save:
                 error = exc
         elif isinstance(error, Conflict):
             doc.conflict = True
-        self.callback(error is None, safe(error) if error else "")
+        self.callback(error is None, error or "")

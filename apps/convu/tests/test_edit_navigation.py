@@ -7,7 +7,16 @@ from console_ui.testing import Harness
 from console_ui.widgets_edit import EditorView
 
 from apps.convu.core.session import DocumentSession
+from apps.convu.renderers import edit_navigation
 from apps.convu.renderers.edit_navigation import EditNavigation, invoke
+
+
+@pytest.fixture(autouse=True)
+def answers(monkeypatch):
+    """``app.input_box`` answers for the box of the search too."""
+    monkeypatch.setattr(edit_navigation, "search_box",
+                        lambda app, title, prompt, value="", encoding="":
+                        app.input_box(title, prompt, value=value))
 
 
 @pytest.fixture

@@ -1,0 +1,76 @@
+[package]
+name = "connav-core"
+description = "The file engine of connav in plain Rust (no Python dependency; tested with cargo test)."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Every crate the engine may use is listed here from the start, so a later
+# module adds no line: content search (regex-automata), checksums (sha2, md-5),
+# zip (crc32fast, miniz_oxide), platform calls (libc, windows-sys). A crate
+# that no module uses yet costs a compile and gives no warning. Nothing else
+# may be added but what the plan's table of crates names: no serde, zip, tar,
+# walkdir, ssh2.
+[dependencies]
+# Same version and features as conui-core, so the workspace builds it once.
+regex-automata = { version = "0.4", default-features = false, features = ["std", "syntax", "meta", "nfa-pikevm", "nfa-backtrack", "hybrid", "dfa-onepass", "perf-inline", "perf-literal", "unicode"] }
+sha2 = "0.11"
+md-5 = "0.11"
+crc32fast = "1.5"
+miniz_oxide = "0.9"
+# tar.bz2 and tar.xz, reading only. Both are Rust without a C build: bzip2
+# with its default backend libbz2-rs-sys (never the feature "bzip2-sys", which
+# compiles C), lzma-rust2 without its encoder and its `unsafe` fast paths
+# (feature "optimization").
+bzip2 = "0.6"
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "xz"] }
+# The secret store (`secrets.rs`), from the plan's table: the key from the
+# master password, the cipher of an item, the system's random bytes, and the
+# wiping of a key and a clear value.
+argon2 = { version = "0.6", default-features = false, features = ["zeroize"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["zeroize"] }
+getrandom = "0.4"
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
+# FTP and FTPS (`ftp.rs`), from the plan's table. Of suppaftp the blocking
+# client; `no-log` takes every line of the crate `log` out when it is built,
+# since suppaftp would log the commands it sends. rustls with ring, which
+# compiles C and assembly: the one exception to "no C build". No root store.
+suppaftp = { version = "13.1", default-features = false, features = ["rustls-ring", "no-log"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_JobObjects",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_UI_Shell",
+    "Win32_System_Com",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Wdk_Foundation",
+    "Wdk_Storage_FileSystem",
+] }
+
+# The SFTP tests start their own program as the stand-in for ssh, which
+# speaks on its output: no harness may write there.
+[[test]]
+name = "sftp"
+path = "tests/sftp.rs"
+harness = false
+
+# The SCP tests do the same.
+[[test]]
+name = "scp"
+path = "tests/scp.rs"
+harness = false

@@ -14,6 +14,8 @@ The input layer delivers three kinds of event:
 
 `Widget.on_key(key, app)` receives the key strings. The mouse tuples reach the widget mouse methods, and a paste reaches `Widget.on_paste(text, app)`. `App` handles `RESIZE` itself. See [Widgets](widgets.md) for the widget methods.
 
+A fourth kind arrives only when asked for (`keyboard.set_mod_events(True)`, or `"mods"` in `App.key_reports`): `("MODS", bits)`, a 2-tuple, when the held Shift, Alt and Ctrl keys change. `App` keeps the bits in `app.mods` (`keyboard.MOD_SHIFT` 4, `MOD_ALT` 8, `MOD_CTRL` 16), asks for a frame, and passes the event to no widget, no capture and no dialog.
+
 ## Key names
 
 A printable character comes through as itself: `"a"`, `"A"`, `"é"`, `"€"`. The space bar is `" "`. Every other key is a name:
@@ -82,7 +84,20 @@ The modifier parameter in a CSI sequence is xterm's: 2 is Shift, 3 Alt, 5 Ctrl, 
 
 The decoder always understands kitty keyboard protocol sequences (CSI u): `SHIFT_ENTER`, `CTRL_TAB`, `CTRL_ENTER`, `ALT_ESCAPE`, and Ctrl or Alt with any character. In that protocol Alt+Shift+A arrives as `ALT_A`, and Ctrl+1 as `CTRL_1`.
 
-The terminal sends these sequences only after a request. `keyboard.RawMode(kitty=True)` pushes the protocol's disambiguate flag (`ESC [ > 1 u`) on enter and pops it on exit. `App` has no setting for this, and `App.run()` does not make the request.
+The terminal sends these sequences only after a request. `keyboard.RawMode(kitty=True)` pushes the protocol's disambiguate flag (`ESC [ > 1 u`) on enter and pops it on exit. `App.run()` makes the request when `App.key_reports` names `"kitty"`.
+
+### Key reports an app asks for
+
+`App.key_reports` (a class attribute, or `App(key_reports=...)`) names the opt-in key reports an app wants: `"extended"`, `"keypad"`, `"mods"` and `"kitty"`, or True for all four. They are the process-wide switches `keyboard.set_extended_keys`, `set_keypad_names`, `set_mod_events` and `set_kitty_keys`. A name that is none of the four raises `ValueError` when the app is made.
+
+The app sets all four every time it takes the real terminal: at the start of `run()`, when `app.suspend()` ends and after `run_external()`. They are on for the names given and off for the rest, so an app that names none has them off while it runs. The app puts back what the switches were before every time it gives the terminal up: when `run()` returns or raises, inside `suspend()` and while the program of `run_external()` runs. A prompt after `run()`, a program run from the app and another `App` run inside `suspend()` each find the switches as they were, and the app has its own again afterwards. An app on another transport leaves them alone.
+
+| Name | What it adds |
+|---|---|
+| `"extended"` | `CTRL_BACKSLASH`, `CTRL_1`, `ALT_1` and the like as names of their own |
+| `"keypad"` | `KP_PLUS`, `KP_MINUS`, `KP_STAR` and `KP_ENTER` for the numeric pad. A `KP_` name that nothing takes is dispatched again as the key it stands for (`+`, `-`, `*`, `ENTER`). A modal dialog never sees a `KP_` name: it gets that key at once |
+| `"mods"` | `("MODS", bits)` events: `app.mods` follows the held Shift, Alt and Ctrl keys. On POSIX the terminal is also asked for focus reports, which let go of a key that was released over another window |
+| `"kitty"` | A POSIX terminal is asked for the kitty keyboard protocol, which the other three need there. With it Enter and Tab pressed with Shift or Ctrl get names of their own: `SHIFT_ENTER`, `CTRL_ENTER`, `CTRL_SHIFT_ENTER`, `CTRL_TAB`, `CTRL_BACKTAB` (and with Alt: `ALT_SHIFT_ENTER`, `CTRL_ALT_ENTER`, `CTRL_ALT_TAB`, `CTRL_ALT_BACKTAB`). Without the protocol those arrive as `ENTER`, `TAB`, `BACKTAB`, `ALT_ENTER`, `ALT_TAB` and `ALT_BACKTAB`. A name of this kind that nothing takes is dispatched again as that key, so a widget that knows only `ENTER` still gets it. A modal dialog gets that key at once |
 
 ### Esc wait
 
@@ -119,11 +134,41 @@ A resize uses the same shape: `("RESIZE", cols, rows, None)`. On Windows the con
 
 `Widget.on_drag` does nothing by default, so a drag does not repeat `on_click` on every motion report. Widgets with drag behaviour override it.
 
+**Modifiers.** A mouse hook (`on_click`, `on_drag`, `on_release`, `on_wheel`) that has a parameter named `mods`, or takes `**kwargs`, is also given `mods=`: the modifier bits of the mouse report (`keyboard.MOD_SHIFT`, `MOD_ALT`, `MOD_CTRL`) with `App.mods` added. A hook without it is called as before. Write `on_click(self, app, lx, ly, btn=0, mods=0)`; a fifth parameter named `mods` is not taken for the button. `app.mouse_mods` holds the same value while the event is dispatched, for a widget inside a container that passes the old arguments on. Many terminals keep Shift+click and Shift+drag for their own text selection, so those reports may never arrive.
+
 **Double-click.** A second left click on the same widget within `App.DOUBLE_CLICK_SECS` (0.4 s) sends `ENTER` to that widget's `on_key`. The first click still calls `on_click` at once. Triple clicks do not chain.
 
 **Right-click.** A `MOUSE_DOWN` with `btn == 2` on a widget whose `context_menu(app, lx, ly)` returns a non-empty list opens that list as a popup at the pointer and runs the chosen item. The click is then consumed and `on_click` is not called. Items are menu-style dicts (`{"label": "&Copy", "action": fn}`), `(label, callable)` pairs or plain strings. Actions are called with the app. An empty list, or `None`, passes the click on as usual.
 
 **Coalescing.** Consecutive `MOUSE_DRAG` events in one batch are reduced to the last one, and so are consecutive `MOUSE_MOVE` events. Wheel events are not coalesced: each notch is one scroll step.
+
+### Drag and drop between widgets
+
+A widget turns the press it is handling into a drag with `app.start_drag(payload, *, label="", source=None)`, called from its `on_drag` or `on_click`. `payload` is any object and is handed on as it is. `label` is drawn next to the pointer. `source` is what `app.drag.source` reads (default: the widget that has the press). The call returns False, and starts nothing, when no button is down on a widget, while another drag is under way, and while a modal dialog, a menu or a blocking overlay is up.
+
+Until the button is released the app owns the pointer:
+
+| What happens | What the app does |
+|---|---|
+| The pointer moves, or rests for `App.DRAG_PULSE` seconds (0.1) | Finds the innermost widget under the pointer that has `drop_accepts` or `on_drop`, entering containers through their `child_at(lx, ly)`, and calls `drop_accepts(payload, lx, ly, mods)`. None means no drop there. Any other value is the effect, kept in `app.drag.effect`. A widget with `on_drop` and no `drop_accepts` takes everything |
+| The pointer leaves that widget, or the drag ends | Calls its `drop_leave(app)` when it has one. That is the place to take a highlight back |
+| The button is released | Asks the widget under the pointer once more, then calls `on_drop(payload, lx, ly, mods, app)` of that widget when its answer was not None. `on_drop` is only ever called on the widget that answered last, with the cell of that answer, so what is dropped on is what was shown. Over anything else nothing happens |
+| `Esc` | Cancels the drag. No drop |
+| A report that names another button than the one that began the drag (a press, a motion or a release) | Cancels the drag. No drop. That press is not a click |
+| Pointer motion with no button down (`MOUSE_MOVE`, with hover on), or a new press of the button that began the drag | The release was lost (the Windows console reports none outside its window). Cancels the drag, ends the press, and a new press is handled as any press |
+| The terminal loses the focus (`FOCUS_OUT`), or the app gives the terminal up (`suspend()`, `run_external()`, the end of `run()`) | Cancels the drag |
+| A modal dialog or a menu opens, a blocking overlay comes up, the widget that has the press is removed or hidden, or the source is a widget that left the page (hidden, taken out, in a `Desk` window that was closed) | Cancels the drag. No drop |
+| A drop hook raises | The drag is ended first, as if cancelled, then the exception goes on |
+
+Every drag ends exactly once, and the app then calls `source.drag_ended(app, dropped)` when the source has that method. `dropped` is True when a widget took the drop; its `on_drop` is called next. This is the one call a source can rely on, and the place to forget what it was dragging: `on_release` is not. The widget that has the press gets no `on_drag` during the drag and gets its `on_release` when the release arrives while the app is reading the events. A dialog that opens during the drag reads the release itself, and a `Desk` window that is closed lets its press go; `drag_ended` is called in those cases too.
+
+On a POSIX terminal a second button pressed during a drag is reported as a press. The Windows console reports nothing for a second button while the first is held, nor for one of two buttons going up; the next motion or release then names the button that is still down, and that report cancels the drag. After a cancelled drag nothing moves until the button is up: the app passes on no motion, no wheel and no press of another button.
+
+`app.drag` is the drag under way, or None; it has `payload`, `label`, `source`, `target`, `effect`, `x`, `y` and `mods`. `app.cancel_drag()` ends it without a drop. The drop hooks and `drag_ended` are optional methods; `Widget` does not define them. A container hides what its frame clips: the app does not enter a container at a cell where its `_on_frame(lx, ly)` is true (`ScrollView` on its border).
+
+`mods` are the modifier bits of the last mouse report, with `App.mods` added. Do not make a drag depend on a modifier held during it: a terminal may keep Shift+drag for itself. Use the modifiers of the release to preselect, and ask in a menu.
+
+`FileList` is a source when its `drag_payload(names, app)` is set and a target when its `on_dropped(payload, name, x, y, mods, app)` is set (see `console_ui/widgets_files.py`). `FilePanels` and `Desk` pass a drag on to the widget under the pointer. A drag held over a `Desk` taskbar entry for `Desk.TASK_HOLD` seconds (0.5) raises that window.
 
 ### Hover
 
@@ -177,6 +222,11 @@ Focus reports are a POSIX terminal feature. `keyboard_win.RawMode` has no `focus
 11. The focused widget's `key_capture(widget, key, app)`, when set, and then its `on_key(key, app)`. A true return from `on_key` consumes the key.
 12. `App.tooltip_key` (default `F1`) and `?`: show help for the focused widget.
 13. `DOWN` and `RIGHT` move focus forward; `UP` and `LEFT` move it back.
+14. A numeric-pad name (`KP_PLUS`, `KP_ENTER`, with `"keypad"` in `App.key_reports`) or a kitty name of Enter or Tab (`SHIFT_ENTER`, `CTRL_TAB`, with `"kitty"` in `App.key_reports`) that no step took goes through the list again as the key it stands for. `CTRL_KP_ENTER` becomes `CTRL_ENTER` and then `ENTER`.
+
+While a drag between widgets is under way, `ESCAPE` cancels it before step 1 and does nothing else, and `FOCUS_OUT` cancels it and goes on.
+
+A widget on the focus path (the focused widget or a container around it) that is in a keyboard mode of its own gets every key before step 2, so before `App.key_capture`, the quit keys and `App.on_escape`. Such a widget has a true `mode_hint` (a text) while the mode is on and a method `mode_key(key, app)` that returns True for a key it took. `Desk` does this while a window is moved and sized with the keys. With `chrome = "hotkeys"` the key bar shows the `mode_hint` in its status place. `EOF` and the focus reports are not offered.
 
 So any `CTRL_` or `ALT_` name not taken by steps 1 to 10 reaches the focused widget first and then the app's own handling. A bare letter never triggers a hotkey: only the `ALT_` form does, so typing in a text field is not affected.
 

@@ -6,7 +6,8 @@ Two ``FileList`` panels with an info line under them, driven through a real
 data table the app can replace) by what it reaches and by its effect, that
 every action is also a method reachable by name, hiding the panels (Ctrl+O)
 and one side (Ctrl+F1 / Ctrl+F2), swapping them (Ctrl+U), the capture hook
-that keeps Tab for the panels, the mouse in each panel, and the info line.
+that keeps Tab for the panels, the mouse in each panel, and the info line;
+the divider, hiding by side, and widgets that are not lists as panels.
 """
 import os
 import sys
@@ -27,7 +28,7 @@ except Exception:  # noqa: BLE001
 from console_ui import i18n  # noqa: E402
 from console_ui.app import App  # noqa: E402
 from console_ui.testing import Harness  # noqa: E402
-from console_ui.widgets import TextInput  # noqa: E402
+from console_ui.widgets import Label, TextInput, Widget  # noqa: E402
 from console_ui.widgets_files import (FILELIST_KEYS, FILEPANELS_KEYS, ROLES,  # noqa: E402
                                       FileList, FilePanels)
 
@@ -137,13 +138,13 @@ class InfoLine(unittest.TestCase):
         key(app, "DOWN", "DOWN", "DOWN", "DOWN")
         scr = draw(app)
         line = row_text(scr, 27)
-        name, size = p.left.source.rows[4][0], p.left.source.rows[4][1]
+        name, size = p.left.source.data[4][0], p.left.source.data[4][1]
         self.assertTrue(line.strip().startswith(name))
         self.assertIn(i18n.fmt_number(size), line)
         self.assertIn(time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(MT)), line)
         self.assertIn("-rw-r--r--", line)
         key(app, "TAB", "DOWN")
-        self.assertTrue(row_text(draw(app), 27).strip().startswith(p.right.source.rows[1][0]))
+        self.assertTrue(row_text(draw(app), 27).strip().startswith(p.right.source.data[1][0]))
 
     def test_unknown_values_and_an_empty_panel(self):
         part = ListSource([("a", None, None, None, 0)])
@@ -404,7 +405,7 @@ class TheKeyTable(unittest.TestCase):
         p.right.on_activate = lambda name, row, a: got.append(("R", name))
         draw(app)
         key(app, "DOWN", "ENTER", "TAB", "DOWN", "DOWN", "ENTER")
-        self.assertEqual(got, [("L", p.left.source.rows[1][0]), ("R", p.right.source.rows[2][0])])
+        self.assertEqual(got, [("L", p.left.source.data[1][0]), ("R", p.right.source.data[2][0])])
         key(app, "INSERT")
         self.assertEqual((p.left.selected_count(), p.right.selected_count()), (0, 1))
         self.assertFalse(p.on_key("F1", app))
@@ -463,7 +464,7 @@ class MouseTests(unittest.TestCase):
         draw(app)
         key(app, ("MOUSE_DOWN", 60, 6, 0), ("MOUSE_UP", 60, 6, 0),
             ("MOUSE_DOWN", 60, 6, 0), ("MOUSE_UP", 60, 6, 0))
-        self.assertEqual(got, [p.right.source.rows[4][0]])
+        self.assertEqual(got, [p.right.source.data[4][0]])
 
     def test_the_right_button_selects_and_drags_in_one_panel(self):
         app, p, _o = make()
@@ -533,6 +534,392 @@ class Loop(unittest.TestCase):
         self.assertNotIn("╔", frames[2].row(0))
         self.assertIn("╔", frames[3].row(0))
         self.assertIn("Size▲", frames[3].row(1))
+
+
+def press(app, x, y, *drags):
+    """A left press at (x, y), a drag over ``drags`` and the release."""
+    last = drags[-1] if drags else (x, y)
+    key(app, ("MOUSE_DOWN", x, y, 0), *[("MOUSE_DRAG", dx, dy, 0) for dx, dy in drags])
+    key(app, ("MOUSE_UP", last[0], last[1], 0))
+
+
+class Divider(unittest.TestCase):
+    def widths(self, p):
+        return p.left.w, p.right.x, p.right.w
+
+    def test_dragging_the_borders_moves_it(self):
+        app, p, _o = make(divider=True)
+        draw(app)
+        press(app, 49, 5, (40, 5), (30, 9))         # the right border of the left panel
+        self.assertEqual(self.widths(p), (31, 31, 69))
+        scr = draw(app)
+        self.assertEqual((cell(scr, 30, 0)[0], cell(scr, 31, 0)[0]), ("╗", "╔"))
+        press(app, 31, 5, (60, 5))                  # the left border of the right one
+        self.assertEqual(self.widths(p), (60, 60, 40))
+        self.assertEqual((p.left.sel, p.right.sel, p.active_index), (0, 0, 0))
+        key(app, ("MOUSE_DRAG", 20, 5, 0))          # after the release: nothing
+        self.assertEqual(p.left.w, 60)
+
+    def test_it_is_off_by_default(self):
+        app, p, _o = make()
+        draw(app)
+        self.assertEqual((p.ratio, p.divider), (0.5, False))
+        press(app, 50, 5, (30, 5))
+        self.assertEqual(self.widths(p), (50, 50, 50))
+        self.assertEqual(p.active_index, 1)         # the press went to the panel, as ever
+
+    def test_a_drag_past_the_minimum_banks_nothing(self):
+        app, p, _o = make(divider=True)
+        draw(app)
+        press(app, 49, 5, (-30, 5))
+        self.assertEqual((p.left.w, p.ratio), (p.min_panel, 0.1))
+        draw(app)
+        press(app, p.right.x, 5, (500, 5))
+        self.assertEqual((p.right.w, p.ratio), (p.min_panel, 0.9))
+
+    def test_a_press_without_a_move_changes_nothing_and_opens_nothing(self):
+        app, p, _o = make(divider=True)
+        got = []
+        p.left.on_activate = lambda *a: got.append(a)
+        draw(app)
+        press(app, 49, 5)
+        press(app, 49, 5)                           # a double click: the app adds ENTER
+        self.assertEqual((self.widths(p), p.ratio, got), ((50, 50, 50), 0.5, []))
+        key(app, "ENTER")
+        self.assertEqual(len(got), 1)
+
+    def test_set_ratio(self):
+        app, p, _o = make()
+        self.assertEqual(p.set_ratio(0.25), 0.25)
+        self.assertEqual(self.widths(p), (25, 25, 75))
+        self.assertEqual(p.set_ratio(7), 0.9)
+        self.assertEqual(p.set_ratio(-1), 0.1)
+        p.set_ratio(0.3)
+        p.w = 80                                    # the share stays when the size changes
+        draw(app)
+        self.assertEqual(self.widths(p), (24, 24, 56))
+        p.w = 14                                    # too narrow for two minimums: halves
+        draw(app)
+        self.assertEqual(p.left.w, 7)
+        self.assertEqual(FilePanels(0, 0, 50, 10, ratio=0.4).left.w, 20)
+
+    def test_every_column_can_be_reached(self):
+        p = FilePanels(0, 0, 97, 10)
+        for lw in range(p.min_panel, 97 - p.min_panel + 1):
+            p.set_ratio(lw / 97.0)
+            self.assertEqual(p.left.w, lw)
+
+    def test_the_actions_move_it(self):
+        app, p, _o = make()
+        p.keymap.update({"CTRL_LEFT": "divider_left", "CTRL_RIGHT": "divider_right"})
+        draw(app)
+        key(app, "CTRL_LEFT", "CTRL_LEFT")
+        self.assertEqual(p.left.w, 46)
+        key(app, "CTRL_RIGHT")
+        self.assertEqual(p.left.w, 48)
+        p.hide("right")
+        self.assertFalse(p.divider_left())          # there is no divider now
+        self.assertEqual(p.left.w, 48)
+
+    def test_no_divider_with_a_panel_hidden(self):
+        app, p, _o = make(divider=True)
+        p.hide(1)
+        draw(app)
+        press(app, 49, 5, (30, 5))
+        self.assertEqual(p.left.w, 50)
+
+    def test_a_swap_leaves_it_where_it_is(self):
+        app, p, _o = make()
+        p.set_ratio(0.3)
+        a, b = p.left, p.right
+        p.swap()
+        self.assertIs(p.left, b)
+        self.assertEqual((b.w, a.x, a.w), (30, 30, 70))
+
+
+class HideASide(unittest.TestCase):
+    def test_hide_and_show_by_name_or_index(self):
+        app, p, _o = make()
+        seen = []
+        p.on_switch = lambda i, a: seen.append(i)
+        p.hide("left")
+        self.assertEqual((p.left_on, p.right_on, p.active_index, seen), (False, True, 1, [1]))
+        p.hide("left")                              # already hidden
+        self.assertFalse(p.left_on)
+        self.assertNotEqual(cell(draw(app), 0, 0)[0], "╔")
+        p.hide(0, on=False)
+        self.assertTrue(p.left_on)
+        p.hide(1)
+        self.assertEqual((p.right_on, p.active_index), (False, 0))
+        self.assertRaises(ValueError, p.hide, "middle")
+
+
+class Pad(Widget):
+    """A panel that is no list: it notes what reaches it and paints more than
+    its rectangle."""
+
+    def __init__(self, focusable=True):
+        super().__init__(0, 0, 5, 5, focusable=focusable, frame="none")
+        self.log = []
+
+    def draw(self, scr, t, app, focused):
+        self.log.append(("draw", focused))
+        for y in range(self.y - 1, self.y + self.h + 1):
+            scr.text(self.x - 1, y, "#" * (self.w + 2), "text", "winBg")
+
+    def on_key(self, key, app):
+        self.log.append(("key", key))
+        return key == "x"
+
+    def on_click(self, app, lx, ly):                # without the button
+        self.log.append(("click", lx, ly))
+
+    def on_drag(self, app, lx, ly):
+        self.log.append(("drag", lx, ly))
+
+    def on_release(self, app, lx, ly):
+        self.log.append(("release", lx, ly))
+
+    def on_wheel(self, d, app):
+        self.log.append(("wheel", d))
+        return True
+
+
+class OtherWidgets(unittest.TestCase):
+    def make(self, **kw):
+        pad = Pad(**kw)
+        app, p, _o = make(right=pad)
+        app.key_capture = p.capture
+        return app, p, pad
+
+    def test_it_gets_the_place_and_paints_inside_it(self):
+        app, p, pad = self.make()
+        self.assertIs(p.right, pad)
+        scr = draw(app)
+        self.assertEqual((pad.x, pad.y, pad.w, pad.h), (50, 0, 50, 27))
+        self.assertEqual(cell(scr, 49, 5)[0], "║")
+        self.assertEqual((cell(scr, 50, 0)[0], cell(scr, 99, 26)[0]), ("#", "#"))
+        self.assertNotIn("#", row_text(scr, 27))
+        self.assertEqual(pad.log, [("draw", False)])
+        self.assertIn("..", row_text(scr, 27))      # the info line stays the list's
+
+    def test_keys_reach_it_while_it_is_active(self):
+        app, p, pad = self.make()
+        draw(app)
+        key(app, "TAB")
+        self.assertEqual(p.active_index, 1)
+        del pad.log[:]
+        self.assertTrue(p.on_key("x", app))
+        self.assertFalse(p.on_key("DOWN", app))
+        self.assertEqual(pad.log, [("key", "x"), ("key", "DOWN")])
+        self.assertEqual(p.left.sel, 0)
+        self.assertFalse(p.claims("ALT_f"))         # no quick search here
+        self.assertIs(p.perform("down"), False)
+        draw(app)
+        self.assertEqual(pad.log[-1], ("draw", True))
+        self.assertIn("..", p.info_text())
+        self.assertEqual(p.copy_text(), pad.copy_text())
+        key(app, "TAB")
+        self.assertEqual(p.active_index, 0)
+
+    def test_the_mouse_reaches_it(self):
+        app, p, pad = self.make()
+        draw(app)
+        del pad.log[:]
+        press(app, 60, 6, (61, 7))
+        key(app, ("MOUSE_WHEEL_DOWN", 60, 6, None))
+        self.assertEqual(pad.log, [("click", 10, 6), ("drag", 11, 7), ("release", 11, 7),
+                                   ("wheel", 1)])
+        self.assertEqual(p.active_index, 1)
+        self.assertIsNone(p.context_menu(app, 60, 6))
+
+    def test_one_that_takes_no_focus_is_never_active(self):
+        app, p, pad = self.make(focusable=False)
+        draw(app)
+        self.assertFalse(p.switch_panel())
+        self.assertFalse(p.focus_right())
+        press(app, 60, 6)
+        self.assertEqual(p.active_index, 0)
+        self.assertIn(("click", 10, 6), pad.log)
+
+    def test_set_panel_and_back(self):
+        app, p, _o = make()
+        old = p.right
+        old.move(3)
+        self.assertIs(p.set_panel("right", Label(0, 0, "quick view")), old)
+        self.assertIn("quick view", row_text(draw(app), 0))
+        lab = p.set_panel(1, old)
+        self.assertEqual(lab.text_, "quick view")
+        self.assertEqual((p.right.sel, p.right.x), (3, 50))
+        p.set_panel("left", src(5), view="brief")   # a source gets a list around it
+        self.assertEqual((p.left.view, p.left._n()), ("brief", 9))
+
+    def test_its_own_edge_is_not_the_divider(self):
+        app, p, _o = make(left=Pad(), divider=True)
+        draw(app)
+        press(app, 49, 5, (30, 5))                  # a scrollbar may be there
+        self.assertEqual(p.left.w, 50)
+        press(app, 50, 5, (30, 5))
+        self.assertEqual(p.left.w, 30)
+
+    def test_two_of_them(self):
+        app, p, _o = make(left=Pad(), right=Pad(), divider=True)
+        draw(app)
+        self.assertEqual(p.info_text(), "")
+        press(app, 50, 5, (30, 5))
+        self.assertEqual(p.left.w, 30)
+
+
+class Buttons(Pad):
+    """The form of ``on_click`` that is told the button."""
+
+    def on_click(self, app, lx, ly, btn=0):
+        self.log.append(("click", lx, ly, btn))
+
+
+class OnlyWhatIsShown(unittest.TestCase):
+    """Keys, clicks and wheel reach a panel the user can see, and a command
+    acts on the file its last frame showed."""
+
+    def make(self, left=None, right=None, **kw):
+        app, p, _o = make(left, right, **kw)
+        self.opened = []
+        for side, lst in zip("LR", (p.left, p.right)):
+            if isinstance(lst, FileList):
+                lst.move(1)
+                lst.on_activate = lambda name, row, a, side=side: self.opened.append(side)
+        draw(app)
+        return app, p
+
+    KEYS = ("DOWN", "ENTER", "INSERT", "ALT_f", "ESCAPE")
+
+    def test_hide_a_side_then_swap(self):
+        app, p = self.make()
+        left = p.left
+        p.hide("right")
+        p.swap()
+        self.assertEqual((p.left_on, p.right_on, p.active_index), (False, True, 1))
+        self.assertIs(p.active, left)
+        key(app, "ENTER")
+        self.assertEqual(self.opened, ["L"])
+
+    def test_both_hidden_one_by_one(self):
+        app, p = self.make()
+        p.hide("left")
+        p.hide("right")
+        for lap in range(2):                        # before and after a frame
+            for k in self.KEYS:
+                self.assertFalse(p.on_key(k, app), k)
+                self.assertFalse(p.claims(k), k)
+            self.assertIs(p.perform("down"), False)
+            self.assertFalse(p.on_wheel(1, app))
+            press(app, 5, 5)
+            self.assertEqual((p.copy_text(), p.info_text()), ("", ""))
+            draw(app)
+        self.assertEqual((self.opened, p.left.sel, p.right.sel), ([], 1, 1))
+        p.hide("left", on=False)
+        self.assertEqual(p.active_index, 0)
+        draw(app)
+        key(app, "ENTER")
+        self.assertEqual(self.opened, ["L"])
+
+    def test_a_side_shown_again_waits_for_its_frame(self):
+        app, p = self.make()
+        p.hide("left")
+        draw(app)
+        p.hide("left", on=False)
+        p.switch_panel()
+        key(app, "ENTER", "INSERT")                 # the frame shows the right one only
+        self.assertEqual((p.active_index, self.opened, p.left.selected_names()), (0, [], []))
+        draw(app)
+        key(app, "ENTER")
+        self.assertEqual(self.opened, ["L"])
+
+    def test_after_ctrl_o(self):
+        app, p = self.make()
+        key(app, "CTRL_O")
+        draw(app)
+        key(app, "ENTER", "CTRL_O", "ENTER")
+        self.assertEqual(self.opened, [])
+        draw(app)
+        key(app, "ENTER")
+        self.assertEqual(self.opened, ["L"])
+
+    def test_the_app_sets_the_flags_itself(self):
+        app, p = self.make()
+        p.left_on = False
+        key(app, "ENTER")
+        self.assertEqual(self.opened, [])
+        draw(app)
+        self.assertEqual(p.active_index, 1)
+
+    def test_the_active_side_takes_keys(self):
+        app, p = self.make(left=Pad(focusable=False))
+        self.assertEqual(p.active_index, 1)         # from the start
+        p.swap()
+        self.assertEqual(p.active_index, 0)
+        p.hide("left")                              # nobody can take them
+        self.assertFalse(p.on_key("ENTER", app))
+        self.assertFalse(p.on_key("TAB", app))
+        p.hide("left", on=False)
+        self.assertEqual(p.active_index, 0)
+        p.set_panel("left", Pad(focusable=False))
+        self.assertFalse(p.on_key("ENTER", app))
+        p.set_panel("right", src(3))
+        self.assertEqual(p.active_index, 1)
+
+    def test_a_double_click_beside_the_lists_opens_nothing(self):
+        app, p = self.make(right=Pad(focusable=False))
+        for x, y in ((60, 6), (5, 27)):             # that panel, the info line
+            press(app, x, y)
+            press(app, x, y)
+            self.assertEqual(self.opened, [])
+        key(app, "ENTER")
+        self.assertEqual(self.opened, ["L"])
+
+    def test_a_right_click_on_another_widget(self):
+        app, p = self.make(right=Pad())
+        key(app, ("MOUSE_DOWN", 60, 6, 2), ("MOUSE_UP", 60, 6, 2))
+        self.assertIn(("click", 10, 6), p.right.log)
+        p.set_panel(1, Buttons())
+        draw(app)
+        key(app, ("MOUSE_DOWN", 60, 6, 2), ("MOUSE_UP", 60, 6, 2))
+        self.assertIn(("click", 10, 6, 2), p.right.log)
+
+    def test_a_click_means_the_panel_drawn_there(self):
+        app, p = self.make()
+        left, right = p.left, p.right
+        key(app, "CTRL_U", ("MOUSE_DOWN", 5, 6, 2), ("MOUSE_UP", 5, 6, 2))
+        self.assertEqual((left.selected_count(), right.selected_count()), (1, 0))
+        self.assertIs(p.active, left)
+        draw(app)
+        p.set_ratio(0.2)
+        key(app, ("MOUSE_DOWN", 40, 7, 2), ("MOUSE_UP", 40, 7, 2))
+        self.assertEqual((left.selected_count(), right.selected_count()), (1, 1))
+
+    def test_no_width_and_no_minimum(self):
+        app, p = self.make()
+        p.min_panel = 0
+        p.w = 0
+        self.assertFalse(p.divider_left())
+        self.assertFalse(p.divider_right())
+        draw(app)
+        self.assertEqual((p.left.w, p.right.w), (0, 0))
+
+    def test_no_panel_is_closed(self):
+        s = src(3)
+        s.close = lambda: self.fail("closed")
+        app, p = self.make(left=s)
+        p.set_panel("left", src(4))
+
+
+class UnsafeNames(unittest.TestCase):
+    def test_the_info_line(self):
+        bad = "a\udcff\u202eb"
+        app, p, _o = make(left=ListSource([(bad, 1, MT, 0o644, 0)]))
+        self.assertIn("a\ufffd\ufffdb", row_text(draw(app), 27))
+        p.info_fn = lambda panels: "at " + bad
+        self.assertIn("at a\ufffd\ufffdb", row_text(draw(app), 27))
 
 
 if __name__ == "__main__":

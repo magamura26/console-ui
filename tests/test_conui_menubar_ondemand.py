@@ -36,7 +36,7 @@ COLS, ROWS = 50, 12
 
 
 def _app(chrome):
-    app = App(cols=COLS, rows=ROWS)
+    app = App(cols=COLS, rows=ROWS, system_menu=False)     # File is the first menu
     app.intro = None
     app.chrome = chrome
     picked = []

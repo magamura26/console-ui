@@ -3,7 +3,8 @@ dialogs.py: every dialog on ``App``, one button each.
 
 Messages (``message_box`` in its four kinds, ``confirm``, ``choose`` with a
 live theme preview through ``on_highlight``), input and files
-(``input_box`` plain and masked, ``file_dialog`` in its three modes),
+(``input_box`` plain and masked, ``file_dialog`` in its three modes and a
+``PathField`` that holds the repository's folder),
 pickers (``command_palette``, ``help_popup``, ``popup_list`` and
 ``popup_calendar`` anchored under their button, and a dialog built from
 scratch on ``app.modal`` that also closes by itself after ``MODAL_SECONDS``
@@ -34,6 +35,7 @@ from console_ui import App, i18n
 from console_ui.dialogs import ProgressDialog, form_dialog, progress_dialog
 from console_ui.forms import StatusLog
 from console_ui.menus import popup_menu
+from console_ui.pathfield import PathField
 from console_ui.screen import display_width
 from console_ui.themes import THEMES, ordered
 from console_ui.widgets import Button, Checkbox, Label, Toggle, Widget
@@ -120,7 +122,10 @@ def _open(page, app, button):
 
 
 def _save(page, app, button):
-    return app.file_dialog(_t("save.title"), start=HERE, mode="save", filters=_filters())
+    # a name that exists: the dialog warns, and asks before it returns it.
+    # Nothing is written.
+    return app.file_dialog(_t("save.title"), start=HERE, mode="save", filters=_filters(),
+                           name="README.md", ask_overwrite=True)
 
 
 def _folder(page, app, button):
@@ -316,7 +321,8 @@ DIALOGS = (
     ("input", "input", "app.input_box(title, prompt, value)", _input),
     ("masked", "input", "app.input_box(title, prompt, masked=True)", _masked),
     ("open", "input", "app.file_dialog(title, start, mode='open', filters)", _open),
-    ("save", "input", "app.file_dialog(title, start, mode='save', filters)", _save),
+    ("save", "input",
+     "app.file_dialog(title, start, mode='save', filters, name=, ask_overwrite=True)", _save),
     ("folder", "input", "app.file_dialog(title, start, mode='dir')", _folder),
     ("form", "input", "dialogs.form_dialog(app, title, fields, validate=fn)", _form),
     ("job", "input", "dialogs.progress_dialog(app, title, on_cancel=fn)", _job),
@@ -404,7 +410,7 @@ class DialogsPage(DemoPage):
     min_size = (76, 20)
     tick_interval = 0.25
 
-    root = log = status = hover = pad = box = None
+    root = log = status = hover = pad = box = folder = None
     buttons = {}
 
     # ---- the page -----------------------------------------------------------
@@ -417,6 +423,12 @@ class DialogsPage(DemoPage):
             b.tooltip = api
             self.buttons[key] = b
             boxes.setdefault(box, []).append(b)
+        # a folder that is there: the field shows its mark without a key
+        self.folder = PathField(0, 0, value=self.state.get("folder", HERE), mode="dir",
+                                label=_t("path"), title=_t("folder.title"),
+                                on_change=self._folder_typed)
+        self.folder.tooltip = "PathField(x, y, w, value, mode='dir')"
+        boxes["input"].append(self.folder)
         cols = [_box(_t("box." + name), boxes[name]) for name in ("messages", "input", "pickers")]
 
         toasts = []
@@ -451,7 +463,7 @@ class DialogsPage(DemoPage):
         self.status = Line(_t("ready"), role="textMuted")
 
         self.root = Grid(
-            fill=True, columns=["1fr", "1fr", "1fr"], rows=[9, 6, "1fr", 1], gap=(0, 1),
+            fill=True, columns=["1fr", "1fr", "1fr"], rows=[10, 6, "1fr", 1], gap=(0, 1),
             children=cols + [toast_box, hover_box, self.log, self.status],
             cells=[[0, 0], [0, 1], [0, 2], [1, 0], [1, 1, 1, 2], [2, 0, 1, 3], [3, 0, 1, 3]])
         self.root.tooltip = self._tip_at
@@ -479,6 +491,9 @@ class DialogsPage(DemoPage):
 
     def _runner(self, key):
         return lambda app: self.run(app, key)
+
+    def _folder_typed(self, value, app):
+        self.state["folder"] = value        # kept over a remount
 
     def _toaster(self, role):
         def go(app):

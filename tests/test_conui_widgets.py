@@ -587,7 +587,7 @@ class TestDatePicker(unittest.TestCase):
         fired = []
         dp = DatePicker(5, 6, on_change=lambda a: fired.append(True))
         app = CalPopupFakeApp(result=datetime.date(2026, 7, 1))
-        self.assertTrue(dp.on_key("ENTER", app))
+        self.assertTrue(dp.on_key("F4", app))
         self.assertEqual(len(app.calls), 1)
         # Anchored just below the field.
         self.assertEqual(app.calls[0][0], dp.x)
@@ -599,14 +599,14 @@ class TestDatePicker(unittest.TestCase):
     def test_datepicker_open_cancel_keeps_date(self):
         dp = DatePicker(5, 6, date=datetime.date(2026, 1, 2))
         app = CalPopupFakeApp(result=None)   # cancel
-        self.assertTrue(dp.on_key(" ", app))
+        self.assertTrue(dp.on_key("ALT_DOWN", app))
         self.assertEqual(len(app.calls), 1)
         self.assertEqual(dp.date, datetime.date(2026, 1, 2))   # unchanged
 
     def test_datepicker_open_guarded_without_popup(self):
         # A plain FakeApp has no popup_calendar; opening must be a safe no-op.
         dp = DatePicker(5, 6)
-        self.assertTrue(dp.on_key("ENTER", FakeApp()))
+        self.assertTrue(dp.on_key("F4", FakeApp()))
         self.assertIsNone(dp.date)
 
 

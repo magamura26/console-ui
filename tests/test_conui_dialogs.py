@@ -38,6 +38,8 @@ from console_ui import keyboard
 from console_ui import termsize
 from console_ui import app as app_mod
 from console_ui import dialogs
+from console_ui import filepicker
+from console_ui import pathfield
 from console_ui.app import App
 from console_ui.dialogs import HotkeyBar
 from console_ui.screen import Screen
@@ -71,11 +73,18 @@ def _drive(app, keys, fn):
     """Run a modal ``fn()`` headlessly.
 
     Returns ``(result, frames)`` where ``frames`` is the value of
-    ``app.overlay`` captured at every repaint the loop performed."""
+    ``app.overlay`` captured at every repaint the loop performed. Each is
+    painted once onto a scratch screen: a file list acts on what was drawn."""
     frames = []
+
+    def repaint():
+        frames.append(app.overlay)
+        if app.overlay is not None:
+            _paint_overlay(app, app.overlay)
+
     pending = list(keys)
     orig_repaint, orig_pump = app.repaint, keyboard.pump_input
-    app.repaint = lambda: frames.append(app.overlay)
+    app.repaint = repaint
     keyboard.pump_input = lambda *a, **k: [pending.pop(0) if pending else "ESCAPE"]
     try:
         res = fn()
@@ -201,7 +210,7 @@ class TestToast(unittest.TestCase):
     def test_roles_are_real_theme_roles(self):
         for role in ("info", "warning", "danger", "success"):
             self.assertIn(role, ROLE_KEYS)
-        for role in App._TOAST_ICONS:
+        for role in dialogs.ICONS:
             self.assertIn(role, ROLE_KEYS)
 
     def test_toast_appears_in_the_top_right(self):
@@ -508,6 +517,13 @@ class TestFileDialog(unittest.TestCase):
         with open(os.path.join(self.tmp, "sub", "inner.txt"), "w",
                   encoding="utf-8") as f:
             f.write("y")
+        # not the user's pins, and time for a folder on a loaded machine
+        for patcher in (mock.patch.dict(os.environ, {"CONUI_CONFIG": os.path.join(
+                            self.tmp, "sub", ".conf", "config.json")}),
+                        mock.patch.object(filepicker, "GRACE", 5),
+                        mock.patch.object(pathfield, "GRACE", 5)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def tearDown(self):
         _shutil.rmtree(self.tmp, ignore_errors=True)
@@ -515,16 +531,6 @@ class TestFileDialog(unittest.TestCase):
     def _run(self, keys, **kw):
         app = _app()
         kw.setdefault("start", self.tmp)
-        if kw.get("mode") == "dir":
-            # The simulated keyboard otherwise delivers Escape before the
-            # first timer tick. Wait for this tiny fixture only in the test.
-            modal = app.modal
-            def ready(handle, draw):
-                dlg = handle.__self__
-                dlg.tree.worker.join(2)
-                self.assertTrue(dlg.poll())
-                return modal(handle, draw)
-            app.modal = ready
         res, frames = _drive(app, keys, lambda: app.file_dialog("Open file", **kw))
         return app, res, frames
 
@@ -626,7 +632,7 @@ class TestFileDialog(unittest.TestCase):
 
     def test_filter_dropdown_restores_the_dialog_overlay(self):
         """ENTER on the filter opens a nested popup_list; when it closes the
-        dialog must still own the overlay (that is what _nested guarantees)."""
+        dialog must still own the overlay."""
         app, res, frames = self._run(
             ["TAB", "TAB", "ENTER", "DOWN", "ENTER", "ESCAPE"],
             filters=self.FILTERS)
@@ -762,6 +768,13 @@ class TestHelpPopup(unittest.TestCase):
             self.assertIsNone(res)
             self.assertEqual(len(frames), 1)
             self.assertIsNone(app.overlay)
+
+    def test_the_release_of_the_click_that_opened_it_does_not_dismiss(self):
+        rest = [("MOUSE_DRAG", 4, 3, 0), ("MOUSE_UP", 4, 3, 0)]
+        app, _res, frames = self._run(rest + ["x"])
+        self.assertEqual(len(frames), 3)          # open after both, closed by the key
+        app, _res, frames = self._run(rest + [("MOUSE_DOWN", 0, 0, 0), "x"])
+        self.assertEqual(len(frames), 3)          # the next click dismisses
 
     def test_lines_and_title_are_drawn(self):
         app, _res, frames = self._run(["x"], title="Keys")

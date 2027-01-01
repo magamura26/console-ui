@@ -227,6 +227,19 @@ Under `CONUI_PLAIN` the picture becomes a brightness ramp of ASCII characters.
 
 A GIF with several frames plays when `animate` is True, the default. The frame is picked from the clock on every draw and the picture loops. While it plays, the widget reports `animating`, so the app repaints at `App.ANIM_INTERVAL` (about 30 times a second) and every frame shows when its delay is over, also with `App.idle_repaint = "auto"`. A still picture reports nothing and costs nothing. `Image.smooth = False`, on the class or on one widget, gives the earlier playback: the frame changes on the app's regular tick, at most `1 / App.tick_interval` times a second. `frames` holds `(bitmap, delay)` for every frame and `frame_index` is the one showing.
 
+### Zoom and pan
+
+With `fit="contain"` a picture can be looked at closely. `Image.zoom` is in percent, and 100 is the size at which the whole picture fits the widget, whatever size that has. The widget binds no keys:
+
+| Method | Effect |
+|---|---|
+| `zoom_step(1)`, `zoom_step(-1)` | The next of `Image.ZOOMS`, from 10 to 400 percent |
+| `zoom_to(percent, at=None)` | Any size between the ends of `ZOOMS`. The point in the middle stays there, or the one at the cell `at` |
+| `pan(dx, dy)` | Moves by that many cells over a picture that is larger than the widget, up to its edges |
+| `can_pan()` | Whether the picture is larger than the widget |
+
+All return False when nothing changed. Only the part in view is encoded for the terminal. A subclass whose source has more pixels than `bitmap` overrides `picture_at(w, h)`, which is asked for the bitmap to draw from when the whole picture is `w` by `h` pixels large.
+
 ### Protocol
 
 `protocol` decides who draws the pixels:
@@ -236,9 +249,31 @@ A GIF with several frames plays when `animate` is True, the default. The frame i
 | `"cells"` (default) | The modes above, in any terminal |
 | `"kitty"` | The terminal draws the picture at full resolution over the widget's cells, with the kitty graphics protocol |
 | `"sixel"` | The same, with sixel |
-| `"auto"` | Kitty where the environment names kitty, WezTerm or Ghostty; cells elsewhere |
+| `"auto"` | The best one the terminal has: `App.graphics_protocol()` |
 
-Sixel cannot be detected, so choose it yourself. Sixel needs the size of a character cell in pixels: set `Image.cell_px` (class attribute, default `(10, 20)`) to your terminal's. For kitty, a picture larger than `Image.max_upload` (1024) pixels on a side is scaled down before it is sent.
+`App.run()` asks the terminal what it can draw, once in a process, before the first frame. `App.graphics_found` holds the answer and does not change while the app runs:
+
+| Field | Meaning |
+|---|---|
+| `engines` | A tuple, the best first: `"kitty"` and `"sixel"` where the terminal has them, and always `"cells"` at the end |
+| `sixel_colours` | How many colours a sixel picture may have, 256 when the terminal did not tell, or `None` without sixel |
+| `cell_pixels` | `(width, height)` of a character cell in pixels, or `None` |
+
+Offer the user only what is in `engines`. The start waits at most one second (`keyboard.ANSWERS_DEADLINE`) for a terminal that does not answer. What was not answered by then counts as not there, and a later answer is dropped, never typed. What the user types meanwhile is kept.
+
+`CONUI_GRAPHICS` (`sixel`, `kitty` or `cells`) sets the choice by hand. A program that knows the terminal says so before `run()`, and nothing is asked:
+
+```python
+from console_ui import termgfx
+
+termgfx.tell(termgfx.parse_engine("sixel:256"))    # kitty, sixel or blocks
+```
+
+Where there is no terminal to ask, as with `PipeTransport` or the test harness, the environment decides: kitty where it names kitty, WezTerm or Ghostty, else cells.
+
+A sixel picture has a palette of its own, as large as `sixel_colours` says, from 16 to 1024. A picture with no more colours than that keeps them. Any other one gets the median cut of its colours and is dithered. The accelerator and the Python code give the same bytes for the same picture. A large picture is sent in squares of 2 x 2 pixels or more, so that the work stays bounded: above 4,000,000 pixels with the accelerator, above 262,144 (about 600 by 440) without it, and above an eighth of that while an animation plays.
+
+Sixel needs the size of a character cell in pixels. That is `Image.cell_px` when you set it, else what the terminal answered, else 10 by 20. For kitty, a picture larger than `Image.max_upload` (1024) pixels on a side is scaled down before it is sent, an SVG drawn with up to twice as many.
 
 With a pixel protocol, `mode` is not used and `fit="none"` behaves as `"contain"`. While a dialog, menu, tooltip or toast is up, and under `CONUI_PLAIN`, the widget draws with cells, because the terminal would put the picture on top of the overlay.
 
@@ -246,7 +281,7 @@ With a pixel protocol, `mode` is not used and `fit="none"` behaves as `"contain"
 
 ### Decoders
 
-`console_ui.imagefmt` decodes with the standard library only.
+`console_ui.imagefmt` decodes with the standard library only. SVG is the exception, see below.
 
 | Format | Read |
 |---|---|
@@ -255,12 +290,14 @@ With a pixel protocol, `mode` is not used and `fit="none"` behaves as `"contain"
 | GIF | 87a and 89a, every frame, local colour tables, transparency, disposal, interlace |
 | BMP | Uncompressed 24- and 32-bit, either row order |
 | PNM | Binary PGM (`P5`) and PPM (`P6`) |
+| SVG | With the optional module `console-ui-svg`. Known by its content, not by its name. Not `.svgz` |
 
 | Function or name | Meaning |
 |---|---|
-| `load(source)` | A `Bitmap` from a `Bitmap`, file bytes or a path. The first frame of a GIF |
-| `load_frames(source)` | `[(Bitmap, delay_seconds), ...]`: every frame of a GIF, one frame with delay 0 for anything else |
-| `decode(data)` | A `Bitmap` from file bytes, chosen by signature |
+| `load(source, size=None)` | A `Bitmap` from a `Bitmap`, file bytes or a path. The first frame of a GIF. `size=(w, h)` is the box an SVG is drawn into |
+| `load_frames(source, size=None)` | `[(Bitmap, delay_seconds), ...]`: every frame of a GIF, one frame with delay 0 for anything else |
+| `decode(data, size=None)` | A `Bitmap` from file bytes, chosen by signature |
+| `is_svg(data)` | Is this the beginning of an SVG file? |
 | `encode_png(bitmap, level=6)` | PNG bytes (RGBA, 8 bit) from a `Bitmap` |
 | `ImageError` | Raised for every file a decoder cannot use. The message is printable ASCII |
 | `MAX_PIXELS` | 16,000,000. A larger picture is refused before anything is allocated for it |
@@ -269,6 +306,28 @@ With a pixel protocol, `mode` is not used and `fit="none"` behaves as `"contain"
 A `Bitmap` is `w` x `h` pixels of 8-bit RGBA.
 
 Decoding is plain Python. A megapixel PNG takes from a few hundredths of a second to about 0.7 s, depending on its row filters. A megapixel JPEG takes one to two seconds. Scaling to a screenful takes about 0.05 s. Load a large picture off the UI thread with `App.run_worker` and hand the `Bitmap` to `set_source`. See [Event loop and background work](event-loop.md).
+
+### SVG
+
+An SVG has no pixels of its own, so it is drawn for the place it is shown in. That takes the optional compiled module `console_ui_svg`, which is built from the source tree with `tools/build-svg.sh` (Windows: `tools\build-svg.ps1`). It works with and without the accelerator. It is made of the crate resvg and what that needs, compiled into one file; `rust/README.md` lists the crates. Without the module, or with one of another interface number, `load` raises `ImageError` with the text "SVG needs the module console-ui-svg", and `Image` shows that text.
+
+```python
+from console_ui.imagefmt import load
+
+picture = load("plan.svg", size=(800, 600))   # as large as goes into the box
+larger = picture.at(1600, 1200)               # the whole picture again, on these pixels
+print(picture.own, picture.note)              # (400.0, 300.0) and what is not drawn
+```
+
+The result is a `Drawing`, a `Bitmap` with four more things. `own` is the size the file names. `note` says what of the file is not drawn: text when the system has no font, and pictures inside the SVG, which are never drawn. `at(w, h, deadline=None)` draws it at another size. `part(fw, fh, x, y, w, h, deadline=None)` draws only `w` x `h` pixels of the picture as it is on `fw` x `fh`. The `Image` widget calls `at` whenever its size changes, and `part` when it is zoomed, so the picture stays sharp at 400 %. A subclass that draws its pictures elsewhere overrides `Image.picture_at(w, h)`. When a drawing takes longer than `Image.draw_seconds` (0.2), the widget scales the pixels it has from then on. A first drawing without a deadline has `imagefmt.SVG_SECONDS` (3).
+
+An SVG is drawn in a helper process, so a file that breaks the drawing costs that picture and not the app. It is your Python interpreter with a script of the library, and it opens nothing but the files of the interpreter and of the module and the font folders of the system. It starts with the first SVG and ends with the app, or after 5 minutes without an SVG; the next one starts it again. It also ends when a drawing passes its deadline or 1.75 GiB of memory. The start takes about a quarter of a second. A call with less than a second left does not wait for it: the widget scales the pixels it has, and asks for another frame when the helper is ready. A call whose time ends during a slow start leaves the helper starting and raises "the helper process for SVG is still starting", an `ImageError` whose `starting` is true: call it again later. `imagefmt.svg_missing()` says why no SVG can be drawn here, and `""` when one can. Without an interpreter to start, in a frozen program for example, that is "SVG needs to start a helper process, which is not possible here".
+
+- **Drawn**: shapes, paths, gradients, patterns, clips, masks, filters, markers, style sheets inside the file, and text with the fonts of the system.
+- **Not drawn or run**: pictures inside the file, the SVG letters of a colour font, animation, scripts, links and `foreignObject`.
+- **Never opened**: anything the file names. That is another file, an address, a style sheet, a font or an entity.
+- **Refused**: a file above 8 MiB, more than 250,000 elements, more than 200 levels with every reference counted as one, a filter that draws another element of the file, a filter matrix with more than 256 rows or columns, and work or memory past a bound. The message says which.
+- **Limits of the helper**: on Windows a job object holds its memory and ends it with the app, and it cannot start another process. On Linux it sets its bound of the memory itself, and draws nothing where it cannot. macOS does not enforce such a bound: there only the count of the module holds the memory. On Linux and macOS the helper ends when the app closes its pipe, also after a crash. One that a file had taken over could ignore that, and outlive an app that is killed.
 
 ## LineChart
 

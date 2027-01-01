@@ -9,7 +9,7 @@
                                                 
  ▏2026-01-02   ▾                                
                                                 
- ▏%Y-%m-%d     ▾                                
+ ▏YYYY-MM-DD   ▾
                                                 
                                                 
 --- fg
@@ -22,9 +22,9 @@ abdddddddddddddddddbdaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 agdddddddddddddddddidaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-abdddddddddddddbdaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abddddddddddfddbdaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-aghhhhhhhhdddddidaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aghhhhhhhhhhdddidaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 --- bg
@@ -37,7 +37,7 @@ jffffffffffffffffffffjjjjjjjjjjjjjjjjjjjjjjjjjjj
 jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
 jffffffffffffffffffffjjjjjjjjjjjjjjjjjjjjjjjjjjj
 jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
-jffffffffffffffffjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jfffffffffffbffffjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
 jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
 jffffffffffffffffjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
 jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj

@@ -32,6 +32,7 @@ from console_ui import clipboard as _clipboard
 from console_ui.widgets_term import MirrorSource
 
 from conmux import client_commands as _commands
+from conmux import common_ui
 from conmux.client_copy import PAGE_LINES, PAGES_KEPT, CopyView, PageCache  # noqa: F401
 from conmux import proto as P
 from conmux.client_conn import Connection, ServerGone
@@ -387,6 +388,7 @@ class ClientApp(X7Client, FloatClient, OverviewClient, PolishClient, App):
     tick_interval = 3600.0
     #: The logo of the About box (``console_ui.logo``).
     LOGO = "CONMUX"
+    LOGO_PICTURE = True
 
     #: Rows of the terminal the status line takes (HELLO ``status_rows``);
     #: 0: no status line (``set_status_rows``).
@@ -446,6 +448,7 @@ class ClientApp(X7Client, FloatClient, OverviewClient, PolishClient, App):
         self.registry = _commands.Registry(_commands.default_commands(), self.cfg)
         self._repeat_until = 0.0
         self.menubar = []
+        self.actions.add("app.quit", lambda *_: self.run_command("detach"), priority=20)
 
     # ---- start / stop -------------------------------------------------------------
     def client_size(self):
@@ -1403,13 +1406,18 @@ class ClientApp(X7Client, FloatClient, OverviewClient, PolishClient, App):
         self.screen.mark_all_dirty()
         self.invalidate()
 
+    about_lines = common_ui.about_lines
+
+    def system_menu_items(self):
+        return common_ui.system_menu(App.system_menu_items(self), self.registry.hint("detach"))
+
     def build_menubar(self):
         self.menubar = self.registry.menubar(self, self.run_command)
         return self.menubar
 
     def cmd_menu(self):
         self.build_menubar()
-        self.open_menubar(0)
+        self.open_menubar(1)            # Session; the system menu is before it
 
     def cmd_palette(self):
         entries = self.registry.palette(self, self.run_command)

@@ -29,7 +29,7 @@ except Exception:  # noqa: BLE001  — Windows: stub both (tty imports termios t
     sys.modules["termios"] = types.ModuleType("termios")
     sys.modules["tty"] = types.ModuleType("tty")
 
-from console_ui import forms, widgets, widgets_data, widgets_ext  # noqa: F401
+from console_ui import forms, pathfield, widgets, widgets_data, widgets_ext  # noqa: F401
 from console_ui import widgets_diff, widgets_image, widgets_input, widgets_layout  # noqa: F401
 from console_ui import widgets_tree, widgets_window, widgets_wizard  # noqa: F401
 from console_ui import widgets_overlay  # noqa: F401
@@ -93,6 +93,8 @@ def samples():
         "timepicker": widgets_input.TimePicker(1, 1),
         "passwordinput": widgets_input.PasswordInput(1, 1),
         "combobox": widgets_input.ComboBox(1, 1),
+        # pathfield.py
+        "pathfield": pathfield.PathField(1, 1),
         # widgets_data.py (E3)
         "tree": widgets_data.Tree(1, 1),
         "propgrid": widgets_data.PropertyGrid(1, 1),

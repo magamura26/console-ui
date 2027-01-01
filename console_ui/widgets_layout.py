@@ -331,14 +331,22 @@ class _Container(Widget):
         ch.on_release(app, cx, cy)
 
     def on_wheel(self, d, app):
-        """The app's wheel event carries no coordinates, so it goes to the
-        focused child if that is one of ours, else to the child that last saw
-        a press, else nowhere."""
-        ch = _host_focus(app)
+        """The wheel goes to the child under the pointer, as the app's own
+        wheel goes to the widget under it; a container in a container passes
+        it on the same way. The wheel event carries no coordinates, so the
+        place is the host's ``mouse_at``. Where the host tells none, or the
+        child there does not take the wheel, it goes to the focused child if
+        that is one of ours, else to the child that last saw a press, else
+        nowhere."""
         kids = self.children()
+        at = getattr(app, "mouse_at", None)
+        under = _hit(kids, at[0], at[1]) if at else None
+        if under is not None and not under.disabled and under.on_wheel(d, app):
+            return True
+        ch = _host_focus(app)
         if not any(c is ch for c in kids):
             ch = self._mouse_child
-        if ch is None or ch.disabled:
+        if ch is None or ch is under or ch.disabled:
             return False
         return bool(ch.on_wheel(d, app))
 
@@ -581,6 +589,7 @@ class Segmented(Widget):
     """
 
     kind = "segmented"          # reuses app.HINTS["segmented"]
+    PART = "segmented"
 
     PROPS = Widget.PROPS + (
         ("options", "list[str]", (), "Segment labels, left to right."),
@@ -631,20 +640,22 @@ class Segmented(Widget):
         return True
 
     def draw(self, scr, t, app, focused):
-        edge = "disabled" if self.disabled else ("borderFocus" if focused else "border")
-        scr.put(self.x, self.y, "[", edge, "winBg")
-        scr.put(self.x + self.w - 1, self.y, "]", edge, "winBg")
+        p = self._part
+        base = p(t, "bg")
+        edge = p(t, "disabled" if self.disabled else ("borderFocus" if focused else "border"))
+        scr.put(self.x, self.y, "[", edge, base)
+        scr.put(self.x + self.w - 1, self.y, "]", edge, base)
         for x0, x1, i in self.spans():
             if i:
-                scr.put(x0 - 1, self.y, BOX["single"]["v"], edge, "winBg")
+                scr.put(x0 - 1, self.y, BOX["single"]["v"], edge, base)
             if self.disabled:
-                fg, bg, at = "disabled", "winBg", 0
+                fg, bg, at = edge, base, 0
             elif i == self.sel:
-                fg = "btnFocusFg" if focused else "selFg"
-                bg = "btnFocusBg" if focused else "selBg"
+                fg = p(t, "focusFg" if focused else "selFg")
+                bg = p(t, "focusBg" if focused else "selBg")
                 at = BOLD
             else:
-                fg, bg, at = "textDim", "winBg", 0
+                fg, bg, at = p(t, "dim"), base, 0
             scr.text(x0, self.y, " " + self.options[i] + " ", fg, bg, at,
                      clip=x1 - x0, ellipsis=True)
 

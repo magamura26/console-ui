@@ -14,6 +14,7 @@ Everything the runtime writes to or reads from the terminal goes through one obj
 | `enter(hover=False, paste=False, focus=False, kitty=False)` / `exit()` | Raw mode on and off around `run()`. `exit()` is always called, even when `run()` raises |
 | `inline_region` / `inline_resize(cols, rows)` | Inline mode: `enter(..., inline=N)` (passed only when set, with `inline_keep=False` only when the area is erased at exit) draws in N rows under the cursor. `inline_region` is `(top, rows)` or `None`; `inline_resize` lays the region out again for a new size and returns True when the app must repaint every cell. See [Inline mode and prompt()](inline-prompt.md) |
 | `bg_color()` | The terminal background as `"#rrggbb"`, the colour the intro fade starts from, or `None` |
+| `can_ask_graphics()` / `ask_graphics(kitty=True)` | Whether there is a terminal to ask what pictures it can draw, and the question with its answers for `termgfx.read_answers`, or `None`. `App.run()` asks once, after `enter` |
 | `wake()` | Makes a `read_events` blocked in another thread return early. `App.post()` calls it |
 | `input_pending()` | True when `read_events` would return input at once; never blocks. The loop asks before it composes an animation or idle-tick frame, and reads the input first. Default False |
 | `last_write_s` | Attribute: seconds the last `write` and the `flush` after it took. `0.0` for a transport that does not measure. Pacing reads it |

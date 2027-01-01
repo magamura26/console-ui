@@ -2,7 +2,7 @@
 
 The repository has one demo: `run_demo.py` at the root. It is a small
 launcher for the `demo/` package. The demo is a single app with a Home page
-and 37 pages (38 on Linux, which adds `terminal`) in three sections, **Features**, **Use cases** and **Lab**. Each
+and 41 pages (42 on Linux, which adds `terminal`) in three sections, **Features**, **Use cases** and **Lab**. Each
 page is a working example of part of the library, and the page's help (F1
 twice) says which widgets and APIs it uses.
 
@@ -46,8 +46,9 @@ Windows console.
 | `Tab`, `Shift+Tab` | Move focus |
 | `Ctrl+Q`, `Ctrl+C` | Quit |
 
-The menu bar holds **Features**, **Use cases**, **Lab**, **Tour** and, at the
-right end, the `≡` system menu: Help, Theme, Language, About and Quit.
+The menu bar holds the `≡` system menu (Help, Theme, Language, FPS counter,
+Uncapped frame rate, About and Quit), then **Features**, **Use cases**, **Lab**
+and **Tour**.
 **Theme** lists the themes and previews the highlighted one on the whole
 screen while you move; Enter keeps it, Esc puts the old one back. Every section
 menu lists its pages and ends with Home.
@@ -66,13 +67,14 @@ changes live as you use them.
 | `forms` | Forms | FieldRow, HelpPane, validation; the same form built from JSON (`demo/forms_page.json`); `to_spec` |
 | `wizard` | Wizard | A three-step Wizard with validation and collected data, and a stand-alone Stepper |
 | `loading` | Loading overlay | `LoadingOverlay` through `app.loading()`: a spinner and progress over a list, or over the whole page with Esc to cancel |
-| `themeparts` | Theme parts | The same table, list, input, button and progress bar without and with theme parts, and a list with a part an application registered; where each slot of the focused widget's part comes from (`part_origin`); "Save as my theme" writes the right column into the user's theme folder (`save_theme`, `user_dir`, `refresh`); the theme builder is named by its command, `contheme`, and not started |
+| `themeparts` | Theme parts | On entry the four kinds of message box, toast and log line side by side, painted in place with `draw_message_box` and `draw_toast`, and the choice widgets off, on, focused and disabled; a checkbox takes the colours of the parts away. In the second view the same table, list, input, button and progress bar without and with theme parts, and a list with a part an application registered; where each slot of the focused widget's part comes from (`part_origin`); "Save as my theme" writes the right column into the user's theme folder (`save_theme`, `user_dir`, `refresh`); the theme builder is named by its command, `contheme`, and not started |
 | `datagrid` | Data grid | A million virtual rows, heat, sparkline cells, a live market with charts |
 | `charts` | Charts | Live line and bar charts, sparklines, gauges, progress bars, a canvas to draw on |
 | `text` | Text | Colour tags, ANSI, clickable regions, search, reveal effects, Markdown, hex |
 | `syntax` | Syntax highlighting | A language list, an editable TextArea with line numbers coloured per language, and fenced Markdown code in the theme's colours |
 | `pictures` | Pictures | PNG with alpha, JPEG, a live GIF, fits, cell modes, kitty and sixel, open any file, the product logos |
 | `dialogs` | Dialogs | Message boxes, prompts, file dialogs, palette, popups, toasts, tooltips, a context menu, a custom `app.modal` that also closes by itself through `finished=` |
+| `dragdrop` | Drag and drop | Two file lists in windows on a desk: drag a file or the marked files to the other list or onto a folder row; the key bar names the last drop (`App.hotkeys_status`), remembers and restores the layout (`Desk.snapshot`, `Desk.apply`) and moves a window with the keys (`window.move_size`) |
 | `chrome` | Effects and bars | Intro effects, page transitions, shadows, zebra rows, the desktop and the four menu and status bar layouts |
 | `system` | System | Suspend to an editor or a shell, a shell in a window over the page (`app.shell_window`, F4), the clipboard, macros, a key and mouse tester, `@key` strings |
 

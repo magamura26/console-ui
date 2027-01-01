@@ -4,7 +4,8 @@ Every function returns the widgets of one tab. An example widget keeps the
 part the framework gives it (``Widget.PART``); the one list that stands for
 an application's own part is the sidebar, a part registered here like the
 list (``themes.register_part("sidebar", like="list")``) and shown beside a
-plain list.
+plain list. The message boxes and the toasts are painted in place with the
+framework's own draw functions: nothing is open while their colours change.
 
 :func:`target_at` and :func:`target_of` answer what a click or Enter on an
 example selects in the editor's list: ``("slot", part, slot)`` or
@@ -13,13 +14,17 @@ example selects in the editor's list: ``("slot", part, slot)`` or
 import datetime
 
 from console_ui import themes
+from console_ui.dialogs import (ICONS, draw_message_box, draw_toast, message_box_size,
+                                toast_width)
 from console_ui.forms import StatusLog
 from console_ui.widgets import (Button, Checkbox, DatePicker, Label, ListBox,
-                                ProgressBar, RadioGroup, Select, Table, TextInput)
+                                ProgressBar, RadioGroup, Select, Slider, Table, TextInput,
+                                Toggle, Widget)
 from console_ui.widgets_data import PropertyGrid, Tree
-from console_ui.widgets_input import ComboBox, PasswordInput
-from console_ui.widgets_layout import Flex, Grid, Tabs
+from console_ui.widgets_input import CheckList, ComboBox, PasswordInput, SpinBox
+from console_ui.widgets_layout import Flex, Grid, Segmented, Tabs
 from console_ui.widgets_window import Desk, Window
+from console_ui.widgets_wizard import Stepper
 
 from .text import t
 
@@ -27,6 +32,27 @@ from .text import t
 #: every other list. Registering it again with the same content is allowed.
 SIDEBAR = "sidebar"
 themes.register_part(SIDEBAR, like="list")
+
+#: The tabs of the examples, in order.
+TAB_PAGE, TAB_FORM, TAB_WINDOWS, TAB_TEXT, TAB_DIALOG, TAB_CHOICES = range(6)
+
+# The level of each line of the log example -> its kind.
+_LEVELS = {"info": "info", "ok": "success", "warn": "warning", "error": "danger"}
+
+
+def tabs_of(part):
+    """The tabs that hold a sample of ``part``, the one to open first; () for
+    a part whose sample does not decide what is shown."""
+    base = part.partition(".")[0]
+    if base in ("dialog", "toast"):
+        return (TAB_DIALOG,)
+    if base == "log":
+        return (TAB_PAGE,)
+    if part in ("choice", "checkbox", "radio"):
+        return (TAB_CHOICES, TAB_FORM)
+    if part in ("toggle", "checkList", "spinBox", "segmented", "slider", "stepper"):
+        return (TAB_CHOICES,)
+    return ()
 
 #: The roles the "Text" tab shows, each on winBg and on winBg2.
 TEXT_ROLES = ("text", "textDim", "textMuted", "label", "link", "hotkey",
@@ -64,6 +90,69 @@ class FocusedButton(Button):
         super().draw(scr, t, app, True)
 
 
+def _focused(cls):
+    """``cls`` as ``FocusedButton`` is to Button: always drawn focused, never
+    a focus stop."""
+    class Focused(cls):
+        def __init__(self, *args, **kw):
+            super().__init__(*args, **kw)
+            self.focusable = False
+
+        def draw(self, scr, t, app, focused):
+            super().draw(scr, t, app, True)
+
+    Focused.__name__ = "Focused" + cls.__name__
+    return Focused
+
+
+FocusedCheckbox = _focused(Checkbox)
+FocusedRadioGroup = _focused(RadioGroup)
+FocusedToggle = _focused(Toggle)
+FocusedSegmented = _focused(Segmented)
+FocusedSlider = _focused(Slider)
+FocusedSpinBox = _focused(SpinBox)
+FocusedCheckList = _focused(CheckList)
+
+
+class BoxSample(Widget):
+    """A message box of one kind (None: without a kind), painted in place by
+    the function that paints the real one. It takes no input; the last column
+    of its rect is for the shadow."""
+
+    stretch = "w"
+    HIGH = 7                        # the box and its shadow
+
+    def __init__(self, kind):
+        super().__init__(0, 0, 24, self.HIGH, focusable=False, frame="none")
+        self.message_kind = kind
+        self.part = themes.kind_part("dialog", kind)
+
+    def draw(self, scr, pal, app, focused):
+        title, lines = self.part, [t("ex.box.text")]
+        buttons = (t("dlg.ok"), t("dlg.cancel"))
+        icon = ICONS[self.message_kind or "info"]
+        w, h = message_box_size(title, lines, buttons, icon, pad=6, min_w=24)
+        draw_message_box(scr, self.x, self.y, min(w, self.w - 1), h, title, lines, buttons, 0,
+                         icon=icon, role=self.message_kind, t=pal)
+
+
+class ToastSample(Widget):
+    """A toast of one kind that stays, painted in place."""
+
+    stretch = "w"
+    HIGH = 4                        # the toast and its shadow
+
+    def __init__(self, kind):
+        super().__init__(0, 0, 16, self.HIGH, focusable=False, frame="none")
+        self.message_kind = kind
+        self.part = themes.kind_part("toast", kind)
+
+    def draw(self, scr, pal, app, focused):
+        text = t("ex.kind." + self.message_kind)
+        draw_toast(scr, self.x, self.y, min(toast_width(text, self.message_kind), self.w - 1),
+                   text, self.message_kind, t=pal)
+
+
 class _Node:
     def __init__(self, label, kids=()):
         self.label = label
@@ -86,7 +175,7 @@ def page_example():
     tree = Tree(0, 0, w=30, h=6, roots=roots, label=lambda n: n.label)
     tree.frame = "box"
     tree.expand(roots[0])
-    log = StatusLog(0, 0, 40, 5, title=t("ex.log.title"))
+    log = StatusLog(0, 0, 40, 7, title=t("ex.log.title"))
     for role, line in t("ex.log"):
         log.append(role, line)
     bar = ProgressBar(0, 0, value=62, w=30)
@@ -96,7 +185,7 @@ def page_example():
     right = Flex(orientation="v", children=[table, tree], sizes=["3fr", "2fr"])
     top = Flex(orientation="h", gap=1, children=[lists, right], sizes=[24, "1fr"])
     return [Flex(orientation="v", fill=True, pad=(0, 1), gap=0, children=[top, log, bar],
-                 sizes=["1fr", 5, 1])]
+                 sizes=["1fr", 7, 1])]
 
 
 def form_example():
@@ -151,33 +240,98 @@ def text_example():
 
 
 def dialog_example(actions):
-    """Buttons that open a real message box of each kind, a confirm, an
-    input box, a toast, a tooltip and a dropdown menu. ``actions`` maps the
-    names "info", "success", "warning", "danger", "confirm", "input",
-    "toast", "tooltip", "menu" to ``callable(app, button)``. A click on one
-    of these buttons selects the part it opens, not the part "button"."""
-    spec = (("info", "ex.dlg.info", "dialog"), ("success", "ex.dlg.success", "dialog"),
-            ("warning", "ex.dlg.warning", "dialog"), ("danger", "ex.dlg.danger", "dialog"),
-            ("confirm", "ex.dlg.confirm", "dialog"), ("input", "ex.dlg.input", "dialog"),
-            ("toast", "ex.dlg.toast", "toast"), ("tooltip", "ex.dlg.tooltip", "tooltip"),
-            ("menu", "ex.dlg.menu", "menu"))
-    kids = [Label(0, 0, t("ex.dlg.hint"), "textDim")]
+    """In place: a message box of each kind and one without a kind, and a
+    toast of each kind. Under them, as extras, buttons that open a real
+    message box of each kind, a confirm, an input box, a toast, a tooltip and
+    a dropdown menu. ``actions`` maps the names "info", "success", "warning",
+    "danger", "confirm", "input", "toast", "tooltip", "menu" to
+    ``callable(app, button)``. A click on one of these buttons selects the
+    part it opens, not the part "button"."""
+    spec = (("info", "ex.dlg.info", "dialog.info"),
+            ("success", "ex.dlg.success", "dialog.success"),
+            ("warning", "ex.dlg.warning", "dialog.warning"),
+            ("danger", "ex.dlg.danger", "dialog.danger"),
+            ("confirm", "ex.dlg.confirm", "dialog.warning"),
+            ("input", "ex.dlg.input", "dialog"), ("toast", "ex.dlg.toast", "toast.info"),
+            ("tooltip", "ex.dlg.tooltip", "tooltip"), ("menu", "ex.dlg.menu", "menu"))
+    buttons = []
     for name, key, part in spec:
         btn = Button(0, 0, t(key), style="brackets")
         btn.example_part = part
         if name == "tooltip":
             btn.tooltip = t("ex.dlg.tip")
         btn.on_activate = (lambda fn, b: (lambda app: fn(app, b)))(actions[name], btn)
-        kids.append(btn)
-    return [Flex(orientation="v", fill=True, pad=(1, 2), gap=0, children=kids,
-                 align="start", sizes=[1] + [1] * len(spec))]
+        buttons.append(btn)
+    first = [BoxSample(kind) for kind in themes.KINDS[:3]]
+    second = [BoxSample(kind) for kind in themes.KINDS[3:]] + [BoxSample(None),
+                                                               Label(0, 0, "")]
+    kids = [Label(0, 0, t("ex.dlg.boxes"), "textDim"),
+            Flex(orientation="h", children=first, sizes=["1fr"] * 3),
+            Flex(orientation="h", children=second, sizes=["1fr"] * 3),
+            Label(0, 0, t("ex.dlg.toasts"), "textDim"),
+            Flex(orientation="h", children=[ToastSample(kind) for kind in themes.KINDS],
+                 sizes=["1fr"] * len(themes.KINDS)),
+            Label(0, 0, t("ex.dlg.hint"), "textDim")]
+    # The buttons in rows of their own that fit the smallest screen.
+    kids += [Flex(orientation="h", gap=1, children=row, sizes=["auto"] * len(row))
+             for row in (buttons[:3], buttons[3:7], buttons[7:])]
+    return [Flex(orientation="v", fill=True, pad=(0, 1), gap=0, children=kids,
+                 sizes=[1, BoxSample.HIGH, BoxSample.HIGH, 1, ToastSample.HIGH, 1, 1, 1, 1])]
+
+
+def choice_example():
+    """The choice widgets in their states, side by side: off, on, focused and,
+    where a widget has it, disabled. Under them a stepper and two check lists,
+    the second one focused."""
+    label, two = t("ex.choice.label"), ["A", "B"]
+
+    def none():
+        return Label(0, 0, "-", "textDim")
+
+    rows = (
+        ("checkbox", (Checkbox(0, 0, label), Checkbox(0, 0, label, checked=True),
+                      FocusedCheckbox(0, 0, label, checked=True),
+                      Checkbox(0, 0, label, checked=True, disabled=True))),
+        ("radio", (RadioGroup(0, 0, [label], sel=-1), RadioGroup(0, 0, [label]),
+                   FocusedRadioGroup(0, 0, [label]), none())),
+        ("toggle", (Toggle(0, 0), Toggle(0, 0, on=True), FocusedToggle(0, 0, on=True), none())),
+        ("segmented", (Segmented(0, 0, two), Segmented(0, 0, two, sel=1),
+                       FocusedSegmented(0, 0, two, sel=1),
+                       Segmented(0, 0, two, disabled=True))),
+        ("slider", (Slider(0, 0, value=0, w=12, unit=""), Slider(0, 0, value=70, w=12, unit=""),
+                    FocusedSlider(0, 0, value=70, w=12, unit=""), none())),
+        ("spinBox", (SpinBox(0, 0, w=9), SpinBox(0, 0, w=9, value=42),
+                     FocusedSpinBox(0, 0, w=9, value=42), none())),
+    )
+    cells = [Label(0, 0, "", "label")]
+    cells += [Label(0, 0, t("ex.state." + s), "label")
+              for s in ("off", "on", "focused", "disabled")]
+    for name, widgets in rows:
+        cells.append(Label(0, 0, name, "textDim"))
+        cells.extend(widgets)
+    table = Grid(columns=["auto"] + ["1fr"] * 4, rows=[1] * (len(rows) + 1), gap=(0, 1),
+                 children=cells)
+    steps = list(t("ex.steps"))
+    stepper = Flex(orientation="h", gap=1, children=[
+        Label(0, 0, "stepper", "textDim"), Stepper(0, 0, 40, steps=steps, current=1)],
+        sizes=["auto", "1fr"])
+    items = list(t("ex.checks"))
+    lists = Flex(orientation="h", gap=2, children=[
+        Label(0, 0, "checkList", "textDim"),
+        CheckList(0, 0, items, checked=(1,), w=16, h=5),
+        FocusedCheckList(0, 0, items, checked=(1,), w=16, h=5)],
+        sizes=["auto", 16, 16])
+    return [Flex(orientation="v", fill=True, pad=(0, 1), gap=1,
+                 children=[table, stepper, lists], sizes=[len(rows) + 1, 1, 5])]
 
 
 def examples(actions, on_change=None):
-    """The ``Tabs`` of all examples: Page, Form, Windows, Text, Dialog."""
+    """The ``Tabs`` of all examples: Page, Form, Windows, Text, Dialog,
+    Choices."""
     pages = [(t("tab.page"), page_example()), (t("tab.form"), form_example()),
              (t("tab.windows"), windows_example()), (t("tab.text"), text_example()),
-             (t("tab.dialog"), dialog_example(actions))]
+             (t("tab.dialog"), dialog_example(actions)),
+             (t("tab.choices"), choice_example())]
     return Tabs(0, 0, 60, 20, pages=pages, on_change=on_change)
 
 
@@ -250,6 +404,11 @@ def target_of(w, x=None, y=None):
         return _slot("tabs", "title")
     if isinstance(w, Table) and y is not None and y - w.y <= 1:
         return _slot("tableHead")
+    if isinstance(w, StatusLog) and y is not None:
+        # A line of a level selects the part of its level.
+        i = w.top + y - w.y - 1
+        if 0 <= i < len(w.lines) and w.lines[i][0] in _LEVELS:
+            return _slot(themes.kind_part("log", _LEVELS[w.lines[i][0]]))
     part = getattr(w, "part", None) or getattr(type(w), "PART", None)
     if part:
         if x is not None and x == w.x + w.w - 1 and _scrolls(w):
@@ -280,6 +439,7 @@ def target_at(roots, x, y):
     return target_of(widget_at(roots, x, y), x, y)
 
 
-__all__ = ["SIDEBAR", "TEXT_ROLES", "RoleLabel", "FocusedButton", "page_example",
-           "form_example", "windows_example", "text_example", "dialog_example",
-           "examples", "widget_at", "walk", "target_of", "target_at"]
+__all__ = ["SIDEBAR", "TEXT_ROLES", "RoleLabel", "FocusedButton", "BoxSample", "ToastSample",
+           "page_example", "form_example", "windows_example", "text_example",
+           "dialog_example", "choice_example", "examples", "tabs_of", "widget_at", "walk",
+           "target_of", "target_at"]

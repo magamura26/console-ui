@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import pytest
 from console_ui.app import App
 from console_ui.bytesource import BytesSource
+from console_ui.testing import Harness
 from console_ui.widgets_ext import MarkdownView
 
 from apps.convu.core.document import DocumentModel
@@ -99,3 +100,20 @@ def test_incremental_cancel_and_stale_timer():
     doc.close()
     callback[-1]()
     assert not doc.view.match
+
+
+def test_the_field_says_what_is_wrong_with_a_pattern():
+    """Two rows below the field: the mark and the message. Enter stays."""
+    app, doc = App(cols=60, rows=12), document("tea\nár 13\n".encode())
+    app.add(doc.view)
+    app.key_capture = lambda app, key: nav.find(app, doc) if key == "F7" else key
+    frames = Harness(app, size=(60, 12)).run(
+        [["F7"]] + [[k] for k in "re:ár (\\d+"] + [["ENTER"], ["F1"], ["ESCAPE"], [")"], ["ENTER"], []])
+    wrong = frames[-8]
+    assert "( without its ) (character 4)" in wrong.row(11)
+    assert wrong.row(9).index("(\\d+") == wrong.row(10).index("▲")
+    assert frames[-7].text() == wrong.text()                # Enter
+    assert frames[-6].find("a number")                      # F1
+    assert "F1" in frames[-4].row(11)                       # and right again
+    assert doc.state.query == "re:ár (\\d+)"
+    assert doc.view.match == (4, 10)

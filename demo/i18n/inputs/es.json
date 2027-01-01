@@ -1,7 +1,7 @@
 {
   "demo.inputs.title": "Entradas",
   "demo.inputs.blurb": "Todos los widgets de entrada, con cada valor en vivo",
-  "demo.inputs.help": "Entradas: todos los widgets de entrada\n\nEl espejo de la derecha muestra el valor de cada widget al cambiarlo,\ny nombra el último que cambió.\n\n  TextInput      campo de una línea: selección, deshacer (Ctrl+Z / Y)\n  PasswordInput  oculto; Ctrl+R muestra y oculta el texto\n  SearchInput    Enter envía; se informa de cada cambio\n  ComboBox       escriba para filtrar, Enter o ↓ abre la lista\n  MaskedInput    formato fijo: no se puede escribir sobre los puntos\n  TextArea       varias líneas, con ajuste por palabras\n  SpinBox        ↑ ↓ un paso, PgUp PgDn diez, o escriba un número\n  NumberInput    el otro nombre de SpinBox; pasos de 0,25\n  Slider         ← → un paso, Home End los extremos, o el ratón\n  DatePicker     Enter abre un calendario\n  TimePicker     ← → elige horas, minutos o segundos, ↑ ↓ los cambia\n\n  Tab            widget siguiente",
+  "demo.inputs.help": "Entradas: todos los widgets de entrada\n\nEl espejo de la derecha muestra el valor de cada widget al cambiarlo,\ny nombra el último que cambió.\n\n  TextInput      campo de una línea: selección, deshacer (Ctrl+Z / Y)\n  PasswordInput  oculto; Ctrl+R muestra y oculta el texto\n  SearchInput    Enter envía; se informa de cada cambio\n  ComboBox       escriba para filtrar, Enter o ↓ abre la lista\n  MaskedInput    formato fijo: no se puede escribir sobre los puntos\n  TextArea       varias líneas, con ajuste por palabras\n  SpinBox        ↑ ↓ un paso, PgUp PgDn diez, o escriba un número\n  NumberInput    el otro nombre de SpinBox; pasos de 0,25\n  Slider         ← → un paso, Home End los extremos, o el ratón\n  DatePicker     escriba una fecha; F4, Alt+↓ o un clic en ▾ abre un calendario\n  TimePicker     ← → elige horas, minutos o segundos, ↑ ↓ los cambia\n\n  Tab            widget siguiente",
   "demo.inputs.group.text": "Texto",
   "demo.inputs.group.numbers": "Números, fechas y horas",
   "demo.inputs.mirror": "Espejo",
@@ -18,7 +18,7 @@
   "demo.inputs.tip.spin": "SpinBox: ↑/↓ un paso, PgUp/PgDn diez pasos, o escriba un número (1 a 65535)",
   "demo.inputs.tip.number": "NumberInput: SpinBox con su otro nombre; ↑/↓ de 0,25 en 0,25, de 0 a 10, con dos decimales",
   "demo.inputs.tip.slider": "Slider: ←/→ un paso, Home/End los extremos",
-  "demo.inputs.tip.date": "DatePicker: Enter abre el calendario",
+  "demo.inputs.tip.date": "DatePicker: escriba una fecha, o F4, Alt+↓ o ▾ para el calendario",
   "demo.inputs.tip.time": "TimePicker: ←/→ elige una parte, ↑/↓ la cambia",
   "demo.inputs.empty": "(vacío)",
   "demo.inputs.password.hidden": "{dots} ({n})",
@@ -30,6 +30,7 @@
   "demo.inputs.last.none": "Último cambio: ninguno aún",
   "demo.inputs.log": "Cambios, según tick",
   "demo.inputs.log.line": "{n}  {name}  →  {value}",
+  "demo.inputs.date.typed": "DatePicker: escrito {text}, leído como {date} · F4 o ▾ elige del calendario",
   "demo.inputs.combo.one": "\"{value}\" · 1 entrada",
   "demo.inputs.combo.other": "\"{value}\" · {n} entradas",
   "demo.inputs.combo": "\"{value}\" · {n} entradas"

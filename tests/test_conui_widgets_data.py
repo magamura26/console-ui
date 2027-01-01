@@ -7,6 +7,7 @@ against a FakeApp, never call app.run() / RawMode. Imports ONLY console_ui.
 """
 import os
 import sys
+import time
 import types
 import unittest
 
@@ -19,6 +20,7 @@ except Exception:  # noqa: BLE001  — Windows: stub both (tty imports termios t
     sys.modules["termios"] = types.ModuleType("termios")
     sys.modules["tty"] = types.ModuleType("tty")
 
+from console_ui import themes
 from console_ui.screen import Screen
 from console_ui.widgets_data import (
     BLOCKS, BarChart, Canvas, Gauge, HexView, KeyValue, PropertyGrid,
@@ -701,6 +703,64 @@ class TestTreeRowsCache(unittest.TestCase):
         tr.invalidate()
         tr._kids.clear()
         self.assertEqual(len(tr.rows()), 6)
+
+    def test_reload_asks_for_one_node_again(self):
+        kids, asked = {"r": ["a", "b"], "a": ["a1"], "b": ["b1"]}, []
+
+        def children(node):
+            asked.append(node)
+            return kids.get(node, ())
+        tr = Tree(0, 0, 30, 10, ["r"], children=children)
+        tr.reload("r")                          # never opened: nothing to ask for
+        self.assertEqual(asked, [])
+        for node in ("r", "a", "b"):
+            tr.expand(node)
+        before = tr.rows()
+        del asked[:]
+        kids["a"] = ["a1", "a2"]
+        kids["b"] = []
+        self.assertIs(tr.rows(), before)
+        tr.reload("a")
+        self.assertEqual(asked, ["a"])
+        self.assertEqual([n for n, _d, _m in tr.rows()], ["r", "a", "a1", "a2", "b", "b1"])
+        self.assertTrue(tr.is_expanded("b"))
+        tr.collapse("b")
+        kids["b"] = ["b2"]
+        tr.reload("b")                          # closed: when it is opened again
+        self.assertEqual(tr.rows()[-1], ("b", 1, "\u25b8"))
+        self.assertEqual(asked, ["a"])
+        tr.expand("b")
+        self.assertEqual(tr.rows()[-1][0], "b2")
+
+    def test_keys_in_a_tree_of_50000_build_no_rows(self):
+        """50,000 rows: they are put together once for each change, and moving
+        through them takes no time that grows with them."""
+        kids = {"r": ["n%d" % i for i in range(50000)]}
+        built = []
+
+        class Counting(Tree):
+            def _children_of(self, node):       # once for "r" in each rebuild
+                if node == "r":
+                    built.append(1)
+                return super()._children_of(node)
+        tr, app = Counting(0, 0, 30, 10, ["r"], children=lambda n: kids.get(n, ())), FakeApp()
+        tr.expand("r")
+        self.assertEqual(len(tr.rows()), 50001)
+        del built[:]
+        scr, began = Screen(30, 10), time.perf_counter()
+        theme = next(iter(themes.THEMES.values()))
+        for _ in range(100):
+            for key in ("DOWN", "PGDN", "UP", "END", "HOME"):
+                tr.on_key(key, app)
+            tr.draw(scr, theme, app, True)
+        self.assertEqual(built, [])
+        self.assertLess(time.perf_counter() - began, 3.0)       # a rebuild each: minutes
+        kids["r"] = kids["r"][:-1]
+        tr.reload("r")
+        for _ in range(3):
+            tr.on_key("DOWN", app)
+            tr.draw(scr, theme, app, True)
+        self.assertEqual((len(tr.rows()), len(built)), (50000, 1))
 
     def test_non_lazy_tree_is_not_cached(self):
         kids = {"r": ["x"]}

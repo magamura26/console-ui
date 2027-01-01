@@ -31,6 +31,8 @@ from .text import t
 DRAFT_KEY = "_draft"
 #: The smallest screen the program draws on; below it one line says so.
 MIN_W, MIN_H = 100, 30
+#: Beside a slot that can be set and that nothing paints.
+NO_EFFECT_MARK = "×"
 
 _HEX = re.compile(r"^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
@@ -79,6 +81,26 @@ def rgb_of(colour):
 
 def hex_of(r, g, b):
     return "#%02x%02x%02x" % (r, g, b)
+
+
+def fit_middle(text, width):
+    """``text`` in at most ``width`` columns (at least one): cut in the middle,
+    the longer half at the end, where the name of a folder or file is."""
+    if display_width(text) <= width:
+        return text
+
+    def take(chars, room):
+        out = []
+        for ch in chars:
+            room -= display_width(ch)
+            if room < 0:
+                break
+            out.append(ch)
+        return out
+
+    head = max(0, width - 1) // 3
+    tail = max(0, width - 1 - head)
+    return "".join(take(text, head)) + "…" + "".join(reversed(take(reversed(text), tail)))
 
 
 #: One line of the editor's list. ``kind``: "head" (Main theme, Parts),
@@ -333,15 +355,15 @@ class ThemeBuilder(App):
     """The theme builder. ``draft`` is the ``model.Draft`` to edit; ``out``
     the folder Save writes to (default: the folder the draft came from)."""
 
-    #: The system menu without the theme picker (it would pick "_draft" and
-    #: write it into the config file) and without Quit (the Theme menu has
-    #: one that asks about unsaved changes).
-    SYSTEM_MENU = ("app.help", None, "app.fps", None, "app.about")
     LOGO = "CONTHEME"
+    LOGO_PICTURE = True
 
     _flash_msg = ""
     #: The line the status bar shows for the selected row, under any flash.
     status_line = ""
+    # What the right end of the status bar says: (key, place, folder, dirty).
+    # ``folder`` is a folder to be named by its path, else None.
+    _where = ("", "", None, "")
 
     # The status bar shows ``_flash`` and every key clears it: here a
     # cleared flash gives the line of the selected row back.
@@ -352,6 +374,40 @@ class ThemeBuilder(App):
     @_flash.setter
     def _flash(self, value):
         self._flash_msg = value or ""
+
+    # The status bar draws its right end over the message. So the path there
+    # gives way: it is cut in the middle and the message stays whole.
+    @property
+    def STATUS_KEYS(self):
+        folder = self._where[2]
+        if folder is None:
+            return self._status_right(None)
+        # Two blank cells between the message and the right end, which stops
+        # two cells before the edge.
+        room = (self.cols - self._message_column() - display_width(self._flash) - 4
+                - display_width(self._status_right("")))
+        return self._status_right(fit_middle(folder, max(1, room)))
+
+    def _status_right(self, folder):
+        """The right end of the status bar, ``folder`` in place of the path."""
+        key, place, _folder, dirty = self._where
+        if folder is not None:
+            place = t("where.other", folder=folder)
+        return t("status.right", key=key, where=place, dirty=dirty)
+
+    def _message_column(self):
+        """Where the message of the status bar starts: after the kind of the
+        focused widget."""
+        w = self.focused()
+        return 2 + display_width(w.kind.upper() if w else "")
+
+    def _flash_path(self, msg_id, path, **kw):
+        """Flash the message ``msg_id`` with ``path`` in it, the path cut in
+        the middle where the row is too short for it."""
+        right = self._status_right("…" if self._where[2] is not None else None)
+        room = (self.cols - self._message_column() - 4 - display_width(right)
+                - display_width(t(msg_id, path="", **kw)))
+        self.flash(t(msg_id, path=fit_middle(path, max(20, room)), **kw))
 
     def __init__(self, draft, *, out=None, cols=None, rows=None, transport=None):
         themes.THEMES[DRAFT_KEY] = draft.palette()
@@ -364,6 +420,7 @@ class ThemeBuilder(App):
         self.too_small = False
         self._key = None                # key of the selected list item
         self._hex_fresh = False         # the hex field holds what the editor put there
+        self.actions.add("app.quit", lambda *_: self.request_quit(), priority=20)
         self._build()
         self.key_capture = self._capture_key
         self.mouse_capture = self._capture_mouse
@@ -373,11 +430,15 @@ class ThemeBuilder(App):
         self._focus(self.list)
 
     def about_lines(self):
-        """The About box: the program's name and version, and the library's."""
-        import console_ui
         from . import __version__
-        return [t("app.about.name", version=__version__),
-                t("app.about.made", version=console_ui.__version__)]
+        return self.about_rows("Theme Builder", "ConTHEME", __version__) + [
+            "(c) 2026 by dprezzz of DEF IT"]
+
+    def pick_theme(self):
+        """Theme of the system menu. The theme on the screen is the draft, so
+        another one is opened to be edited (Open); the picker of the library
+        would offer the draft itself and write it into the config file."""
+        self.cmd_open()
 
     # ---- building -----------------------------------------------------------
     def _build(self):
@@ -436,14 +497,14 @@ class ThemeBuilder(App):
                  "F2": self.cmd_save_as, "F3": self.cmd_edit_colour, "F4": self.cmd_same_role,
                  "F5": self.cmd_copy, "F6": self.cmd_paste, "F7": self.cmd_check,
                  "F8": self.cmd_inherit, "F9": self.cmd_toggle_start}
-        for i in range(5):
+        for i in range(6):
             table["ALT_%d" % (i + 1)] = (lambda n: (lambda: self.cmd_tab(n)))(i)
         return table
 
     def _dialog_actions(self):
         def box(kind):
             return lambda app, b: app.message_box(kind, t("ex.dlg." + kind).rstrip("…"),
-                                                  t("ex.dlg.lines"))
+                                                  t("ex.dlg.lines", part="dialog." + kind))
         return {
             "info": box("info"), "success": box("success"), "warning": box("warning"),
             "danger": box("danger"),
@@ -500,7 +561,8 @@ class ThemeBuilder(App):
                 item(t("menu.tab.form"), lambda: self.cmd_tab(1), "Alt+2"),
                 item(t("menu.tab.windows"), lambda: self.cmd_tab(2), "Alt+3"),
                 item(t("menu.tab.text"), lambda: self.cmd_tab(3), "Alt+4"),
-                item(t("menu.tab.dialog"), lambda: self.cmd_tab(4), "Alt+5")]),
+                item(t("menu.tab.dialog"), lambda: self.cmd_tab(4), "Alt+5"),
+                item(t("menu.tab.choices"), lambda: self.cmd_tab(5), "Alt+6")]),
         ]
 
     # ---- the draft ------------------------------------------------------------
@@ -574,10 +636,22 @@ class ThemeBuilder(App):
 
     def _selected(self):
         it = self.current_item()
-        self._key = it.key if it else None
+        key = it.key if it else None
+        chosen = key != self._key
+        self._key = key
         self._sync_editor()
         self._update_status()
         self._update_menus()
+        if chosen:
+            self._show_sample()
+
+    def _show_sample(self):
+        """Open the tab with the sample of the selected part, unless the open
+        tab holds one already. Other parts leave the tabs as they are."""
+        it = self.current_item()
+        tabs = samples.tabs_of(it.part) if it is not None and it.part else ()
+        if tabs and self.tabs.sel not in tabs:
+            self.tabs.select(tabs[0], self)
 
     def select_key(self, key):
         """Select the list item ``key`` (the filter is cleared when it hides
@@ -614,6 +688,9 @@ class ThemeBuilder(App):
         if item.kind == "part":
             n = len(self.draft.parts.get(item.part, {}))
             segs = [("  " + item.part, accent)]
+            like = _like_of(item.part)
+            if like != item.part:
+                segs.append(("  " + t("list.like", like=like), fg if on else "textMuted"))
             if n:
                 segs.append(("  " + t("list.own", n=n), fg if on else "textMuted"))
             return segs
@@ -621,12 +698,18 @@ class ThemeBuilder(App):
         if item.kind == "role":
             return [("  ", fg), ("██", row.colour), (" %-17s" % row.slot, fg),
                     (row.value, fg if on else dim)]
+        mark = " " if model.has_effect(item.part, row.slot) else NO_EFFECT_MARK
+        muted = fg if on else "textMuted"
         if row.own:
             value = ("= " + row.value) if row.via else row.value
-            return [("   ", fg), ("██", row.colour), (" %-12s " % row.slot, fg), (value, fg)]
-        src = row.via or row.value
-        return [("   ", fg), ("██", row.colour), (" %-12s " % row.slot, fg if on else dim),
-                ("%s %s" % (t("list.inherited"), src), fg if on else dim)]
+            return [("   ", fg), ("██", row.colour), (" %-11s" % row.slot, fg),
+                    (mark + " ", muted), (value, fg)]
+        if row.origin == "like":
+            src = t("list.from", like=_like_of(item.part))
+        else:
+            src = "%s %s" % (t("list.inherited"), row.via or row.value)
+        return [("   ", fg), ("██", row.colour), (" %-11s" % row.slot, fg if on else dim),
+                (mark + " ", muted), (src, fg if on else dim)]
 
     def _list_keys(self, widget, key, app):
         """Type-ahead: a printable key on the list goes to the filter."""
@@ -783,6 +866,7 @@ class ThemeBuilder(App):
             self.flash(t("msg.not_colour"))
             return False
         self._hex_fresh = True
+        self._show_sample()             # Enter or F3 on the row that is selected
         return self._focus(self.hex)
 
     def cmd_same_role(self):
@@ -908,7 +992,7 @@ class ThemeBuilder(App):
         if same_dir(folder, bundled_dir()):
             self.message_box("info", t("dlg.bundled.title"), t("dlg.bundled.text", path=path))
         self.refresh()
-        self.flash(t("msg.saved", path=path))
+        self._flash_path("msg.saved", path)
         return True
 
     def _register_saved(self, path):
@@ -999,7 +1083,7 @@ class ThemeBuilder(App):
             cfg = config.load()
             cfg["theme"] = d.key
             config.save(cfg)
-        self.flash(t("msg.default_set", key=d.key, path=p))
+        self._flash_path("msg.default_set", p, key=d.key)
         return True
 
     # ---- other themes -----------------------------------------------------------------
@@ -1089,7 +1173,12 @@ class ThemeBuilder(App):
                 line = t("status.role", role=it.label, value=row.colour)
             elif it.kind == "slot":
                 kw = {"part": it.part, "slot": it.label, "value": row.value}
-                if row.own:
+                state = t("status.state.own" if row.own else "status.state.inherited")
+                if not model.has_effect(it.part, it.label):
+                    line = t("status.no_effect", state=state, mark=NO_EFFECT_MARK, **kw)
+                elif it.part in model.KIND_BOXES and it.label == "fg":
+                    line = t("status.blank_only", state=state, **kw)
+                elif row.own:
                     line = t("status.own", **kw)
                 elif row.origin == "like":
                     line = t("status.from_like", like=_like_of(it.part), **kw)
@@ -1112,6 +1201,7 @@ class ThemeBuilder(App):
         self.status_line = line
         d = self.draft
         where = os.path.dirname(os.path.abspath(d.source)) if d.source else self.folder
+        place, folder = "", None
         if not where:
             place = t("where.none")
         elif same_dir(where, bundled_dir()):
@@ -1119,9 +1209,8 @@ class ThemeBuilder(App):
         elif same_dir(where, themes.user_dir()):
             place = t("where.user")
         else:
-            place = t("where.other", folder=where)
-        self.STATUS_KEYS = t("status.right", key=d.key, where=place,
-                             dirty=t("status.dirty") if d.dirty else "")
+            folder = where
+        self._where = (d.key, place, folder, t("status.dirty") if d.dirty else "")
 
     # ---- size -------------------------------------------------------------------------
     def _fit_size(self):
@@ -1192,7 +1281,6 @@ def same_file(a, b):
 
 
 def _like_of(part):
-    """The part a registered part was registered like (``register_part``
-    keeps it; the framework has no public reader for it)."""
-    reg = getattr(themes, "_REGISTERED", {}).get(part)
-    return reg[0] if reg and reg[0] else part
+    """The part ``part`` follows: its template (``dialog`` for
+    ``dialog.danger``) or the part it was registered like; else itself."""
+    return themes.like_of(part) or part

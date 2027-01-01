@@ -141,7 +141,9 @@ fn edge_cells(at: &Bound<'_, pyo3::types::PyList>, mask: i64) -> PyResult<Vec<(u
 // the GIL turns it on when it imports this (PyO3's default is false).
 #[pymodule(gil_used = true)]
 fn console_ui_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    // Cargo writes a pre-release as 1.2.0-beta.1, the Python package as 1.2.0b1.
+    let version = env!("CARGO_PKG_VERSION").replace("-alpha.", "a").replace("-beta.", "b").replace("-rc.", "rc");
+    m.add("__version__", version)?;
     m.add("CORE_ABI", conui_core::CORE_ABI)?;
     // what a panic in a kernel is raised as (a BaseException: PyO3 catches
     // the panic where the call entered Rust; the release profile unwinds)
@@ -165,7 +167,7 @@ fn console_ui_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(image::scale_rgba, m)?)?;
     m.add_function(wrap_pyfunction!(image::jpeg_rgba, m)?)?;
     m.add_function(wrap_pyfunction!(gfx::image_cells, m)?)?;
-    m.add_function(wrap_pyfunction!(gfx::sixel, m)?)?;
+    m.add_function(wrap_pyfunction!(gfx::sixel_palette, m)?)?;
     m.add_function(wrap_pyfunction!(diff::line_opcodes, m)?)?;
     m.add_class::<syntax::SyntaxEngine>()?;
     m.add_function(wrap_pyfunction!(syntax::syntax_new, m)?)?;

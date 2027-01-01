@@ -85,6 +85,7 @@ from console_ui.widgets_window import Desk, Window
 
 from conmux import control
 from conmux import desk_link
+from conmux import common_ui
 from conmux import desk_menu
 from conmux import desk_poll
 from conmux import desk_store
@@ -112,12 +113,13 @@ CLIPS = 20
 
 class DeskApp(App):
     """The desk's app: the menu bar on row 0 (``chrome = "one-row"``, the
-    desk's own menus, no system menu), no tick (terminals, timers and
+    system menu and the desk's own menus), no tick (terminals, timers and
     resizes wake the loop), bracketed paste."""
 
     chrome = "one-row"
     show_size = False
     LOGO = "CONMUX"
+    LOGO_PICTURE = True
     tick_interval = None
     idle_repaint = "auto"
     fps = 60
@@ -137,6 +139,11 @@ class DeskApp(App):
         self.intro = None
         self.intro_fade = False
         self.caret_blink = 0
+
+    about_lines = common_ui.about_lines
+
+    def system_menu_items(self):
+        return common_ui.system_menu(App.system_menu_items(self), "detach all")
 
     def menus(self):
         src = self.menu_source
@@ -325,7 +332,10 @@ class SessionDesk(object):
         app.add(self.desk)              # the one focus stop: the windows' children are not
         app.key_capture = self.capture
         app.on_resize = self._place
-        app.menu_source = lambda: desk_menu.menubar(self)
+        app.menu_source = lambda: [(app.SYSTEM_MENU_LABEL, app.system_menu_items())] \
+            + desk_menu.menubar(self)
+        app.actions.add("app.quit", lambda *_: self.quit(), priority=20)
+        app.help = desk_menu.keys_lines(desk_key)
         app.on_copy = self._copied
         app.ONE_ROW_KEYS = "%s: menu" % desk_key
         self._place(app)
@@ -636,7 +646,7 @@ class SessionDesk(object):
     def menu(self):
         """What the desk key does: the menu bar opens on Session."""
         if not self.quitting:
-            self.app.open_menubar(0)
+            self.app.open_menubar(1)        # the system menu is before it
 
     def active_slot(self):
         win = self.desk.active()

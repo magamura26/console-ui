@@ -896,8 +896,9 @@ class Programs(unittest.TestCase):
             r.type(*"exit")
             r.type("ENTER")
             yield r.has("[exited 0]")
-        rig = _run(self, ["bash", "--norc", "--noprofile", "-i"], script,
-                   cols=60, rows=12, env={"PS1": "PROMPT> "})
+        # an interactive bash keeps its history in the home folder of the user
+        rig = _run(self, ["bash", "--norc", "--noprofile", "-i"], script, cols=60, rows=12,
+                   env={"PS1": "PROMPT> ", "HISTFILE": os.devnull, "HOME": tempfile.gettempdir()})
         self.assertIn("PROMPT> echo $((6*7))", rig.text())
 
     @unittest.skipUnless(_have("vim"), "vim is not installed")

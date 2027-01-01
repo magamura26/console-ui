@@ -276,6 +276,9 @@ def app_sequence():
                 mock.patch.object(Screen, "plain", False):
             app = fixture_app.build()
             app.intro, app.intro_fade = None, False
+            # 2.14 drew the system menu behind the app's own menus
+            app.system_menu = False
+            app.menubar = list(app.menubar) + [(app.SYSTEM_MENU_LABEL, app.system_menu_items())]
             t = app.transport = _Capture(100, 34)
             app.caret_blink = 0.0
             app.fps = 0

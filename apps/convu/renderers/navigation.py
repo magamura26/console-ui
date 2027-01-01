@@ -1,8 +1,6 @@
 """Navigation commands shared by Convu menus and shortcuts."""
 
-import os
-from datetime import datetime
-
+from console_ui.searchbox import PatternCheck
 from console_ui.widgets import TextInput
 
 from ..core.document import safe
@@ -49,9 +47,11 @@ def _submit(app, doc, text, backwards, again=False):
 
 
 def find(app, doc, backwards=False):
-    """A bottom field keeps source matches visible while the user types."""
+    """A bottom field keeps source matches visible while the user types. A
+    pattern has two rows below it, for what is wrong with it."""
     _leave_picture(app, doc)
     field = TextInput(0, 0, value=doc.state.query)
+    check = PatternCheck(field, doc.view.encoding)
     if field.value:
         field.sel_anchor = 0
     view = doc.widget
@@ -84,15 +84,23 @@ def find(app, doc, backwards=False):
 
     def draw(scr):
         field.y, field.w = scr.rows - 1, scr.cols
+        if check.active and scr.rows > 3:
+            field.y -= 2
         field.label = "Find (re: / hex:)" if scr.cols >= 38 else "Find"
         field.draw(scr, app.palette, app, True)
+        if field.y < scr.rows - 1:
+            scr.fill(0, field.y + 1, scr.cols, 2, " ", "text", "winBg")
+            check.draw(scr, 1, field.y + 1, scr.cols - 2, "textMuted", "winBg")
 
     def handle(ev):
         nonlocal timer
         if ev in ("ESCAPE", "CTRL_C", "CTRL_Q"):
             return None
         if ev == "ENTER":
-            return field.value
+            return field.value if check.error() is None else app._CONTINUE
+        if ev == "F1":
+            check.examples(app)
+            return app._CONTINUE
         before = field.value
         if isinstance(ev, tuple):
             if ev[0] == "MOUSE_DOWN" and ev[2] == field.y:
@@ -178,26 +186,3 @@ def outline(app, doc):
             doc.preview.scroll_to_heading(index)
         else:
             doc.view.goto_line(entries[index][0])
-
-
-def info(app, doc):
-    source = getattr(doc, "buffer", None) or doc.source
-    rows = [safe(doc.path), f"Size  {source.size:,} bytes", f"Encoding  {doc.view.encoding}"]
-    if getattr(doc, "dirty", False):
-        rows.append("Modified in memory")
-    if doc.state.mode == "editor":
-        rows.append(f"Byte  {doc.buffer.cursor}")
-    elif doc.state.mode == "image" and doc.picture is not None:
-        width, height = doc.picture.pixels
-        rows.append(f"Picture  {doc.image.format}, {width:,} x {height:,} pixels")
-    elif doc.widget is doc.view:
-        rows.append(f"Byte  {doc.view.visible_range()[0]}")
-    else:
-        rows.append(f"Preview row  {doc.preview.top + 1}")
-    if not doc.virtual:
-        try:
-            modified = datetime.fromtimestamp(os.stat(doc.path).st_mtime)
-            rows.append(f"Modified  {modified:%Y-%m-%d %H:%M:%S}")
-        except (OSError, ValueError, OverflowError):
-            rows.append("Modified  unavailable")
-    app.message_box("info", "File info", rows)

@@ -15,8 +15,29 @@ developer tool for running the suite; nothing under `console_ui/` imports it.
 accelerator in `rust/` is optional and must never be required: every code path
 has a pure-Python equivalent with the same output, byte for byte.
 
+The compiled modules are built from crates, which are compiled into them
+(`rust/README.md`). No new crate without agreement; after a change of
+`rust/Cargo.lock` run `python tools/rust_licenses.py --write`, then `--check`.
+
 The oldest supported Python is 3.9; `tests/test_python_floor.py` rejects newer
 syntax and standard-library calls.
+
+ConNAV (`apps/connav`) is the one application that requires a Rust engine of
+its own (`rust/connav-core`, `rust/connav-py`). The Python side keeps the
+dependency rule; the rule that the Rust core is optional does not apply to it.
+Its boundary rules:
+
+- The engine owns the data and the threads; Python draws and asks.
+- `unsafe` code is only under `sys/` in `connav-core`.
+- `apps/connav` makes no file-system call outside `core/state.py`.
+- The Python side starts external programs only in `core/programs.py`.
+  Shells run in console_ui's `ShellTerminal`; the `ssh` of an SFTP site is
+  started by the engine.
+- Crates are small and pure Rust: `regex-automata`, `libc`, `sha2`, `md-5`,
+  `crc32fast`, `miniz_oxide`, `windows-sys`, `bzip2` (with its Rust back end)
+  and `lzma-rust2`, and for the secret store `argon2`, `chacha20poly1305`,
+  `getrandom` and `zeroize`. A crate that needs a C compiler is not taken,
+  with one exception: `ring`, for the TLS of FTP sites (`suppaftp`, `rustls`).
 
 ## Run the tests
 

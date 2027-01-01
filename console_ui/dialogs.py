@@ -41,22 +41,22 @@ No ``HINTS`` registration and no ``PROPS``: nothing here is a registered widget
 import math
 import os
 import time
-from .folder_tree import FolderTree
 
 from . import i18n
 from .actions import DEFAULT_KEYMAP, widget_action
-from .screen import BOLD, BOX, Screen, display_width
-from .themes import part as _tpart
-from .widgets import ListBox, Select, TextInput, Widget, _nav
+from .screen import BOLD, BOX, UNDERLINE, Screen, display_width
+from .themes import KINDS, kind_part, part as _tpart
+from .widgets import TextInput, Widget, _nav, draw_field, parse_hotkey
 from .widgets_ext import HighlightListBox, SearchInput
 
 __all__ = [
     "HotkeyBar", "fuzzy_score", "fuzzy_filter", "match_filter", "scan_dir",
     "input_box", "buttons_box", "confirm", "choose", "file_dialog", "command_palette",
     "help_popup", "keys_dialog", "form_dialog", "progress_dialog", "ProgressDialog",
+    "ICONS", "message_box_size", "draw_message_box", "toast_width", "draw_toast",
 ]
 
-# Icon per message role, mirroring message_box's mapping.
+#: The icon of each kind of message (``themes.KINDS``), in a box and a toast.
 ICONS = {"info": "ℹ", "success": "✓", "warning": "⚠", "danger": "✕"}
 
 
@@ -189,12 +189,22 @@ class HotkeyBar:
 
     Entries are laid out left to right, ``GAP`` blanks apart, starting one
     column in; an entry that would not fit is dropped rather than clipped, so
-    the row never ends in half a label. Nothing is reserved on the right.
+    the row never ends in half a label. ``status`` is a text at the right
+    end (``App.hotkeys_status`` sets it for the app's bar, and puts back
+    what a bar the app was handed had before); the entries end
+    ``GAP`` blanks before it, and without one nothing is reserved on the
+    right.
 
     This is a drawing helper, not a ``Widget``: it has no ``kind``, is not in
-    ``app.widgets`` and never takes focus. ``key_at()`` is provided so a
-    consumer that wants clickable F-keys can route a MOUSE_DOWN on the last
-    row itself; the runtime does not wire that up.
+    ``app.widgets`` and never takes focus. With ``App.chrome = "hotkeys"`` a
+    left press on an entry runs it: the action of an entry that has an id in
+    ``action_ids``, else the key the entry names. Its key text is read back
+    into the name the keyboard reports, and only such a name is sent:
+    ``F5``, what ``actions.key_text`` shows for a key (``Ctrl+K``,
+    ``Num+``), ``Esc``, ``Del``, ``Ins`` and the caret form ``^O``; a chord,
+    a single character, ``Space`` and a word that names no key are not
+    pressed. ``key_at()`` and ``action_at()`` are there for a consumer that
+    draws a bar elsewhere.
     """
 
     DEFAULT_KEYS = (("F1", "hotkey.help"), ("F2", "hotkey.menu"),
@@ -205,6 +215,11 @@ class HotkeyBar:
     #: ``label_fg`` when they are None; ``App`` sets it before each draw.
     #: None paints the part's defaults (``winBg2``, ``hotkey``, ``text``).
     palette = None
+
+    #: Text drawn at the right end of the row, one column in, in the colour
+    #: of the labels; "" draws none. It is cut with an ellipsis when it is
+    #: wider than half the row.
+    status = ""
 
     def __init__(self, y, keys=None, bg=None, key_fg=None, label_fg=None):
         self.y = y
@@ -259,13 +274,27 @@ class HotkeyBar:
         ``cols``. ``x1`` is exclusive and covers ``"F1 Help"`` as one span."""
         out = []
         x = 1
+        end = max(0, cols - 1)
+        sx, sw = self.status_span(cols)
+        if sw:
+            end = max(0, sx - self.GAP)
         for key, label in self.keys:
             wd = display_width("%s %s" % (key, label))
-            if x + wd > max(0, cols - 1):
+            if x + wd > end:
                 break
             out.append((x, x + wd, str(key), str(label)))
             x += wd + self.GAP
         return out
+
+    def status_span(self, cols):
+        """``(x, width)`` of ``status`` on a row of ``cols`` columns: at the
+        right end, one column in, at most half the row. ``(cols, 0)`` when
+        there is no status or no room."""
+        text = str(self.status or "")
+        wd = min(display_width(text), max(0, cols // 2 - 1)) if text else 0
+        if wd < 1:
+            return cols, 0
+        return cols - 1 - wd, wd
 
     def text(self, cols):
         """The row as a plain string (no colors), for tests and consumers.
@@ -298,6 +327,9 @@ class HotkeyBar:
         for x0, _x1, key, label in self.spans(scr.cols):
             scr.text(x0, yy, key, key_fg, bg, BOLD)
             scr.text(x0 + display_width(key) + 1, yy, label, label_fg, bg)
+        sx, sw = self.status_span(scr.cols)
+        if sw:
+            scr.text(sx, yy, str(self.status), label_fg, bg, 0, clip=sw, ellipsis=True)
 
 
 # ---------------------------------------------------------------------------
@@ -429,19 +461,19 @@ class _Win:
         return False
 
 
-def _frame(scr, x, y, w, h, title, bg=None, pal=None):
+def _frame(scr, x, y, w, h, title, bg=None, pal=None, part="dialog"):
     """Shadowed box with ``title`` on the top border — message_box's chrome.
-    Colours are the part "dialog" under the palette ``pal``; ``bg`` None is
+    Colours are the part ``part`` under the palette ``pal``; ``bg`` None is
     its ``bg`` slot."""
     if bg is None:
-        bg = _tpart(pal, "dialog", "bg")
-    border = _tpart(pal, "dialog", "border")
+        bg = _tpart(pal, part, "bg")
+    border = _tpart(pal, part, "border")
     scr.shadow(x, y, w, h)
     scr.box(x, y, w, h, border, bg, "single")
     if title:
         scr.fill(x + 1, y, w - 2, 1, BOX["single"]["h"], border, bg)
         scr.text_center(x, y, w, " " + Screen.fit(str(title), max(0, w - 4)) + " ",
-                        _tpart(pal, "dialog", "titleFg"), _tpart(pal, "dialog", "titleBg"),
+                        _tpart(pal, part, "titleFg"), _tpart(pal, part, "titleBg"),
                         BOLD)
 
 
@@ -487,17 +519,6 @@ def _draw_buttons(scr, x, by, w, buttons, sel, pal=None):
         scr.text(x0, by, lab, on_fg if on else fg,
                  on_bg if on else bg, BOLD if on else 0)
     return rects
-
-
-def _nested(app, draw, fn):
-    """Run ``fn`` — which opens an overlay of its own (``app.popup_list``) —
-    from inside a dialog, and put this dialog's ``draw`` back as the overlay
-    afterwards. Without this the nested popup's ``finally`` would leave
-    ``app.overlay = None`` and the dialog would stop painting."""
-    try:
-        return fn()
-    finally:
-        app.overlay = draw
 
 
 def _lines_of(text):
@@ -571,22 +592,117 @@ def input_box(app, title, prompt, value="", masked=False):
 # ---------------------------------------------------------------------------
 # buttons_box — the message-box template, and confirm on top of it
 # ---------------------------------------------------------------------------
+def message_box_size(title, lines, buttons=(), icon=None, *, pad=8, min_w=28):
+    """``(w, h)`` that ``buttons_box`` gives a box without a logo before it
+    is fitted to the screen; arguments as there. ``App.message_box`` uses
+    ``pad=6, min_w=24``."""
+    lines = _lines_of(lines)
+    extra = 1 if icon else 0
+    w = max([display_width(str(title)) + 8, min_w,
+             sum(display_width(str(b)) + 6 for b in buttons)]   # the row and the frame
+            + [display_width(l) + pad + extra for l in lines])
+    return w, len(lines) + 5
+
+
+def draw_message_box(scr, x, y, w, h, title, lines, buttons=(), sel=None, *,
+                     icon=None, role=None, fill=True, t=None, art=None):
+    """Paint one message box at ``(x, y)``, ``w`` x ``h`` cells and its
+    shadow: frame, ``title``, ``icon``, ``lines`` (a string or a list) and
+    the button row. ``buttons_box`` paints every frame with this; a page may
+    call it from a ``draw`` to show a box in place, without a loop. Takes no
+    input.
+
+    ``role`` of ``themes.KINDS`` picks the theme part ``dialog.<role>`` for
+    everything but the buttons, which are the part ``button``. None, no kind,
+    is the plain part ``dialog``; any other role is ``dialog`` too, with the
+    icon in that role. ``icon`` None draws none; ``ICONS[role]`` is the one of
+    a kind. ``sel`` is the index of the highlighted button (None the last
+    one, -1 none). ``t`` is the palette. ``fill=False`` leaves the frame's
+    own blank cells inside.
+
+    ``art=(columns, rows, paint)`` takes the place of the icon, the lines
+    centred beside it: ``paint(scr, x, y, bg)`` draws it."""
+    lines = _lines_of(lines)
+    buttons = tuple(str(b) for b in buttons)
+    part = kind_part("dialog", role)
+    bg = _tpart(t, part, "bg")
+    _frame(scr, x, y, w, h, title, pal=t, part=part)
+    if fill:
+        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", _tpart(t, part, "fg"), bg)
+    ty = y + 2
+    if art:
+        cols, rows, paint_art = art
+        paint_art(scr, x + 3, y + 2, bg)
+        tx = x + 3 + cols + 3
+        ty += max(0, (rows - len(lines)) // 2)
+    else:
+        # An icon may draw 2 columns wide: keep two cells between it and the text.
+        tx = x + (5 if icon else 4)
+        if icon:
+            own = role and role not in KINDS
+            scr.put(x + 2, y + 2, icon, role if own else _tpart(t, part, "icon"), bg, BOLD)
+    dim = _tpart(t, part, "dim")
+    for i, l in enumerate(lines):
+        if ty + i >= y + h - 2:
+            break
+        scr.text(tx, ty + i, l, dim, bg, 0,
+                 clip=w - (tx - x) - 2, ellipsis=True)
+    _draw_buttons(scr, x, y + h - 2, w, buttons,
+                  len(buttons) - 1 if sel is None else sel, t)
+
+
+def _toast_icon(role):
+    return ICONS.get("danger" if role == "error" else role, "•")
+
+
+def toast_width(text, role="info"):
+    """The columns a toast with ``text`` takes; it is three rows high."""
+    return display_width(str(text)) + display_width(_toast_icon(role)) + 6
+
+
+def draw_toast(scr, x, y, w, text, role="info", *, t=None):
+    """Paint one toast at ``(x, y)``, ``w`` columns by three rows and its
+    shadow: frame, icon and ``text``, cut to ``w``. ``App.toast`` shows its
+    toasts with this; a page may call it from a ``draw`` for one that stays.
+
+    ``role`` of ``themes.KINDS`` (``"error"`` is ``"danger"``) picks the theme
+    part ``toast.<role>`` under the palette ``t``. Any other role takes the
+    ``bg`` of ``toast`` and is itself the colour of frame, icon and text."""
+    if role == "error":
+        role = "danger"
+    part = kind_part("toast", role)
+    bg = _tpart(t, part, "bg")
+    border = mark = fg = role
+    if role in KINDS:
+        border, mark, fg = (_tpart(t, part, slot) for slot in ("border", "icon", "fg"))
+    icon = _toast_icon(role)
+    scr.shadow(x, y, w, 3)
+    scr.box(x, y, w, 3, border, bg, "single")
+    scr.put(x + 2, y + 1, icon, mark, bg, BOLD)
+    tx = x + 2 + display_width(icon) + 2    # icon may draw 2 columns wide
+    scr.text(tx, y + 1, str(text), fg, bg, BOLD, clip=max(0, x + w - 1 - tx), ellipsis=True)
+
+
 def buttons_box(app, title, lines, buttons, default=None, icon=None, role=None,
-                hotkeys=None, escape=None, pad=8, min_w=28, fill=True, *, logo=None):
+                hotkeys=None, escape=None, pad=8, min_w=28, fill=True, *, logo=None,
+                picture=None):
     """Modal message box with a button row. Returns the chosen button's
     **index**, or ``escape`` (default ``None``) when dismissed with ESC.
 
     The one template every message-box-style dialog shares: shadowed frame,
-    ``title`` on the top border, an optional ``icon`` (coloured with ``role``)
-    in the left margin, ``lines`` (a string or a list) beside it and a centred
-    button row on the last interior row. ←/→/↑/↓/Tab/Shift-Tab move the
+    ``title`` on the top border, an optional ``icon`` in the left margin,
+    ``lines`` (a string or a list) beside it and a centred button row on the
+    last interior row, painted by ``draw_message_box``, which says what
+    ``role`` colours: a kind of message, or None for a box without a kind
+    (the About box). ←/→/↑/↓/Tab/Shift-Tab move the
     highlight (starting on ``default``, the last button when ``None``), ENTER
     or Space activates it, a click on a button activates it.
 
     ``hotkeys`` is ``{char: index}``: a single printable key that appears in
     it answers at once (``confirm`` builds first-letter and y/n hotkeys from
     it). ``pad`` and ``min_w`` set the width rule — ``max(title + 8, longest
-    line + pad, min_w)`` — so a caller can keep an existing geometry.
+    line + pad, min_w, button row + 2)`` — so a caller can keep an existing
+    geometry.
     ``fill=False`` skips the interior clear, leaving the frame's own blank
     cells (what ``App.message_box`` always painted).
 
@@ -596,50 +712,49 @@ def buttons_box(app, title, lines, buttons, default=None, icon=None, role=None,
     100 x 30 cells or more, else 16, and none (the box as without a logo)
     when the box with even the small one would not fit. None, the default,
     draws no logo.
+
+    ``picture`` names a logo to show as a picture instead
+    (``console_ui.logo.PICTURES``), in the same place. Who draws it says
+    ``App.graphics_protocol``: the terminal (kitty, sixel), else quarter
+    blocks. Its room is the largest of ``PICTURE_BOXES`` that the screen has
+    space for; without space for the smallest, or when the file cannot be
+    decoded in ``PICTURE_SECONDS``, the box is the one without a logo.
     """
     lines = _lines_of(lines)
     buttons = tuple(str(b) for b in buttons)
     n = len(buttons)
     state = {"btn": n - 1 if default is None else int(default) % n}
     hotkeys = dict(hotkeys or {})
+    min_w = max(min_w, sum(display_width(b) + 6 for b in buttons))      # the row and the frame
     win = _Win()
+    shown = _Picture(app, picture) if picture else None
 
     def geom(scr):
+        room = shown.room(scr.cols, scr.rows, title, lines, min_w) if shown else None
+        if room:
+            return win.rect(scr, *_picture_box(room, title, lines, min_w))
         size = _logo_size(logo, scr.cols, scr.rows, title, lines, min_w) if logo else None
         if size:
             w, h = _logo_box(size, title, lines, min_w)
             return win.rect(scr, w, h)
-        extra = 1 if icon else 0
-        w = max(display_width(str(title)) + 8,
-                *([display_width(l) + pad + extra for l in lines] + [min_w]))
-        return win.rect(scr, w, len(lines) + 5)
+        return win.rect(scr, *message_box_size(title, lines, buttons, icon,
+                                               pad=pad, min_w=min_w))
+
+    def art(scr):
+        room = shown.room(scr.cols, scr.rows, title, lines, min_w) if shown else None
+        if room:
+            return room + (lambda s, ax, ay, bg: shown.draw(s, ax, ay, room, bg),)
+        size = _logo_size(logo, scr.cols, scr.rows, title, lines, min_w) if logo else None
+        if size:
+            from . import logo as _logo
+            return size, size // 2, lambda s, ax, ay, bg: _logo._paint(
+                s, ax, ay, _logo.cells(logo, size))
+        return None
 
     def draw(scr):
         x, y, w, h = geom(scr)
-        pal = app.palette
-        bg = _tpart(pal, "dialog", "bg")
-        _frame(scr, x, y, w, h, title, pal=pal)
-        if fill:
-            scr.fill(x + 1, y + 1, w - 2, h - 2, " ", _tpart(pal, "dialog", "fg"), bg)
-        size = _logo_size(logo, scr.cols, scr.rows, title, lines, min_w) if logo else None
-        ty = y + 2
-        if size:
-            from . import logo as _logo
-            _logo._paint(scr, x + 3, y + 2, _logo.cells(logo, size))
-            tx = x + 3 + size + 3
-            ty = y + 2 + max(0, (size // 2 - len(lines)) // 2)
-        else:
-            # An icon may draw 2 columns wide: keep two cells between it and the text.
-            tx = x + (5 if icon else 4)
-            if icon:
-                scr.put(x + 2, y + 2, icon, role or "info", bg, BOLD)
-        dim = _tpart(pal, "dialog", "dim")
-        for i, l in enumerate(lines):
-            if ty + i >= y + h - 2:
-                break
-            scr.text(tx, ty + i, l, dim, bg, 0,
-                     clip=w - (tx - x) - 2, ellipsis=True)
-        _draw_buttons(scr, x, y + h - 2, w, buttons, state["btn"], pal)
+        draw_message_box(scr, x, y, w, h, title, lines, buttons, state["btn"],
+                         icon=icon, role=role, fill=fill, t=app.palette, art=art(scr))
 
     def handle(ev):
         if isinstance(ev, tuple):
@@ -664,6 +779,97 @@ def buttons_box(app, title, lines, buttons, default=None, icon=None, role=None,
         return app._CONTINUE
 
     return app.modal(handle, draw)
+
+
+#: Room for a logo shown as a picture, columns by rows: the largest one the
+#: screen has space for is taken. A picture that is square keeps its shape in it.
+PICTURE_BOXES = ((50, 23), (40, 18), (32, 15), (24, 11), (18, 8))
+#: Seconds a picture may take to be made ready; without one the box has no logo.
+PICTURE_SECONDS = 0.5
+#: Pixels of a character cell where the terminal does not tell: what
+#: Windows Terminal counts for sixel, and ``Image.cell_px``.
+_CELL_PIXELS = (10, 20)
+
+
+class _Picture:
+    """The logo ``name`` in a dialog of ``app``: an ``Image`` for each room,
+    protocol and cell size it is shown in."""
+
+    def __init__(self, app, name):
+        self.app, self.name = app, name
+        self._made = {}
+
+    def room(self, cols, rows, title, lines, min_w):
+        """The ``(columns, rows)`` out of ``PICTURE_BOXES`` for a screen of
+        ``cols`` x ``rows`` cells, or None."""
+        for room in PICTURE_BOXES:
+            w, h = _picture_box(room, title, lines, min_w)
+            if w + 2 <= cols and h + 1 <= rows:
+                return room if self._image(room) is not None else None
+        return None
+
+    def _image(self, room):
+        from . import termgfx
+        from .termsize import cell_pixels
+        proto = self.app.graphics_protocol()
+        known, px = termgfx.found(), None
+        if proto == "sixel":
+            px = known is not None and known.cell_pixels or cell_pixels()
+        px = px or _CELL_PIXELS
+        key = (room, proto, px)
+        if key not in self._made:
+            from .imagefmt import ImageError
+            try:
+                self._made[key] = self._make(room, proto, px)
+            except (ImageError, KeyError):
+                self._made[key] = None
+        return self._made[key]
+
+    def _make(self, room, proto, px):
+        from . import logo as _logo
+        from .imagefmt import ImageError
+        from .widgets_image import Image
+        deadline = time.monotonic() + PICTURE_SECONDS
+        if proto == "cells":
+            # two pixels of the file, at least, for each quarter of a cell
+            side = 2 * min(2 * room[0], 4 * room[1])
+        else:
+            side = min(room[0] * px[0], room[1] * px[1])
+        source = _logo.picture(self.name, side, deadline=deadline)
+        if proto == "sixel" and source.w < side:
+            # The terminal does not scale a sixel picture, and enlarging by
+            # repeating pixels leaves steps: twice the size, then averaged.
+            # Without the time for that the steps stay.
+            try:
+                source = source.scaled(source.w * 2, source.h * 2, deadline=deadline).scaled(
+                    side, side, deadline=deadline)
+            except ImageError:
+                pass
+        img = Image(0, 0, room[0], room[1], source=source, mode="quad", protocol=proto)
+        img.cell_px = px
+        img.cell_aspect = px[1] / px[0]
+        return img
+
+    def draw(self, scr, x, y, room, bg):
+        img = self._image(room)
+        img.x, img.y, img.bg = x, y, bg
+        # A picture of the terminal lies over the cells: App switches it off
+        # under a dialog. This one is the dialog's own, and the dialog is the
+        # layer on top (the inspector is above it).
+        on = scr.graphics_enabled
+        scr.graphics_enabled = not self.app._dev_open
+        try:
+            img.draw(scr, self.app.palette, self.app, False)
+        finally:
+            scr.graphics_enabled = on
+
+
+def _picture_box(room, title, lines, min_w):
+    """``(w, h)`` of a ``buttons_box`` with a picture in ``room`` (columns,
+    rows), laid out as ``_logo_box`` does it."""
+    text_w = max([display_width(l) for l in lines] + [0])
+    return (max(display_width(str(title)) + 8, 3 + room[0] + 3 + text_w + 3, min_w),
+            max(room[1], len(lines)) + 5)
 
 
 #: Screen size from which an About box shows the 32-pixel logo.
@@ -821,458 +1027,46 @@ def choose(app, title, items, sel=0, on_highlight=None):
 # ---------------------------------------------------------------------------
 # file_dialog
 # ---------------------------------------------------------------------------
-def file_dialog(app, title, start=".", mode="open", filters=None):
+def file_dialog(app, title, start=".", mode="open", filters=None, *,
+                name="", ask_overwrite=False, links=True):
     """Modal file picker. Returns the chosen path, or None if cancelled.
 
-    Double-click to enter a folder or accept a file. In directory mode
-    Enter accepts the candidate. Double-click browses the lazy tree.
-    Escape stops a running scan before dismissing the dialog.
-    Filters are (label, glob pattern) pairs. No files are created.
+    ``start`` is the folder it opens, or a file in it, which is then under
+    the cursor. When it does not exist, the nearest folder above it opens.
+    ``name`` puts the cursor on the entry of that name in ``start``; a file
+    that has no row, because it is hidden or of another type, is in the field
+    instead. In save mode ``name`` is what the field starts with. It is only a
+    name: of a path the last part counts, so that a name from outside leads to
+    no other folder and no other server.
+    An existing file is returned in save mode only after a warning was on the
+    screen; ``ask_overwrite`` asks on top.
+
+    Double-click to enter a folder or accept a file. In directory mode the
+    dialog is a tree of folders: Enter returns the one under the cursor, a
+    double click opens or closes it, and Escape stops a running scan before
+    it closes the dialog. ``filters``, ``name`` and ``ask_overwrite`` mean
+    nothing there.
+
+    ``links`` says whether the system may be asked where a link in a folder
+    leads. On Windows that logs in to a server when the link holds a path
+    there. True: every link. False: none; a link has a row, but it cannot be
+    entered or chosen. Or a function ``links(path of the link) -> bool`` that is
+    asked for each, on the threads that read the disk, so it must not touch the
+    UI and has to stand two calls at once; an exception counts as False. It is
+    asked for the row, and again right before the system goes by the link: to
+    read a folder behind it or to look at what the user picked. A link that the
+    user types is always followed, and so is one on the way to a place he picks.
+    That is meant for the names he typed: not for the folder a relative path
+    counts from, nor for what the cursor or a completion put into the field. A
+    ``start`` behind a link: False follows it, a function is asked, and after a
+    no the dialog starts in the nearest folder above.
+
+    Filters are (label, glob pattern) pairs. The dialog never writes the
+    chosen file; F7 in save and directory mode creates a folder.
     """
-    return _FileDialog(app, title, start, mode, filters).run()
-
-
-class _FileModel:
-    """The directory being browsed: current path, scanned rows, the active
-    filter, and the navigation / commit rules of the three modes. Pure
-    filesystem logic — nothing here draws or reads events."""
-
-    def __init__(self, start, mode, filters):
-        self.mode = mode if mode in ("open", "save", "dir") else "open"
-        self.pats = [p for _, p in (filters or [])]
-        self.labels = [str(l) for l, _ in (filters or [])]
-        self.filter = 0
-        self.cwd = os.path.abspath(os.path.expanduser(str(start) or "."))
-        if not os.path.isdir(self.cwd):
-            self.cwd = os.path.abspath(os.path.dirname(self.cwd) or ".")
-            if not os.path.isdir(self.cwd):
-                self.cwd = os.getcwd()
-        self.rows = []
-
-    def scan(self):
-        self.rows = scan_dir(self.cwd,
-                             self.pats[self.filter] if self.pats else None,
-                             dirs_only=(self.mode == "dir"))
-        return self.rows
-
-    def index_of(self, name):
-        for i, (_l, n, _d) in enumerate(self.rows):
-            if n == name:
-                return i
-        return None
-
-    def entry_path(self, i):
-        if not (0 <= i < len(self.rows)):
-            return self.cwd
-        name = self.rows[i][1]
-        if name == "..":
-            return os.path.dirname(self.cwd)
-        return os.path.join(self.cwd, name)
-
-    def enter_dir(self, path):
-        """Change into ``path``; returns the name to land on afterwards
-        (the directory just left when going up), else None."""
-        was = self.cwd
-        self.cwd = os.path.abspath(path)
-        if os.path.abspath(path) == os.path.dirname(was):
-            return os.path.basename(was.rstrip(os.sep))
-        return None
-
-    def commit(self, p):
-        """``("done", path)`` to finish with ``path``, ``("enter", path)`` to
-        change into a directory, or ``None`` to stay put."""
-        p = str(p).strip()
-        if not p:
-            return None
-        p = os.path.abspath(os.path.join(self.cwd, os.path.expanduser(p)))
-        if os.path.isdir(p):
-            return ("done", p) if self.mode == "dir" else ("enter", p)
-        if self.mode == "dir":
-            return None
-        if self.mode == "open":
-            return ("done", p) if os.path.isfile(p) else None
-        return ("done", p) if os.path.isdir(os.path.dirname(p)) else None
-
-    def activate(self, i):
-        """ENTER on row ``i``: same result shape as :meth:`commit`."""
-        if not 0 <= i < len(self.rows):
-            return None
-        _label, name, isd = self.rows[i]
-        target = self.entry_path(i)
-        if name == "..":
-            return ("enter", target)
-        if isd:
-            if not os.path.isdir(target):
-                return None
-            return ("done", target) if self.mode == "dir" else ("enter", target)
-        return self.commit(target)
-
-
-class _FileDialog:
-    """The modal: three real widgets over a :class:`_FileModel`, with the
-    geometry, drawing and event handling split into methods."""
-
-    def __init__(self, app, title, start, mode, filters):
-        self.app = app
-        self.title = title
-        self.m = _FileModel(start, mode, filters)
-        self.filters = filters
-        self.focus = 0  # 0 list, 1 path, 2 filter
-        self.nfields = 3 if filters else 2
-        self.lb = ListBox(0, 0, [], w=10, h=3)
-        self.lb.frame = "none"
-        self.pi = TextInput(0, 0, w=10, value="", label=i18n.t("file.path"))
-        self.fs = Select(0, 0, self.m.labels or [i18n.t("file.all")], 0, w=10)
-        self.win = _Win(min_size=(30, 9))
-        if self.m.mode == "dir":
-            self.filters = None
-            self.nfields = 2
-        self.tree = FolderTree(self.m.cwd) if self.m.mode == "dir" else None
-        self.last = self.size = None
-        self.leaf = ""
-        self.generation = 0
-        self.nodes = []
-        self.poll_timer = None
-        self.running = False
-        self.buttons = ["up", "stop", "select", "cancel"] if self.tree else [self.m.mode, "cancel"]
-        self.first_button = self.nfields
-        self.nfields += len(self.buttons)
-        if self.tree:
-            self.tree.expand(self.tree.root)
-            self.project()
-        else:
-            self.rescan()
-
-    def run(self):
-        self.running = True
-        self.schedule_poll()
-        try:
-            return self.app.modal(self.handle, self.draw)
-        finally:
-            self.running = False
-            if self.poll_timer:
-                self.poll_timer.cancel()
-            if self.tree:
-                self.tree.stop()
-
-    def schedule_poll(self):
-        if (
-            self.running
-            and self.tree
-            and self.tree.active
-            and self.tree.active.state == "loading"
-            and self.poll_timer is None
-        ):
-            self.poll_timer = self.app.call_later(0.05, self.poll)
-
-    def poll(self):
-        self.poll_timer = None
-        if self.tree.poll():
-            self.project()
-            return True
-        self.schedule_poll()
-        return False
-
-    def project(self, target=None):
-        self.schedule_poll()
-        self.last = None
-        self.generation += 1
-        lb = self.lb
-        old = lb.sel - lb.top
-        if target is None:
-            target = self.nodes[lb.sel][0] if self.nodes else self.tree.current
-        self.nodes = list(self.tree.rows())
-        lb.items = []
-        self.m.cwd = self.tree.current.path
-        for i, (node, depth, action) in enumerate(self.nodes):
-            if action:
-                label = i18n.t("file.retry" if node.error else "file.more") + " " + node.error
-            else:
-                if node is target:
-                    lb.sel = i
-                name = os.path.basename(node.path) or node.path
-                label = ("▾ " if node.expanded else "▸ ") + name.rstrip("/") + "/"
-                if node.state == "loading":
-                    label += " " + i18n.t("file.loading")
-            lb.items.append("  " * min(depth, 10) + label)
-        lb.top = max(0, lb.sel - old)
-        if self.focus != 1:
-            self.sync_path()
-
-    def sync_path(self):
-        m = self.m
-        if self.tree:
-            path = self.nodes[self.lb.sel][0].path
-        elif m.mode == "save" and (not m.rows or m.rows[self.lb.sel][2]):
-            path = os.path.join(m.cwd, self.leaf)
-        else:
-            path = m.entry_path(self.lb.sel) if m.rows else m.cwd
-            if m.mode == "save":
-                self.leaf = os.path.basename(path)
-        self.pi.value = path
-        self.pi.caret = len(path)
-
-    def rescan(self, keep=None):
-        self.last = None
-        self.generation += 1
-        rows = self.m.scan()
-        self.lb.items = [r[0] for r in rows]
-        self.lb.sel, self.lb.top = 0, 0
-        if keep:
-            self.lb.sel = self.m.index_of(keep) or 0
-        self.sync_path()
-
-    def enter_dir(self, path):
-        if os.path.isdir(path):
-            self.rescan(keep=self.m.enter_dir(path))
-
-    def finish(self, res):
-        if res is not None:
-            what, path = res
-            if what == "done":
-                return path
-            self.enter_dir(path)
-        return self.app._CONTINUE
-
-    def browse(self, toggle=False):
-        node, depth, action = self.nodes[self.lb.sel]
-        if action:
-            self.tree.expand(node)
-        elif toggle:
-            if node.expanded:
-                self.tree.collapse(node)
-            else:
-                self.tree.expand(node)
-        else:
-            self.tree.enter(node)
-        self.project(node)
-        return self.app._CONTINUE
-
-    def press(self, key, mouse=False):
-        self.last = None
-        if key == "cancel":
-            return None
-        if key == "up":
-            now = time.monotonic()
-            if mouse and now - getattr(self, "up_at", -1.0) <= self.app.DOUBLE_CLICK_SECS:
-                self.up_at = -1.0
-                return self.app._CONTINUE
-            self.up_at = now if mouse else -1.0
-            self.focus = 0
-            self.project(self.tree.up())
-        elif key == "stop":
-            self.tree.stop()
-            self.project()
-        elif key == "select" or self.focus != 0:
-            return self.finish(self.m.commit(self.pi.value))
-        else:
-            return self.finish(self.m.activate(self.lb.sel))
-        return self.app._CONTINUE
-
-    def button_row(self, scr):
-        x, y, w, h = self.geom(scr)
-        labels = [i18n.t("file." + key) for key in self.buttons]
-        if sum(display_width(t) + 6 for t in labels) > w:
-            labels = [t[: max(1, w // len(labels) - 6)] for t in labels]
-        return x, y + h - 2, w, labels
-
-    # ---- geometry -----------------------------------------------------------
-    def geom(self, scr):
-        return self.win.rect(
-            scr,
-            min(
-                max(68 if self.tree else 52, display_width(str(self.title)) + 8),
-                max(24, scr.cols - 4),
-            ),
-            min(18, max(9, scr.rows - 4)),
-        )
-
-    def layout(self, scr):
-        """``(x, y, w, h, list_y, list_h, path_y, filter_y)``."""
-        x, y, w, h = self.geom(scr)
-        extra = 1 if self.filters else 0
-        filter_y = y + h - 3 if self.filters else None
-        path_y = y + h - 3 - extra
-        list_y = y + 2
-        return x, y, w, h, list_y, max(1, path_y - list_y), path_y, filter_y
-
-    def place(self, scr):
-        x, _y, w, _h, list_y, list_h, path_y, filter_y = self.layout(scr)
-        lb, pi, fs = self.lb, self.pi, self.fs
-        lb.x, lb.y, lb.w, lb.h = x + 1, list_y, w - 2, list_h
-        pi.x, pi.y, pi.w = x + 2, path_y, w - 4
-        if filter_y is not None:
-            fs.x, fs.y, fs.w = x + 2, filter_y, max(10, w - 4)
-
-    # ---- draw -----------------------------------------------------------------
-    def draw(self, scr):
-        app, fs = self.app, self.fs
-        x, y, w, h, _ly, _lh, _py, filter_y = self.layout(scr)
-        pal = app.palette
-        bg = _tpart(pal, "dialog", "bg")
-        _frame(scr, x, y, w, h, self.title, pal=pal)
-        scr.fill(x + 1, y + 1, w - 2, h - 2, " ", _tpart(pal, "dialog", "fg"), bg)
-        scr.text(x + 2, y + 1, self.m.cwd, _tpart(pal, "dialog", "muted"), bg, 0,
-                 clip=w - 4, ellipsis=True)
-        self.place(scr)
-        self.lb.draw(scr, app.palette, app, self.focus == 0)
-        self.pi.draw(scr, app.palette, app, self.focus == 1)
-        if filter_y is not None:
-            scr.text(x + 2, filter_y, "Filter", _tpart(pal, "dialog", "label"), bg)
-            fs.x = x + 2 + display_width("Filter") + 1
-            fs.w = max(8, w - 4 - display_width("Filter") - 1)
-            fs.sel = self.m.filter
-            fs.draw(scr, app.palette, app, self.focus == 2)
-        _draw_buttons(scr, *self.button_row(scr), self.focus - self.first_button, pal)
-
-    # ---- events -----------------------------------------------------------------
-    def open_filter(self):
-        fs, m = self.fs, self.m
-        idx = _nested(
-            self.app,
-            self.draw,
-            lambda: self.app.popup_list(fs.x, fs.y + 1, fs.w, m.labels, m.filter),
-        )
-        if idx is not None and idx != m.filter:
-            m.filter = idx
-            self.rescan()
-
-    def set_filter(self, step):
-        self.m.filter = (self.m.filter + step) % max(1, len(self.m.pats))
-        self.rescan()
-
-    def handle_mouse(self, ev):
-        stay = self.app._CONTINUE
-        if ev[0] == "PASTE" and self.focus == 1:
-            self.pi.on_paste(ev[1], self.app)
-            self.remember()
-            return stay
-        if len(ev) < 3:
-            return stay
-        kind, mx, my = ev[:3]
-        lb, pi, fs = self.lb, self.pi, self.fs
-        if self.win.handle(ev, self.geom(self.app.screen)):
-            self.last = None
-            return stay
-        if kind == "MOUSE_UP":
-            lb.on_release(self.app, mx - lb.x, my - lb.y)
-            return stay
-        if kind != "MOUSE_DOWN":
-            if kind != "MOUSE_MOVE":
-                self.last = None
-            if kind in ("MOUSE_WHEEL_UP", "MOUSE_WHEEL_DOWN") and lb.y <= my < lb.y + lb.h:
-                lb.on_wheel(-1 if kind == "MOUSE_WHEEL_UP" else 1, self.app)
-                self.sync_path()
-            elif kind == "MOUSE_DRAG" and self.focus == 0:
-                lb.on_drag(self.app, mx - lb.x, my - lb.y)
-                self.sync_path()
-            return stay
-        last, self.last = self.last, None
-        if len(ev) > 3 and ev[3] != 0:
-            return stay
-        for left, right, row, i in _button_rects(*self.button_row(self.app.screen)):
-            if row == my and left <= mx < right:
-                return self.press(self.buttons[i], mouse=True)
-        if lb.y <= my < lb.y + lb.h and lb.x <= mx < lb.x + lb.w:
-            index = lb.top + my - lb.y
-            if mx == lb.scrollbar_span()[0]:
-                lb.on_click(self.app, mx - lb.x, my - lb.y)
-                self.sync_path()
-                return stay
-            if not 0 <= index < len(lb.items):
-                return stay
-            self.focus = 0
-            lb.sel = index
-            self.sync_path()
-            if self.tree:
-                node, depth, action = self.nodes[index]
-                if action or mx == lb.x + 1 + min(depth, 10) * 2:
-                    return self.browse(toggle=True)
-                path = node.path
-            else:
-                path = self.m.entry_path(index)
-            identity = (self.generation, index, path, lb.top)
-            now = time.monotonic()
-            if last and last[0] == identity and now - last[1] <= self.app.DOUBLE_CLICK_SECS:
-                return self.browse() if self.tree else self.finish(self.m.activate(index))
-            self.last = identity, now
-        elif my == pi.y and pi.x <= mx < pi.x + pi.w:
-            self.focus = 1
-            pi.on_click(self.app, mx - pi.x, 0)
-        elif self.filters and my == fs.y:
-            self.focus = 2
-        return stay
-
-    def remember(self):
-        if self.m.mode == "save":
-            self.leaf = os.path.basename(self.pi.value)
-
-    def handle(self, ev):
-        app, m, lb = self.app, self.m, self.lb
-        self.place(app.screen)
-        size = app.screen.cols, app.screen.rows
-        if size != self.size or not isinstance(ev, tuple):
-            self.size, self.last = size, None
-        if isinstance(ev, tuple):
-            return self.handle_mouse(ev)
-        if (
-            ev == "ESCAPE"
-            and self.tree
-            and self.tree.active
-            and self.tree.active.state == "loading"
-        ):
-            return self.press("stop")
-        if ev in ("ESCAPE", "CTRL_Q", "CTRL_C"):
-            return None
-        if ev in ("TAB", "BACKTAB"):
-            self.focus = (self.focus + (1 if ev == "TAB" else -1)) % self.nfields
-            return app._CONTINUE
-        if self.focus >= self.first_button:
-            if ev in ("ENTER", " "):
-                return self.press(self.buttons[self.focus - self.first_button])
-            return app._CONTINUE
-        if self.focus == 0:
-            if self.tree:
-                node, depth, action = self.nodes[lb.sel]
-                if ev in ("RIGHT", " ") or (action and ev == "ENTER"):
-                    return self.browse()
-                if ev == "LEFT":
-                    if node.expanded:
-                        self.tree.collapse(node)
-                        self.project(node)
-                    elif node.parent:
-                        self.project(node.parent)
-                    return app._CONTINUE
-                if ev == "BACKSPACE":
-                    return self.press("up")
-                if ev == "ENTER":
-                    return self.finish(m.commit(node.path))
-            if ev == "ENTER":
-                return self.finish(m.activate(lb.sel))
-            if ev in ("RIGHT", " "):
-                if m.rows and m.rows[lb.sel][2]:
-                    self.enter_dir(m.entry_path(lb.sel))
-                return app._CONTINUE
-            if ev == "LEFT":
-                self.enter_dir(os.path.dirname(m.cwd))
-                return app._CONTINUE
-            if lb.on_key(ev, app):
-                self.sync_path()
-            return app._CONTINUE
-        if self.focus == 1:
-            if ev == "ENTER":
-                return self.finish(m.commit(self.pi.value))
-            self.pi.on_key(ev, app)
-            self.remember()
-            return app._CONTINUE
-        # filter field
-        if ev in ("ENTER", " ", "DOWN"):
-            self.open_filter()
-        elif ev == "RIGHT":
-            self.set_filter(1)
-        elif ev == "LEFT":
-            self.set_filter(-1)
-        return app._CONTINUE
+    from .filepicker import pick
+    return pick(app, title, start, mode, filters, name=name, ask_overwrite=ask_overwrite,
+                links=links)
 
 
 # ---------------------------------------------------------------------------
@@ -1433,8 +1227,11 @@ def help_popup(app, lines, title=None):
                             _tpart(pal, "dialog", "muted"), bg)
 
     def handle(ev):
-        if isinstance(ev, tuple) and win.handle(ev, geom(app.screen)):
-            return app._CONTINUE
+        if isinstance(ev, tuple):
+            if win.handle(ev, geom(app.screen)):
+                return app._CONTINUE
+            if ev[0] in ("MOUSE_UP", "MOUSE_DRAG"):
+                return app._CONTINUE        # the rest of the click that opened it
         vis = vis_rows(app.screen)
         if len(lines) > vis and isinstance(ev, str):
             aid = list_id(app, ev)
@@ -1717,17 +1514,21 @@ def keys_dialog(app, title=None, save=True, app_name=None, path=None):
 # ---------------------------------------------------------------------------
 # form_dialog
 # ---------------------------------------------------------------------------
-_FIELD_KINDS = ("text", "password", "check", "radio", "combo", "path", "label")
-_TEXT_KINDS = ("text", "password", "combo", "path")
+_FIELD_KINDS = ("text", "password", "check", "radio", "select", "combo", "path", "date",
+                "label", "group")
+_TEXT_KINDS = ("text", "password", "combo", "path", "date")
+_STILL_KINDS = ("label", "group")       # no value and no focus
 
 
-def form_dialog(app, title, fields, *, buttons=None, validate=None):
+def form_dialog(app, title, fields=(), *, pages=None, buttons=None, validate=None,
+                on_change=None):
     """Modal form. Returns a dict of the values, or None when cancelled.
 
     ``fields`` is a list of dicts, one per field, top to bottom. Every field
-    but a ``label`` has a unique ``id`` (not ``"button"``), a ``kind``, a
-    ``label`` and an optional ``value``; ``disabled`` True shows it muted and
-    skips it (its value is still returned).
+    but a ``label`` and a ``group`` has a unique ``id`` (not ``"button"``), a
+    ``kind``, a ``label`` and an optional ``value``. ``enabled`` False shows it
+    muted and skips it; its value is still returned. (``disabled`` True does
+    the same and leaves the text in a field in its colour.)
 
     ============ ============================================================
     kind         value and extra keys
@@ -1736,33 +1537,90 @@ def form_dialog(app, title, fields, *, buttons=None, validate=None):
     ``password`` str, masked
     ``check``    bool
     ``radio``    ``choices``: list of ``(value, text)`` or plain strings
+    ``select``   the same ``choices``, shown as a list that opens
     ``combo``    str, free text; ``history``: list of strings, newest first
-    ``path``     str; ``complete(text) -> [full replacement, ...]``; None or an
-                 exception from it means no completions
+    ``path``     str, the text as typed (see below)
+    ``date``     ``datetime.date`` or None for an empty field (see below)
     ``label``    a text line of the form, no ``id``: ``label`` is the text
+    ``group``    a rule across the form, no ``id``: ``label`` is its title
+    ``row``      ``fields``: two or more fields that stand in one line, each
+                 behind its own label. ``width`` of a text field or a
+                 ``select`` in it is the number of columns its text gets; text
+                 fields without one share the rest of the line. Where a line
+                 is too narrow the fields stand below each other
     ============ ============================================================
+
+    ``pages`` takes the place of ``fields``: a list of dicts with a ``title``,
+    its own ``fields``, ``enabled`` False for a page that cannot be opened now,
+    and an ``id`` if ``on_change`` switches it. The titles are a strip of tabs
+    above the fields; Ctrl+PgUp, Ctrl+PgDn and a click change the page. All
+    pages have one size. Ids are unique over all pages, and the result is one
+    dict with the values of all of them. In a form with pages ``&`` in the
+    label of a field marks the letter that goes to it with Alt, on the page
+    that is shown; on a check box it also toggles it.
 
     ``buttons`` is a list of ``(key, text)`` pairs or plain strings, by
     default ``ok`` and ``cancel``. The result is ``{id: value, ...,
     "button": key}``; the key ``"cancel"`` and Esc return None. Enter in a
     field presses the first button that is not ``"cancel"``.
 
+    A ``path`` field is a ``pathfield.PathField`` and takes its keys
+    ``mode`` (``"open"``, the default, ``"dir"`` or ``"save"``), ``filters``,
+    ``base``, ``check`` and ``browse``, and ``title`` for the file dialog
+    (default: the label). It completes local paths: the rest of the first
+    match shows as dim text, which Tab, Right or End take. ``…`` and F4 open
+    the file dialog. ``complete(text) -> [full replacement, ...]`` replaces
+    the local completion; None or an exception from it means no completions,
+    and ``check`` and ``browse`` are then off unless the field says
+    otherwise: ``browse`` True keeps ``…`` and F4, and ``browse(app, text) ->
+    new text or None`` is called for them in place of the file dialog.
+    ``complete`` is called on a worker thread. The mark that says whether
+    the path fits shows only when the field names a ``mode`` (or has
+    ``check`` True). It never blocks a button: ``validate`` decides. The
+    reason for a red mark on the focused field shows above the buttons.
+
+    A ``date`` field is a ``widgets.DatePicker`` and takes its keys ``fmt``,
+    ``time`` and ``parse``. ``▾``, F4 and Alt+Down open the calendar. ``value``
+    may also be a string, a text as if typed. The value is what the widget's
+    ``date`` is, a ``datetime.datetime`` for a day with a clock, or the string
+    that ``parse`` accepted. A text that is no date is said above the buttons
+    when the field is left, and no button but ``"cancel"`` closes the form
+    before it is put right; ``on_change`` sees it as the string it is.
+
     ``validate(result)`` runs before the dialog closes; an error text keeps
-    it open and is shown above the buttons.
+    it open and is shown above the buttons. ``(error text, id)`` also goes to
+    that field, on whichever page it is.
+
+    ``on_change(values, id)`` runs after the user changed the field ``id``,
+    with the values of all fields. It may return ``{id: value}`` of fields to
+    set, for fields that depend on each other; that calls it no second time. A
+    ``label`` or a ``group`` with an ``id`` can be set too: its value is the
+    text, and it is in no result. The key ``("enabled", id)`` with True or
+    False switches a field or a page. When the page that is shown is switched
+    off, the next one is shown; one page has to be left.
 
     Tab / Shift-Tab move through fields and buttons, Up / Down too (in a
-    ``combo`` or ``path`` field Down opens the list: the history, or the
-    completions of ``complete``), Left / Right / Space change a radio group,
-    Space toggles a check box. With the mouse: click a field, a choice, a
-    button or the ``▾`` of a list field; drag the title to move the box."""
-    return _FormDialog(app, title, fields, buttons, validate).run()
+    ``combo`` field Down opens the history, in a ``path`` field it
+    completes), Left / Right / Space change a radio group, Space toggles a
+    check box, Enter, Space, F4 and Alt+Down open the list of a ``select``.
+    With the mouse: click a tab, a field, a choice, a button, a ``select``,
+    the ``▾`` of a list field or the ``…`` of a path field; drag the title to
+    move the box."""
+    return _FormDialog(app, title, fields, buttons, validate, on_change, pages).run()
+
+
+def _is_off(spec):
+    """Does a field or a page say that it is disabled?"""
+    enabled = spec.get("enabled")
+    return bool(spec.get("disabled")) or (enabled is not None and not enabled)
 
 
 class _FormDialog:
     """The modal behind ``form_dialog``."""
 
-    def __init__(self, app, title, fields, buttons, validate):
+    def __init__(self, app, title, fields, buttons, validate, on_change=None, pages=None):
         self.app, self.title, self.validate = app, str(title), validate
+        self.on_change = None           # not before the fields are there
         if buttons is None:
             buttons = (("ok", i18n.t("dialog.ok")), ("cancel", i18n.t("dialog.cancel")))
         pairs = [(b, b) if isinstance(b, str) else (b[0], b[1]) for b in buttons]
@@ -1770,19 +1628,126 @@ class _FormDialog:
             raise ValueError("form_dialog needs at least one button")
         self.keys = [k for k, _ in pairs]
         self.buttons = [str(t) for _, t in pairs]
-        self.fields = [self._field(f) for f in fields]
-        ids = [f["id"] for f in self.fields if f["kind"] != "label"]
+        self.strip = pages is not None  # the row of tabs
+        if pages is None:
+            pages = [{"fields": fields}]
+        elif fields:
+            raise ValueError("form_dialog takes fields or pages, not both")
+        #: the fields of all pages; a page holds them as lines of one or more
+        self.fields, self.pages = [], []
+        for p in pages:
+            self.pages.append(self._page(p))
+        ids = [f["id"] for f in self.fields + self.pages if f["id"] is not None]
         if len(set(ids)) != len(ids) or "button" in ids:
-            raise ValueError("form_dialog: field ids must be unique and not 'button'")
+            raise ValueError("form_dialog: field and page ids must be unique and not 'button'")
+        #: the page that is shown
+        self.page = next((i for i, p in enumerate(self.pages) if not p["disabled"]), None)
+        if self.page is None:
+            raise ValueError("form_dialog needs a page that is enabled")
         #: what Tab walks: ("field", index) then ("button", index)
-        self.stops = [("field", i) for i, f in enumerate(self.fields)
-                      if f["kind"] != "label" and not f.get("disabled")]
-        self.stops += [("button", i) for i in range(len(self.buttons))]
+        self.stops = self._stops()
         self.at = 0
         self.error = None
         self.top = 0                    # first body row shown
         self.follow = True              # scroll to the focused field
         self.win = _Win()
+        for f in self.fields:
+            if f["kind"] == "path":
+                # also for a text that arrives later: a completion, the picker
+                f["input"].on_change = self._path_changed
+        self.on_change, self.was = on_change, self.values()
+
+    def _path_changed(self, value, app):
+        self.error = None
+        self._told()
+
+    def _told(self):
+        """Tell ``on_change`` which field is another one than last time, and
+        set the fields it answers with."""
+        fn, now = self.on_change, self.values()
+        changed = next((k for k in now if now[k] != self.was[k]), None)
+        if fn is None or changed is None:
+            return
+        self.was, self.on_change = now, None    # what is set here is no change of the user
+        switched = False
+        try:
+            for name, value in (fn(dict(now), changed) or {}).items():
+                f = next((f for f in self.fields if name is not None and f["id"] == name), None)
+                if f is not None:
+                    self._set(f, value)
+                elif isinstance(name, tuple) and len(name) == 2 and name[0] == "enabled":
+                    self._enable(name[1], value)
+                    switched = True
+                else:
+                    raise ValueError("form_dialog: on_change answered with the unknown field %r "
+                                     "(value %r)" % (name, value))
+            if switched:
+                self._restop()
+        finally:
+            self.was, self.on_change = self.values(), fn
+
+    def _set(self, f, value):
+        kind = f["kind"]
+        if kind in _STILL_KINDS:
+            f["label"] = str(value)
+        elif kind == "path":
+            f["input"]._fill(str(value), self.app)
+        elif kind == "date":
+            self._put_date(f["input"], value)
+        elif kind in _TEXT_KINDS:
+            self.set_text(f["input"], str(value))
+        elif kind == "check":
+            f["value"] = bool(value)
+        else:
+            known = [v for v, _ in f["choices"]]
+            if value not in known:
+                raise ValueError("form_dialog: on_change answered with the unknown choice %r "
+                                 "for the field %r" % (value, f["id"]))
+            f["index"] = known.index(value)
+
+    @staticmethod
+    def _put_date(picker, value):
+        if isinstance(value, str):
+            picker.text = value
+        else:
+            picker.date = value
+
+    @staticmethod
+    def _date_value(picker):
+        """The date, the text that was accepted for one, or the text that is
+        none (``press`` lets that one through only for a field that is off)."""
+        d = picker.date
+        return d if d is not None else picker.text.strip() or None
+
+    def _enable(self, name, on):
+        """Switch the field or the page ``name``."""
+        it = next((t for t in self.fields + self.pages
+                   if name is not None and t["id"] == name), None)
+        if it is None:
+            raise ValueError("form_dialog: on_change switched the unknown field or page %r"
+                             % (name,))
+        it["disabled"], it["plain"] = not on, False
+        if "input" in it:
+            it["input"].disabled = not on
+
+    def _page(self, spec):
+        """The page ``spec`` describes. Its fields go to ``self.fields``."""
+        lines = []
+        for f in spec.get("fields") or ():
+            row = f.get("kind") == "row"
+            line = [self._field(g) for g in ((f.get("fields") or ()) if row else (f,))]
+            if row and (len(line) < 2 or any(g["kind"] in _STILL_KINDS for g in line)):
+                raise ValueError("form_dialog: a row needs two or more fields with a value")
+            for g in line:
+                g["page"], g["mark"], g["hot"] = len(self.pages), -1, None
+                if self.strip:
+                    g["plain"] = False
+                    if g["kind"] not in _STILL_KINDS:
+                        g["label"], g["mark"], g["hot"] = parse_hotkey(g["label"])
+            self.fields += line
+            lines.append(line)
+        return {"id": spec.get("id"), "title": str(spec.get("title", "")),
+                "disabled": _is_off(spec), "lines": lines}
 
     @staticmethod
     def _field(spec):
@@ -1791,22 +1756,44 @@ class _FormDialog:
         if kind not in _FIELD_KINDS:
             raise ValueError("form_dialog: unknown field kind %r" % (kind,))
         f["label"] = str(f.get("label", ""))
-        if kind == "label":
-            f["id"] = None
+        # "plain": a disabled text keeps its colour
+        f["disabled"], f["plain"] = _is_off(f), bool(f.get("disabled"))
+        if kind in _STILL_KINDS:
+            f["id"] = f.get("id")
             return f
         if f.get("id") is None:
             raise ValueError("form_dialog: a %r field needs an id" % (kind,))
-        if kind in _TEXT_KINDS:
+        if kind == "date":
+            from .widgets import DatePicker
+            f["input"] = DatePicker(0, 0, w=10, date=f.get("value"), fmt=f.get("fmt"),
+                                    time=f.get("time"), parse=f.get("parse"))
+            f["input"].disabled = f["disabled"]
+        elif kind in _TEXT_KINDS:
             value = f.get("value")
-            f["input"] = TextInput(0, 0, w=10, value="" if value is None else str(value),
-                                   masked=kind == "password" or bool(f.get("masked")))
+            value = "" if value is None else str(value)
+            if kind == "path":
+                # imported here: pathfield imports this module, and a form
+                # without a path field does not need it
+                from .pathfield import PathField
+                mode, check = f.get("mode"), f.get("check")
+                f["input"] = PathField(
+                    0, 0, w=10, value=value, mode=mode or "open",
+                    filters=f.get("filters"), base=f.get("base"),
+                    title=f.get("title") or f["label"] or None,
+                    complete=f.get("complete"),
+                    check=mode is not None if check is None else check,
+                    browse=f.get("browse"))
+                f["input"].disabled = f["disabled"]
+            else:
+                f["input"] = TextInput(0, 0, w=10, value=value,
+                                       masked=kind == "password" or bool(f.get("masked")))
         elif kind == "check":
             f["value"] = bool(f.get("value"))
         else:
             f["choices"] = [(c, c) if isinstance(c, str) else (c[0], c[1])
                             for c in f.get("choices") or ()]
             if not f["choices"]:
-                raise ValueError("form_dialog: radio %r has no choices" % (f["id"],))
+                raise ValueError("form_dialog: %s %r has no choices" % (kind, f["id"]))
             values = [v for v, _ in f["choices"]]
             f["index"] = values.index(f["value"]) if f.get("value") in values else 0
         return f
@@ -1815,11 +1802,13 @@ class _FormDialog:
         out = {}
         for f in self.fields:
             kind = f["kind"]
-            if kind in _TEXT_KINDS:
+            if kind == "date":
+                out[f["id"]] = self._date_value(f["input"])
+            elif kind in _TEXT_KINDS:
                 out[f["id"]] = f["input"].value
             elif kind == "check":
                 out[f["id"]] = f["value"]
-            elif kind == "radio":
+            elif kind not in _STILL_KINDS:
                 out[f["id"]] = f["choices"][f["index"]][0]
         return out
 
@@ -1827,56 +1816,222 @@ class _FormDialog:
         key = self.keys[i]
         if key == "cancel":
             return None
+        for f in self.fields:
+            if f["kind"] == "date" and not f["disabled"] \
+                    and not self.pages[f["page"]]["disabled"] and not f["input"].commit(self.app):
+                self._go_to(f["id"])
+                self.error = f["input"].error
+                return self.app._CONTINUE
         result = self.values()
         result["button"] = key
         if self.validate is not None:
-            self.error = self.validate(dict(result))
-            if self.error:
+            said, name = self.validate(dict(result)), None
+            if isinstance(said, tuple):
+                said, name = said
+            self.error = said
+            if said:
+                if name is not None:
+                    self._go_to(name)
                 return self.app._CONTINUE
         return result
 
+    # ---- pages and stops --------------------------------------------------------
+    def _stops(self):
+        return ([("field", i) for i, f in enumerate(self.fields)
+                 if f["page"] == self.page and f["kind"] not in _STILL_KINDS
+                 and not f["disabled"]]
+                + [("button", i) for i in range(len(self.buttons))])
+
+    def _restop(self):
+        """Something was switched on or off. The focus stays where it is, or
+        goes to the next stop there is."""
+        if self.pages[self.page]["disabled"]:
+            self.turn(1)
+            return
+        was, self.stops = self.stops[self.at], self._stops()
+        if was in self.stops:
+            self.at = self.stops.index(was)
+        else:                           # a field: the buttons are always there
+            self.at = next(i for i, s in enumerate(self.stops)
+                           if s[0] == "button" or s[1] > was[1])
+
+    def show_page(self, i):
+        if i != self.page:
+            self.page, self.at, self.top, self.follow = i, 0, 0, True
+            self.stops = self._stops()
+
+    def turn(self, d):
+        """The next page, or with ``d`` -1 the one before it, that is enabled."""
+        i = self.page
+        for _ in self.pages:
+            i = (i + d) % len(self.pages)
+            if not self.pages[i]["disabled"]:
+                self.show_page(i)
+                return
+        raise ValueError("form_dialog: on_change switched every page off")
+
+    def _go_to(self, name):
+        """Show the field ``name`` and give it the focus, if it can have it."""
+        f = next((f for f in self.fields if f["id"] == name), None)
+        if f is None:
+            raise ValueError("form_dialog: validate named the unknown field %r" % (name,))
+        if not self.pages[f["page"]]["disabled"]:
+            self.show_page(f["page"])
+            self.focus_field(f)
+            self.follow = True
+
     # ---- layout -------------------------------------------------------------
-    def _label_w(self, inner):
-        lw = max([display_width(f["label"]) for f in self.fields
-                  if f["kind"] != "label"] + [0])
-        return min(lw, max(0, inner // 2))
+    def _hint(self):
+        return i18n.t("dialog.pages.hint" if self.strip else "dialog.input.hint")
+
+    def _need(self, f, free=9):
+        """The columns the value of ``f`` takes in a row of fields, with
+        ``free`` for the text of a field that names no ``width``."""
+        kind, width = f["kind"], f.get("width")
+        if kind == "check":
+            return 3
+        texts = [display_width(str(t)) for _, t in f.get("choices", ())]
+        if kind == "radio":
+            return sum(texts) + 6 * len(texts) - 2
+        if kind == "select":
+            return (width or max(texts)) + 3
+        ti = f["input"]                 # two edges and the caret
+        if kind == "date" and not width:
+            width = display_width(i18n.date_letters(ti.fmt, ti.time))
+        return ((width or free) + 3 + (2 if self._arrow(f) or kind in ("path", "date") else 0)
+                + (2 if kind == "path" and ti.check else 0))
+
+    def _line_need(self, line, free=9):
+        """The columns a row of fields takes behind its first label."""
+        return (sum(self._need(f, free) for f in line)
+                + sum(3 + display_width(f["label"]) if f["label"] else 2 for f in line[1:]))
+
+    def _widths(self, apart, free=9):
+        """What the longest label and the widest value of all pages need.
+        ``apart``: the ids of the rows whose fields stand below each other."""
+        label = value = 0
+        for page in self.pages:
+            for line in page["lines"]:
+                if len(line) > 1 and id(line) not in apart:
+                    label = max(label, display_width(line[0]["label"]))
+                    value = max(value, self._line_need(line, free))
+                    continue
+                for f in line:
+                    kind = f["kind"]
+                    if kind in _STILL_KINDS:
+                        continue
+                    label = max(label, display_width(f["label"]))
+                    if kind in ("radio", "select"):
+                        n = max([display_width(str(t)) for _, t in f["choices"]]) + 4
+                    else:
+                        n = 3 if kind == "check" else 24
+                    value = max(value, n)
+        return label, value
+
+    def _tabs(self, scr, w):
+        """The rows of the tab strip, ``[(x0, x1, page), ...]`` each, counted
+        from the frame. On a low screen only the row of the shown page."""
+        if not self.strip:
+            return []
+        out, x = [[]], 2
+        for i, p in enumerate(self.pages):
+            n = min(display_width(p["title"]) + 2, w - 4)
+            if out[-1] and x + n > w - 2:
+                out.append([])
+                x = 2
+            out[-1].append((x, x + n, i))
+            x += n + 1
+        if len(out) > 1 and scr.rows < len(out) + 9:
+            out = [row for row in out if any(i == self.page for _x0, _x1, i in row)]
+        return out
+
+    def _rows(self, page, lw, room, cw, apart):
+        """The body rows of ``page``: lists of ``(field, choice, label column,
+        label width, value column, value width)``, counted from the frame."""
+        rows = []
+        for line in page["lines"]:
+            for f in line:
+                f["tall"] = False
+            if len(line) > 1 and id(line) not in apart:
+                rows.append(self._row(line, lw, cw))
+                continue
+            for f in line:
+                if f["kind"] in _STILL_KINDS:
+                    texts = _lines_of(f["label"]) if f["kind"] == "label" else [f["label"]]
+                    rows.extend([(f, t, 2, 0, 2, 0)] for t in texts)
+                    continue
+                choices = (None,)
+                if (f["kind"] == "radio"
+                        and sum(display_width(str(t)) + 6 for _, t in f["choices"]) - 2 > room):
+                    f["tall"], choices = True, range(len(f["choices"]))
+                rows.extend([(f, j, 2, lw, 3 + lw, cw)] for j in choices)
+        return rows
+
+    def _row(self, line, lw, cw):
+        """A row of fields. Text fields without a ``width`` share what is left."""
+        grow = [f["kind"] in _TEXT_KINDS and f["kind"] != "date" and not f.get("width")
+                for f in line]
+        each, rest = divmod(max(0, cw - self._line_need(line)), max(1, sum(grow)))
+        out, lx, n, cx = [], 2, lw, 3 + lw
+        for f, grows in zip(line, grow):
+            if out:
+                lx, n = cx + 2, display_width(f["label"])
+                cx = lx + n + (1 if n else 0)
+            wide = self._need(f)
+            if grows:
+                wide, rest = wide + each + rest, 0
+            out.append((f, None, lx, n, cx, wide))
+            cx += wide
+        return out
 
     def layout(self, scr):
-        """``(x, y, w, h, rows, spots)``. ``rows`` is one ``(field, choice)``
-        per body row; ``spots`` maps a row to its value columns."""
-        hint = i18n.t("dialog.input.hint")
-        want = max(56, display_width(self.title) + 8, display_width(hint) + 4,
+        """``(x, y, w, h, tabs, rows)``: the box, the rows of ``_tabs`` and
+        those of ``_rows`` for the shown page, in columns of the screen. Every
+        page gets the width and the height of the largest one."""
+        want = max(56, display_width(self.title) + 8, display_width(self._hint()) + 4,
                    sum(display_width(b) + 6 for b in self.buttons))
+        if self.strip:
+            want = max(want, sum(display_width(p["title"]) + 3 for p in self.pages) + 3)
         for f in self.fields:
             if f["kind"] == "label":
                 want = max([want] + [min(100, display_width(t) + 4)
                                      for t in _lines_of(f["label"])])
-        w = min(want, max(20, scr.cols - 2))
-        inner = w - 4
-        lw = self._label_w(inner)
-        room = max(4, inner - lw - 1)
-        rows = []
-        for f in self.fields:
-            if f["kind"] == "label":
-                rows.extend((f, t) for t in _lines_of(f["label"]))
-            elif (f["kind"] == "radio"
-                  and sum(display_width(str(t)) + 6 for _, t in f["choices"]) - 2 > room):
-                f["tall"] = True
-                rows.extend((f, j) for j in range(len(f["choices"])))
-            else:
-                f["tall"] = False
-                rows.append((f, None))
-        x, y, w, h = self.win.rect(scr, w, len(rows) + 5)
-        return x, y, w, h, rows, (x + 3 + lw, max(4, w - 5 - lw), lw)
+            elif f["kind"] == "group":
+                want = max(want, min(100, display_width(f["label"]) + 8))
+        apart = set()
+        while True:
+            label, value = self._widths(apart)
+            # a text field in a row gets as much as one alone, if there is room
+            w = min(max(want, label + self._widths(apart, 21)[1] + 5), max(20, scr.cols - 2))
+            inner = w - 4
+            lw = min(label, max(0, inner // 2, inner - 1 - value))
+            room = max(4, inner - lw - 1)
+            more = [id(line) for page in self.pages for line in page["lines"]
+                    if len(line) > 1 and id(line) not in apart and self._line_need(line) > room]
+            if not more:
+                break
+            apart.update(more)
+        w = max(6, min(w, scr.cols))
+        tabs = self._tabs(scr, w)
+        pages = [self._rows(p, lw, room, max(4, w - 5 - lw), apart) for p in self.pages]
+        x, y, w, h = self.win.rect(scr, w, max(map(len, pages)) + 5 + self._head(tabs))
+        return (x, y, w, h, [[(x + x0, x + x1, i) for x0, x1, i in row] for row in tabs],
+                [[(f, j, x + lx, n, x + cx, cw) for f, j, lx, n, cx, cw in row]
+                 for row in pages[self.page]])
 
-    def _visible(self, rows, h):
+    @staticmethod
+    def _head(tabs):
+        """The rows above the fields: the tabs and the rule below them."""
+        return len(tabs) + 1 if tabs else 0
+
+    def _visible(self, rows, h, head):
         """Clamp ``top``; keep the focused field's rows in view."""
-        vis = max(1, h - 5)
+        vis = max(1, h - 5 - head)
         kind, i = self.stops[self.at]
         if kind == "field" and self.follow:
             f = self.fields[i]
-            mine = [r for r, (g, j) in enumerate(rows)
-                    if g is f and (not f["tall"] or j == f["index"])]
+            mine = [r for r, row in enumerate(rows) for part in row
+                    if part[0] is f and (not f["tall"] or part[1] == f["index"])]
             if mine:
                 self.top = max(min(self.top, mine[0]), mine[0] - vis + 1)
         self.top = max(0, min(self.top, len(rows) - vis))
@@ -1892,69 +2047,140 @@ class _FormDialog:
             cx += display_width(s) + 2
         return out
 
+    @staticmethod
+    def _arrow(f):
+        """Has the field the ``▾`` of a list? A path field with a ``…`` has
+        its own button in that place."""
+        return f["kind"] == "combo" or (f["kind"] == "path" and not f["input"].browse)
+
+    def _place(self, f, cx, yy, cw):
+        """The widget of a text field, put where the field is."""
+        ti = f["input"]
+        ti.x, ti.y, ti.w = cx, yy, max(2, cw - (2 if self._arrow(f) else 0))
+        return ti
+
     # ---- draw -----------------------------------------------------------------
     def draw(self, scr):
         app = self.app
         pal = app.palette
-        x, y, w, h, rows, (cx, cw, lw) = self.layout(scr)
-        vis = self._visible(rows, h)
+        x, y, w, h, tabs, rows = self.layout(scr)
+        head = self._head(tabs)
+        vis = self._visible(rows, h, head)
         bg = _tpart(pal, "dialog", "bg")
         fg, dim = _tpart(pal, "dialog", "fg"), _tpart(pal, "dialog", "dim")
         muted, accent = _tpart(pal, "dialog", "muted"), _tpart(pal, "dialog", "accent")
-        label = _tpart(pal, "dialog", "label")
+        divider = _tpart(pal, "dialog", "divider")
         _frame(scr, x, y, w, h, self.title, pal=pal)
         scr.fill(x + 1, y + 1, w - 2, h - 2, " ", fg, bg)
+        for r, row in enumerate(tabs):
+            for x0, x1, i in row:
+                p = self.pages[i]
+                look = (muted, bg, 0) if p["disabled"] else (fg, bg, 0)
+                if i == self.page:
+                    look = _tpart(pal, "tabs", "focusFg"), _tpart(pal, "tabs", "focusBg"), BOLD
+                scr.text(x0, y + 1 + r, " %s " % p["title"], *look, clip=x1 - x0, ellipsis=True)
+        if tabs:
+            scr.box_divider(x, y + head, w, divider, bg, "single")
         kind, at = self.stops[self.at]
         focused = self.fields[at] if kind == "field" else None
         for r in range(vis):
             if self.top + r >= len(rows):
                 break
-            f, j = rows[self.top + r]
-            yy = y + 1 + r
-            if f["kind"] == "label":
-                scr.text(x + 2, yy, j, dim, bg, 0, clip=w - 4, ellipsis=True)
-                continue
-            on = f is focused
-            off = f.get("disabled")
-            if not j:
-                scr.text(x + 2, yy, f["label"], muted if off else (accent if on else label),
-                         bg, BOLD if on else 0, clip=lw, ellipsis=True)
-            role = muted if off else (accent if on else fg)
-            k = f["kind"]
-            if k in _TEXT_KINDS:
-                ti = f["input"]
-                listed = k in ("combo", "path")
-                ti.x, ti.y, ti.w = cx, yy, max(2, cw - (2 if listed else 0))
-                ti.draw(scr, pal, app, on)
-                if listed:
-                    scr.put(cx + cw - 1, yy, "▾", role, bg)
-            elif k == "check":
-                scr.text(cx, yy, "[%s]" % ("x" if f["value"] else " "), role, bg,
-                         BOLD if on else 0)
-            elif f["tall"]:
-                sel = j == f["index"]
-                scr.text(cx, yy, "(%s) %s" % ("•" if sel else " ", f["choices"][j][1]),
-                         role if sel else (muted if off else dim), bg,
-                         BOLD if on and sel else 0, clip=cw, ellipsis=True)
-            else:
-                for x0, _x1, i, s in self._choice_spans(f, cx):
-                    sel = i == f["index"]
-                    scr.text(x0, yy, s, role if sel else (muted if off else dim), bg,
-                             BOLD if on and sel else 0, clip=max(0, cx + cw - x0))
+            yy = y + 1 + head + r
+            for f, j, lx, n, cx, cw in rows[self.top + r]:
+                if f["kind"] == "label":
+                    scr.text(lx, yy, j, dim, bg, 0, clip=w - 4, ellipsis=True)
+                elif f["kind"] == "group":
+                    scr.box_divider(x, yy, w, divider, bg, "single")
+                    if j:
+                        scr.text(lx, yy, " %s " % j, accent, bg, BOLD, clip=w - 4, ellipsis=True)
+                else:
+                    self._draw_field(scr, f, j, lx, n, cx, cw, yy, f is focused)
         if self.top > 0:
-            scr.put(x + w - 2, y + 1, "▲", muted, bg)
+            scr.put(x + w - 2, y + 1 + head, "▲", muted, bg)
         if self.top + vis < len(rows):
-            scr.put(x + w - 2, y + vis, "▼", muted, bg)
-        if self.error:
-            scr.text(x + 2, y + h - 4, str(self.error), "danger", bg, 0, clip=w - 4,
+            scr.put(x + w - 2, y + head + vis, "▼", muted, bg)
+        error = self.error
+        if not error and focused is not None and focused["kind"] == "path":
+            error = focused["input"].error
+        if error:
+            scr.text(x + 2, y + h - 4, str(error), "danger", bg, 0, clip=w - 4,
                      ellipsis=True)
         _draw_buttons(scr, x, y + h - 3, w, self.buttons, at if kind == "button" else -1,
                       pal)
-        _hint(scr, x, y + h - 2, w, i18n.t("dialog.input.hint"), pal=pal)
+        _hint(scr, x, y + h - 2, w, self._hint(), pal=pal)
+
+    def _draw_field(self, scr, f, j, lx, lw, cx, cw, yy, on):
+        """The label and the value of ``f``, or its choice ``j``, in row ``yy``."""
+        pal = self.app.palette
+        bg, fg = _tpart(pal, "dialog", "bg"), _tpart(pal, "dialog", "fg")
+        dim, muted = _tpart(pal, "dialog", "dim"), _tpart(pal, "dialog", "muted")
+        accent = _tpart(pal, "dialog", "accent")
+        off, k = f["disabled"], f["kind"]
+        if not j:
+            role = muted if off else accent if on else _tpart(pal, "dialog", "label")
+            text, at = f["label"], BOLD if on else 0
+            scr.text(lx, yy, text, role, bg, at, clip=lw, ellipsis=True)
+            col = display_width(text[:f["mark"]]) if f["mark"] >= 0 else lw
+            if col < lw - (display_width(text) > lw):
+                scr.put(lx + col, yy, text[f["mark"]], role, bg, at | UNDERLINE)
+        role = muted if off else (accent if on else fg)
+        if k in _TEXT_KINDS:
+            ti = self._place(f, cx, yy, cw)
+            ti.draw(scr, pal, self.app, on)
+            if off and not f["plain"]:
+                ink = _tpart(pal, "input", "muted"), _tpart(pal, "input", "bg")
+                scr.fill(cx + 1, yy, ti._inner(), 1, " ", *ink)
+                scr.text(cx + 1, yy, ti._shown(), *ink, clip=max(0, ti._inner()),
+                         ellipsis=True)
+            if self._arrow(f):
+                scr.put(cx + cw - 1, yy, "▾", role, bg)
+        elif k == "select":
+            f["spot"] = cx, yy, cw
+            draw_field(scr, cx, yy, cw, on, right=False, t=pal)
+            ink = _tpart(pal, "input", "muted" if off else "fg")
+            scr.text(cx + 1, yy, str(f["choices"][f["index"]][1]), ink,
+                     _tpart(pal, "input", "bg"), BOLD if on else 0, clip=max(0, cw - 3),
+                     ellipsis=True)
+            scr.put(cx + cw - 1, yy, "▾", ink if off else _tpart(
+                pal, "input", "focus" if on else "arrow"), _tpart(pal, "input", "bg"))
+        elif k == "check":
+            scr.text(cx, yy, "[%s]" % ("x" if f["value"] else " "), role, bg,
+                     BOLD if on else 0)
+        elif f["tall"]:
+            sel = j == f["index"]
+            scr.text(cx, yy, "(%s) %s" % ("•" if sel else " ", f["choices"][j][1]),
+                     role if sel else (muted if off else dim), bg,
+                     BOLD if on and sel else 0, clip=cw, ellipsis=True)
+        else:
+            for x0, _x1, i, s in self._choice_spans(f, cx):
+                sel = i == f["index"]
+                scr.text(x0, yy, s, role if sel else (muted if off else dim), bg,
+                         BOLD if on and sel else 0, clip=max(0, cx + cw - x0))
 
     # ---- events -----------------------------------------------------------------
     def run(self):
-        return self.app.modal(self.handle, self.draw)
+        try:
+            return self.app.modal(self._event, self.draw)
+        finally:
+            self._close()
+
+    def _event(self, ev):
+        kind, at = self.stops[self.at]
+        f = self.fields[at] if kind == "field" else None
+        result = self.handle(ev)
+        if result is self.app._CONTINUE:
+            if (f is not None and f["kind"] == "date" and self.stops[self.at] != (kind, at)
+                    and not f["input"].commit(self.app)):
+                self.error = self.error or f["input"].error     # the field was left
+            self._told()
+        return result
+
+    def _close(self):
+        """No timer and no answer of a path field acts on a closed form."""
+        for f in self.fields:
+            if f["kind"] == "path":
+                f["input"].release()
 
     def move(self, d):
         self.at = (self.at + d) % len(self.stops)
@@ -1971,30 +2197,35 @@ class _FormDialog:
         self.error = None
 
     def open_list(self, f):
-        """The history of a combo, or the completions of a path field."""
+        """The history of a combo, the choices of a select, or the
+        completions of a path field."""
+        if f["kind"] == "path":
+            self.draw(self.app.screen)  # the field's place, on this screen
+            f["input"].open_matches(self.app)
+            return
         from .menus import _PopupMenu
-        ti = f["input"]
-        if f["kind"] == "combo":
-            found = [str(s) for s in f.get("history") or ()]
-        else:
-            complete = f.get("complete")
-            try:
-                found = [str(s) for s in (complete(ti.value) or ())] if complete else []
-            except Exception:           # noqa: BLE001 - the caller's callback
-                found = []
-            if len(found) == 1:
-                self.set_text(ti, found[0])
-                return
-            common = os.path.commonprefix(found) if found else ""
-            if len(common) > len(ti.value) and common.startswith(ti.value):
-                self.set_text(ti, common)
-                return
+        select = f["kind"] == "select"
+        found = [str(t) for _, t in f["choices"]] if select else [
+            str(s) for s in f.get("history") or ()]
         if not found:
             return
         self.draw(self.app.screen)      # the field's place, on this screen
-        pick = _PopupMenu(self.app, ti.x, ti.y + 1, [{"label": s} for s in found],
-                          hot=False, min_w=ti.w + 2, max_rows=8, above=ti.y).run()
-        if pick is not None:
+        if select:
+            x, y, w = f["spot"]
+        else:
+            ti = f["input"]
+            x, y, w = ti.x, ti.y, ti.w + 2
+        menu = _PopupMenu(self.app, x, y + 1,
+                          [{"label": s, "index": i} for i, s in enumerate(found)],
+                          hot=False, min_w=w, max_rows=8, above=y)
+        if select:
+            menu.main.sel = f["index"]
+        pick = menu.run()
+        if pick is None:
+            return
+        if select:
+            f["index"], self.error = pick["index"], None
+        else:
             self.set_text(ti, pick["label"])
 
     def handle(self, ev):
@@ -2002,6 +2233,12 @@ class _FormDialog:
         cont = app._CONTINUE
         kind, at = self.stops[self.at]
         f = self.fields[at] if kind == "field" else None
+        if f is not None and f["kind"] == "path":
+            # any key or click takes back a Down that still waits, also the
+            # ones the form handles itself
+            if not isinstance(ev, tuple) or ev[0] in (
+                    "PASTE", "MOUSE_DOWN", "MOUSE_WHEEL_UP", "MOUSE_WHEEL_DOWN"):
+                f["input"].cancel_matches(app)
         if not isinstance(ev, tuple) or ev[0] == "PASTE":
             self.follow = True          # typing shows the field it goes into
         if isinstance(ev, tuple):
@@ -2013,8 +2250,16 @@ class _FormDialog:
             return self.mouse(ev)
         if ev in ("ESCAPE", "CTRL_Q", "CTRL_C"):
             return None
+        if self.strip:
+            if ev in ("CTRL_PGUP", "CTRL_PGDN"):
+                self.turn(1 if ev == "CTRL_PGDN" else -1)
+                return cont
+            if len(ev) == 5 and ev.startswith("ALT_") and self.hot(ev[4].lower()):
+                return cont
         if ev == "TAB":
-            self.move(1)
+            # in a path field Tab takes the dim text first
+            if f is None or f["kind"] != "path" or not f["input"].take_ghost():
+                self.move(1)
             return cont
         if ev in ("BACKTAB", "SHIFT_TAB"):
             self.move(-1)
@@ -2028,10 +2273,12 @@ class _FormDialog:
                 self.move(1)
             return cont
         k = f["kind"]
-        if ev == "ENTER":
+        if k == "select" and ev in ("ENTER", " ", "F4", "ALT_DOWN"):
+            self.open_list(f)
+        elif ev == "ENTER":
             default = next((i for i, key in enumerate(self.keys) if key != "cancel"), 0)
             return self.press(default)
-        if ev == "DOWN" and k in ("combo", "path"):
+        elif ev == "DOWN" and k in ("combo", "path"):
             self.open_list(f)
         elif ev == "DOWN":
             self.move(1)
@@ -2043,14 +2290,27 @@ class _FormDialog:
                 self.follow, self.error = True, None
         elif k == "check":
             if ev == " ":
-                f["value"] = not f["value"]
-                self.error = None
-        else:
-            before = f["input"].value
+                self.toggle(f)
+        elif k in _TEXT_KINDS:
+            before = f["input"]._shown()
             f["input"].on_key(ev, app)
-            if f["input"].value != before:
+            if f["input"]._shown() != before:
                 self.error = None
         return cont
+
+    def toggle(self, f):
+        f["value"], self.error = not f["value"], None
+
+    def hot(self, letter):
+        """Go to the field of the shown page that ``letter`` marks."""
+        for kind, i in self.stops:
+            f = self.fields[i] if kind == "field" else None
+            if f is not None and f["hot"] == letter:
+                self.focus_field(f)
+                if f["kind"] == "check":
+                    self.toggle(f)
+                return True
+        return False
 
     def mouse(self, ev):
         app = self.app
@@ -2058,13 +2318,14 @@ class _FormDialog:
         if len(ev) < 3:
             return cont
         kind, mx, my = ev[0], ev[1], ev[2]
-        x, y, w, h, rows, (cx, cw, _lw) = self.layout(app.screen)
+        x, y, w, h, tabs, rows = self.layout(app.screen)
+        head = self._head(tabs)
         if self.win.handle(ev, (x, y, w, h)):
             return cont
         if kind in ("MOUSE_WHEEL_UP", "MOUSE_WHEEL_DOWN"):
             self.follow = False
             self.top += -1 if kind == "MOUSE_WHEEL_UP" else 1
-            self._visible(rows, h)
+            self._visible(rows, h, head)
             return cont
         stop, at = self.stops[self.at]
         if kind == "MOUSE_DRAG":
@@ -2079,25 +2340,36 @@ class _FormDialog:
             if my == by and x0 <= mx < x1:
                 return self.press(i)
         r = my - y - 1
-        if not (x < mx < x + w - 1 and 0 <= r < h - 5 and self.top + r < len(rows)):
+        if 0 <= r < len(tabs):
+            for x0, x1, i in tabs[r]:
+                if x0 <= mx < x1 and not self.pages[i]["disabled"]:
+                    self.show_page(i)
             return cont
-        f, j = rows[self.top + r]
-        if f["kind"] == "label" or f.get("disabled"):
+        r -= head
+        if not (x < mx < x + w - 1 and 0 <= r < h - 5 - head and self.top + r < len(rows)):
+            return cont
+        # in a row of fields the last one that starts before the pointer
+        row = rows[self.top + r]
+        f, j, _lx, _lw, cx, cw = next((p for p in reversed(row) if p[2] <= mx), row[0])
+        if f["kind"] in _STILL_KINDS or f["disabled"]:
             return cont
         self.focus_field(f)
         self.follow = False
         k = f["kind"]
-        if k in ("combo", "path") and mx == cx + cw - 1:
+        if k in _TEXT_KINDS and self._arrow(f) and mx == cx + cw - 1:
             self.open_list(f)
         elif k in _TEXT_KINDS:
-            ti = f["input"]
-            ti.x, ti.y = cx, y + 1 + r
-            ti.w = max(2, cw - (2 if k in ("combo", "path") else 0))
+            ti = self._place(f, cx, y + 1 + head + r, cw)
             if ti.x <= mx < ti.x + ti.w:
+                before = ti._shown()
                 ti.on_click(app, mx - ti.x, 0)
+                if k == "date" and ti._shown() != before:
+                    self.error = None   # a day was picked
+        elif k == "select":
+            if cx <= mx < cx + cw:
+                self.open_list(f)
         elif k == "check":
-            f["value"] = not f["value"]
-            self.error = None
+            self.toggle(f)
         elif f["tall"]:
             f["index"], self.error = j, None
         else:

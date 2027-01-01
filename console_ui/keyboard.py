@@ -142,6 +142,231 @@ ESC_TIMEOUT = _esc_timeout_from_env()
 STRING_TIMEOUT = 0.1
 
 
+# ---------------------------------------------------------------------------
+# What the terminal is asked, and its answers.
+#
+# ``ESC [ c`` asks for the device attributes (DA1), the answer is
+# ``ESC [ ? n ; n ; ... c``; attribute 4 says "sixel graphics". At the start
+# of an app three more questions go before it (``TtyTransport.ask_graphics``):
+#
+#   name     question                          answer
+#   kitty    ESC _ G i=31,...,a=q,... ESC \    ESC _ G i=31;OK ESC \
+#   sixel    ESC [ ? 1 ; 1 ; 0 S               ESC [ ? 1 ; 0 ; colours S
+#   cell     ESC [ 16 t                        ESC [ 6 ; height ; width t
+#
+# Every terminal answers ``ESC [ c``, and answers in the order of the
+# questions, so that answer ends the wait (``ANSWERS_DEADLINE`` where nothing
+# comes).
+#
+# An answer is input like any other, and no part of one may become a key.
+# The readers of both backends take it out wherever it turns up: late, split
+# over reads, or behind the answer to ``ESC [ c`` (a multiplexer may answer
+# that one itself and hand the others on). Until every question is answered:
+#
+# * An ESC with nothing behind it may be the first byte of an answer, so it
+#   becomes the Escape key only after ``ANSWER_GRACE`` seconds instead of
+#   ``ESC_TIMEOUT``, while ``ESC [ c`` is unanswered and for ``ANSWER_WAIT``
+#   seconds after the question; from then on the usual time holds, and what
+#   follows such an ESC is still known for the rest of the answer.
+# * Three and more characters of an answer (nobody types ``ESC [ ?``) are held
+#   back without a time limit. When what follows shows that they are none they
+#   are handed on as the input they are, a function key for example. Behind a
+#   pause of ``ANSWER_WAIT`` seconds, or ``ANSWER_HOLD`` seconds after the
+#   first of them, they are an answer that broke off, and dropped; so a text
+#   answer without an end does not swallow what is typed for longer than that.
+# * An answer longer than ``ANSWER_MAX`` is dropped with everything up to its
+#   end, or up to a pause of ``ANSWER_GRACE`` seconds. One with a letter where
+#   a number belongs has no end to know: up to the pause or the next ESC.
+# ---------------------------------------------------------------------------
+ATTRIBUTES_QUERY = "\x1b[c"
+KITTY_QUERY = "\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\"
+SIXEL_QUERY = "\x1b[?1;1;0S"
+CELL_QUERY = "\x1b[16t"
+ANSWER_GRACE = 0.3
+ANSWER_WAIT = 1.0
+ANSWER_HOLD = 4.0
+#: Seconds the start of an app waits for the answers, all of them together.
+ANSWERS_DEADLINE = ANSWER_WAIT
+#: Longest answer (bytes of its parameters) that is taken for one.
+ANSWER_MAX = 256
+# [when it was asked (time.monotonic) or None, the answer as a frozenset of
+# numbers or None], shared with keyboard_win.py
+_attributes = [None, None]
+# The other questions: the names of those without an answer, and the text of
+# the answers. ``_noted`` counts the answers kept: a read that kept one ends,
+# so that whoever waits for it looks.
+_open = set()
+_answers = {}
+_noted = [0]
+# POSIX: [the beginning of an answer that was taken out of the buffer, how
+# many of its characters were reported as keys, when its last piece came,
+# when its first]
+_cut = ["", 0, 0.0, 0.0]
+# The rest of an answer that is dropped: ["", "csi", "broken" (a sequence with
+# something else than numbers), "string" or "esc" (a string whose last
+# character was an ESC), when its last character came]
+_sink = ["", 0.0]
+_ANSWER = re.compile(r"\x1b(?:\[(?:\?([0-9;]{0,%d})([cS])|(6;[0-9;]{0,%d})t)"
+                     r"|_G([^\x07\x1b]{0,%d})(?:\x1b\\|\x07))" % ((ANSWER_MAX,) * 3))
+_ANSWER_PART = re.compile(r"\x1b(?:\[(?:\?[0-9;]*|6(?:;[0-9;]*)?)?|_(?:G[^\x07\x1b]*\x1b?)?)?\Z")
+# A letter in the place of a number. Not the ends of the other sequences that
+# begin like an answer: the reports ESC [ ? ... n R u $y, and Page Down with
+# modifiers, a cursor position and a key code behind ESC [ 6 ;
+_BROKEN = re.compile(r"\x1b\[(?:\?[0-9;]*[^0-9;cSnRu\x00-/]|6;[0-9;]*[a-su-z\x80-\U0010ffff](?<!u))")
+_KITTY_OK = "\x1b_Gi=31;OK\x1b\\"
+
+
+def _can_ask():
+    """Whether answers can be kept out of the keys: a RawMode is entered, and
+    not with the msvcrt backend of Windows, which reads single characters."""
+    if sys.platform == "win32":
+        from . import keyboard_win
+        return bool(keyboard_win._raw_on[0]) and not keyboard_win._use_msvcrt[0]
+    return _raw_on[0] is not None
+
+
+def expect_attributes():
+    """Get ready for the answer to ``ATTRIBUTES_QUERY``: True when the caller
+    is to send it now. False when it was sent before in this process, when no
+    RawMode is entered, and for the msvcrt backend of Windows, which reads
+    single characters and could not keep the answer out of the keys."""
+    if _attributes[0] is not None or not _can_ask():
+        return False
+    _attributes[0] = time.monotonic()
+    return True
+
+
+def expect_answers(names):
+    """Get ready for the answers to a round of questions: ``names`` out of
+    ``"kitty"``, ``"sixel"`` and ``"cell"``, and ``ATTRIBUTES_QUERY``, which
+    has to be the last. True when the caller is to send them now, False where
+    ``expect_attributes`` says it for the same reasons, but for one: a round
+    may follow an earlier question."""
+    if not _can_ask():
+        return False
+    _open.clear()
+    _open.update(names)
+    _answers.clear()
+    _attributes[:] = [time.monotonic(), None]
+    return True
+
+
+def terminal_answers():
+    """The answers to the last round that have come: name -> the text between
+    the ends of the sequence, as the terminal sent it. Not checked."""
+    return dict(_answers)
+
+
+def _outstanding():
+    """Whether an answer may still come."""
+    return bool(_open) or _answer_due()
+
+
+def _note_answer(m):
+    """Keep the answer that ``_ANSWER`` matched. The first one counts."""
+    params, final, cell, kitty = m.groups()
+    if final == "c":
+        _note_attributes(params)
+        return
+    if final == "S":
+        name, text = "sixel", params
+        if text.partition(";")[0] != "1":
+            return                      # of something else than the colours
+    elif cell is not None:
+        name, text = "cell", cell
+    else:
+        name, text = "kitty", kitty
+    if name in _open:
+        _open.discard(name)
+        _answers[name] = text
+        _noted[0] += 1
+
+
+def _is_part(text, strict):
+    """Whether ``text`` is the beginning of an answer. ``strict``: of a kitty
+    answer only the one that says OK. Any character may stand in the others,
+    so this is for text that may be typed: what comes after a pause, or
+    behind Alt+_."""
+    if strict and text[1:2] == "_":
+        return _KITTY_OK.startswith(text)
+    return _ANSWER_PART.match(text) is not None
+
+
+def _too_long(text):
+    return len(text) > ANSWER_MAX + 4   # ESC [ ? before the parameters, one ESC behind
+
+
+def _start_sink(text):
+    """Drop what follows ``text``, the beginning of an endless answer."""
+    _sink[:] = ["broken" if _BROKEN.match(text) else "csi" if text[1] == "["
+                else "esc" if text[-1] == "\x1b" else "string", time.monotonic()]
+
+
+def _sunk(text):
+    """How many characters at the front of ``text`` (what follows an endless
+    answer) are dropped with it. 0 when it is over."""
+    now = time.monotonic()
+    kind, last = _sink
+    _sink[1] = now
+    if now - last > ANSWER_GRACE:
+        _sink[0] = ""
+        return 0
+    if kind == "csi":
+        n = 0
+        while n < len(text) and text[n] in "0123456789;":
+            n += 1
+        if n < len(text):
+            _sink[0] = ""
+            if "@" <= text[n] <= "~":
+                n += 1                  # the final byte
+        return n
+    if kind == "broken":
+        n = text.find("\x1b")
+        if n < 0:
+            return len(text)
+        _sink[0] = ""
+        return n
+    if kind == "esc":
+        _sink[0] = ""
+        return 1 if text[0] == "\\" else 0
+    for n, ch in enumerate(text):
+        if ch == "\x07":
+            _sink[0] = ""
+            return n + 1
+        if ch == "\x1b":
+            if n + 1 == len(text):
+                _sink[0] = "esc"
+                return n + 1
+            _sink[0] = ""
+            return n + 2 if text[n + 1] == "\\" else n
+    return len(text)
+
+
+def terminal_attributes():
+    """The numbers of the terminal's answer to ``ATTRIBUTES_QUERY`` (a
+    frozenset), or None while there is none."""
+    return _attributes[1]
+
+
+def _answer_due():
+    """Whether an answer was asked for and has not come."""
+    return _attributes[0] is not None and _attributes[1] is None
+
+
+def _note_attributes(params):
+    """Keep the answer; ``params`` is the text between ``?`` and ``c``."""
+    if _attributes[1] is None:
+        _attributes[1] = frozenset(int(n) for n in re.findall("[0-9]+", params))
+        _noted[0] += 1
+
+
+def _esc_grace():
+    """Seconds an ESC with nothing behind it waits to become the key."""
+    if _answer_due() and time.monotonic() - _attributes[0] < ANSWER_WAIT:
+        return max(ESC_TIMEOUT, ANSWER_GRACE)
+    return ESC_TIMEOUT
+
+
 # Motion events: only the latest position matters, so a run of consecutive
 # same-kind events collapses to its last member (drag, and hover motion when
 # RawMode(hover=True) turned it on). Wheel events are deliberately NOT here —
@@ -263,10 +488,11 @@ def kitty_keys(on=True, out=None):
     (one pop); written to ``out`` and flushed when that is given. A terminal
     without the protocol ignores both. Empty on Windows.
 
-    An application uses ``set_kitty_keys`` instead, which does this at every
-    enter and exit. This is for whoever writes to a terminal without a
-    ``RawMode``: each push needs its own pop, on the same screen (the
-    alternate screen has a stack of its own)."""
+    An application names "kitty" in ``App.key_reports`` instead: the app
+    then sets ``set_kitty_keys`` for as long as it has the terminal, and
+    every ``RawMode`` enter and exit pushes and pops. This is for whoever
+    writes to a terminal without a ``RawMode``: each push needs its own
+    pop, on the same screen (the alternate screen has a stack of its own)."""
     if sys.platform == "win32":
         return ""
     seq = _kitty_push() if on else _KITTY_POP
@@ -324,6 +550,7 @@ def _reset():
     pushed into ``_PUSHBACK`` right after this are adopted by whichever fd
     is read next."""
     _BUF.clear()
+    _cut[0] = _sink[0] = ""
     _eof[0] = _eof[1] = False
     _esc_expired[0] = False
     _esc_t0[0] = None
@@ -346,6 +573,7 @@ def _claim(fd):
     if _buf_src[0] != src:
         if _buf_src[0] is not None:
             _BUF.clear()
+            _cut[0] = _sink[0] = ""
             _eof[0] = _eof[1] = False
             _esc_expired[0] = False
             _esc_t0[0] = None
@@ -597,7 +825,8 @@ def _decode(buf):
                 j += 1
             while j < ln and 0x20 <= buf[j] <= 0x2f:    # intermediate bytes
                 j += 1
-            if j - start > CSI_PARAM_MAX:
+            private = buf[2] == 0x3f                    # ESC [ ?  an answer
+            if j - start > (ANSWER_MAX if private else CSI_PARAM_MAX):
                 return "UNKNOWN", j
             if j >= ln:
                 return _MORE, 0
@@ -606,6 +835,9 @@ def _decode(buf):
                 return "UNKNOWN", j
             params = buf[start:j].decode("ascii", "replace")
             final = chr(fin)
+            if (private and final in "cS"               # an answer: never a key
+                    or final == "t" and params.startswith("6;")):
+                return _SKIP, j + 1
             if mouse:
                 if final in ("M", "m"):
                     return _sgr_mouse_event(params, final), j + 1
@@ -1297,17 +1529,15 @@ else:
                 # Bare ESC vs. the start of a sequence: give the next byte
                 # ESC_TIMEOUT to show up. Either way there is an event to
                 # decode afterwards (the sequence, or ESCAPE itself).
-                if timeout is not None:
-                    timeout = min(timeout, ESC_TIMEOUT)
-                else:
-                    timeout = ESC_TIMEOUT
+                grace = _esc_grace()
+                timeout = grace if timeout is None else min(timeout, grace)
                 # A wake (post, a reader fd) during this wait does not start
                 # the grace period over: a busy reader would otherwise keep
                 # a lone ESC from ever becoming the ESCAPE key.
                 t0 = _esc_t0[0]
                 now = time.monotonic()
                 if t0 is not None:
-                    left = ESC_TIMEOUT - (now - t0)
+                    left = grace - (now - t0)
                     if left <= 0:
                         _esc_t0[0] = None
                         _esc_expired[0] = True
@@ -1315,6 +1545,12 @@ else:
                     timeout = min(timeout, left)
                 try:
                     if not _select(fd, timeout):
+                        since = now if t0 is None else t0
+                        if grace > ESC_TIMEOUT and now + timeout < since + grace:
+                            # The answer of the terminal may be under way: a
+                            # read with a shorter limit does not end the wait.
+                            _esc_t0[0] = since
+                            return False
                         _esc_t0[0] = None
                         _esc_expired[0] = True
                 except _Woken:
@@ -1351,6 +1587,51 @@ else:
             return "EOF"
         return None
 
+    def _take_answer(fd):
+        """While an answer is outstanding: take one, or the beginning of one,
+        off the front of the buffer. True when it did, or read more; False
+        when the front is input for the decoder."""
+        cut, reported, last, began = _cut if _cut[0] else ("", 0, 0.0, 0.0)
+        text = cut + _BUF[:ANSWER_MAX + 16].decode("latin-1")
+        if text[0] != "\x1b":
+            return False
+        m = _ANSWER.match(text)
+        if m:
+            del _BUF[:m.end() - len(cut)]
+            _cut[0] = ""
+            _note_answer(m)
+            return True
+        now = time.monotonic()
+        held = len(cut) > reported          # characters nobody has seen
+        paused = held and (now - last > ANSWER_WAIT or now - began > ANSWER_HOLD)
+        m = None if paused else _BROKEN.match(text)
+        if m:
+            del _BUF[:m.end() - len(cut)]
+            _cut[0] = ""
+            _start_sink(m.group())
+            return True
+        if _is_part(text, reported or paused):
+            if _too_long(text):
+                del _BUF[:len(text) - len(cut)]
+                _cut[0] = ""
+                _start_sink(text)
+                return True
+            if len(text) > 2 and len(text) - reported > 1:
+                _BUF.clear()
+                _cut[:] = [text, reported, now, began if held else now]
+                return True
+            if not cut:
+                return False                # ESC, ESC [ or ESC _: the decoder waits
+            if _select(fd, STRING_TIMEOUT) and _fill(fd, None):
+                return True
+        _cut[0] = ""
+        if held and not reported and (paused or cut[1] == "_"):
+            if cut[-1] == "\x1b":           # an answer that broke off: only an ESC
+                _BUF[:0] = b"\x1b"          # at its end begins something new
+        elif held:
+            _BUF[:0] = cut[reported:].encode("latin-1")
+        return False
+
     def _next_event(fd, block):
         """Decode one event from the buffer, reading from ``fd`` as needed.
         ``block`` (``read_key(timeout=None)``) waits forever for the first
@@ -1370,20 +1651,34 @@ else:
                     _select(fd, None)          # raises _Woken
                 if not _fill(fd, None if block else 0):
                     return _eof_event()
+            if _sink[0]:
+                del _BUF[:_sunk(_BUF.decode("latin-1"))]
+                skipped = True
+                if not _BUF:
+                    continue
+            if _outstanding():
+                noted = _noted[0]
+                if _take_answer(fd):
+                    if _noted[0] != noted:
+                        return None            # whoever waits looks at the answer
+                    skipped = True
+                    continue
             ev, n = _decode(_BUF)
             if ev is _MORE or ev is _MORE_STRING:
                 if _lone_esc():
                     # _wait's ESC_TIMEOUT grace (already spent when the
                     # flag is set), then: more bytes -> a sequence, none ->
                     # the ESCAPE key.
-                    if not _esc_expired[0]:
-                        _wait(fd, ESC_TIMEOUT)
+                    if not _esc_expired[0] and not _wait(fd, _esc_grace()):
+                        return None
                     if not _esc_expired[0]:
                         if _fill(fd, None):
                             continue
                         _BUF.clear()
                         return _eof_event()
                     _esc_expired[0] = False
+                    if _outstanding():         # the rest may be that of an answer
+                        _cut[:] = ["\x1b", 1, 0.0, 0.0]
                     ev, n = "ESCAPE", 1
                 else:
                     more = _wait(fd, STRING_TIMEOUT if ev is _MORE_STRING else ESC_TIMEOUT)
@@ -1393,6 +1688,8 @@ else:
                         _BUF.clear()           # EOF: the tail can never complete
                         return _eof_event()
                     if ev is _MORE_STRING:
+                        if _outstanding() and _BUF == b"\x1b_":
+                            _cut[:] = ["\x1b_", 2, 0.0, 0.0]    # as behind an ESC
                         _BUF.clear()           # truncated reply: never a key
                     return None                # other partials keep waiting
             if _mod_events[0]:

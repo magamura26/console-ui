@@ -984,6 +984,7 @@ class SpinBox(Widget):
     """
 
     kind = "spinbox"
+    PART = "spinBox"
     watched = ("value",)
     stretch = "w"
     min_wh = (3, 1)
@@ -1045,12 +1046,14 @@ class SpinBox(Widget):
 
     # -- draw --------------------------------------------------------------
     def draw(self, scr, t, app, focused):
-        draw_field(scr, self.x, self.y, self.w, focused)
-        scr.text(self.x + 1, self.y, self._display(), "inputFg", "inputBg",
+        p = self._part
+        bg = p(t, "bg")
+        draw_field(scr, self.x, self.y, self.w, focused, t=t, part=self.part or self.PART)
+        scr.text(self.x + 1, self.y, self._display(), p(t, "fg"), bg,
                  BOLD if focused else 0, clip=self.w - 4, ellipsis=True)
-        arrow = "accent" if focused else "textDim"
-        scr.put(self.x + self.w - 3, self.y, "▴", arrow, "inputBg")
-        scr.put(self.x + self.w - 2, self.y, "▾", arrow, "inputBg")
+        arrow = p(t, "focus" if focused else "arrow")
+        scr.put(self.x + self.w - 3, self.y, "▴", arrow, bg)
+        scr.put(self.x + self.w - 2, self.y, "▾", arrow, bg)
 
     # -- keys --------------------------------------------------------------
     @widget_action("choice.increase", keys=("UP",), label="@act.choice.increase")
@@ -1145,6 +1148,7 @@ class CheckList(Widget):
     """
 
     kind = "checklist"
+    PART = "checkList"
     watched = ("checked",)
     stretch = "both"
     min_wh = (6, 3)
@@ -1222,26 +1226,28 @@ class CheckList(Widget):
 
     # -- draw --------------------------------------------------------------
     def draw(self, scr, t, app, focused):
-        br = "accent" if focused else "border"
+        p = self._part
+        list_bg, border = p(t, "bg"), p(t, "border")
         self._ensure()
         v, iw = self._vis(), max(1, self.w - 3)
         n = min(v, len(self.items) - self.top)
-        self.draw_frame_around(scr, self.x + 1, self.y + 1, iw, n, None, br,
-                               "winBg2", "single", frame="box")
+        self.draw_frame_around(scr, self.x + 1, self.y + 1, iw, n, None,
+                               p(t, "borderFocus") if focused else border,
+                               list_bg, "single", frame="box")
         for r in range(max(0, n)):
             idx = self.top + r
             if idx >= len(self.items):
                 break
             on = idx == self.sel
             ck = idx in self.checked
-            bg, fg = ("selBg", "selFg") if on else ("winBg2", "text")
+            bg, fg = (p(t, "selBg"), p(t, "selFg")) if on else (list_bg, p(t, "fg"))
             yy = self.y + 1 + r
             scr.fill(self.x + 1, yy, iw, 1, " ", fg, bg)
-            scr.put(self.x + 1, yy, "[", fg if on else "border", bg)
+            scr.put(self.x + 1, yy, "[", fg if on else border, bg)
             scr.put(self.x + 2, yy, "✗" if ck else " ",
-                    fg if on else ("accent" if ck else "textDim"), bg,
+                    fg if on else (p(t, "mark") if ck else "textDim"), bg,
                     BOLD if ck else 0)
-            scr.put(self.x + 3, yy, "]", fg if on else "border", bg)
+            scr.put(self.x + 3, yy, "]", fg if on else border, bg)
             scr.text(self.x + 5, yy, str(self.items[idx]), fg, bg,
                      BOLD if on else 0, clip=max(1, iw - 4), ellipsis=True)
         draw_scrollbar(scr, self.x + self.w - 1, self.y, self.h,

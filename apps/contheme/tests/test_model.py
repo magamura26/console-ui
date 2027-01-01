@@ -262,6 +262,17 @@ def test_warn_low_contrast_parts(part, fg, bg):
     assert found[0].startswith("WARN: text #222222 on #202020 has a contrast of 1.")
 
 
+def test_a_box_of_a_kind_is_judged_by_its_text_and_dead_slots_are_not():
+    d = _plain()
+    d.set_part("dialog.danger", "bg", "#202020")
+    d.set_part("dialog.danger", "dim", "#222222")
+    d.set_part("toggle", "bg", "#202020")
+    d.set_part("toggle", "fg", "#222222")       # a Toggle never paints it
+    assert len(_warns(d, "dialog.danger.dim on dialog.danger.bg")) == 1
+    assert not _warns(d, "dialog.danger.fg on")
+    assert not _warns(d, "toggle.fg on")
+
+
 def test_one_warning_per_colour_pair_names_every_place():
     d = _plain()
     d.set_role("text", d.roles["winBg2"])

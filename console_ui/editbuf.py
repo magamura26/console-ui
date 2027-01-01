@@ -129,6 +129,7 @@ from array import array
 from bisect import bisect_left, bisect_right
 from itertools import accumulate
 
+from . import _timelimit, bytesource
 from .bytesource import PENDING, REGEX_SPAN, ByteSource, _Job
 
 __all__ = ["PENDING", "UNCOUNTED", "EditBuffer", "OpLog", "BufferSource", "SaveJob", "FileSink",
@@ -1344,8 +1345,13 @@ class FileSink(object):
     ``0o666 & ~umask``. On Windows, where an open file cannot be renamed
     over, the old file is moved aside (to a random name) and removed
     first, which works because ``LocalSource`` opens with
-    ``FILE_SHARE_DELETE``: the editor keeps reading the old bytes.
+    ``FILE_SHARE_DELETE``: the editor keeps reading the old bytes. Another
+    program (a virus scanner, a backup) may have the file for a moment in a
+    way that allows neither: ``close()`` tries again for ``PATIENCE``
+    seconds before the save fails.
     ``abort()`` removes the temp file."""
+
+    PATIENCE = 1.0
 
     def __init__(self, path):
         self.path = os.path.realpath(os.fspath(path))
@@ -1385,8 +1391,7 @@ class FileSink(object):
         os.fsync(self._f.fileno())
         self._f.close()
         if os.name == "nt":
-            # only the read-only bit exists here: set it after the last
-            # write, so abort() can still remove the temp file
+            # only the read-only bit exists here: set it after the last write
             if self._mode is not None:
                 try:
                     os.chmod(self.tmp, self._mode)
@@ -1394,6 +1399,19 @@ class FileSink(object):
                     pass
         elif self._new:
             os.chmod(self.tmp, 0o666 & ~_UMASK)
+        due = time.monotonic() + (self.PATIENCE if os.name == "nt" else 0)
+        while True:
+            try:
+                self._put()
+                break
+            except PermissionError:
+                if time.monotonic() >= due:
+                    raise
+                time.sleep(0.02)
+        self.closed = True
+
+    def _put(self):
+        """The temp file takes the place of the file."""
         try:
             os.replace(self.tmp, self.path)
         except PermissionError:
@@ -1405,7 +1423,11 @@ class FileSink(object):
             fd, aside = tempfile.mkstemp(dir=folder or ".", prefix="." + base + ".",
                                          suffix=".old")
             os.close(fd)
-            os.replace(self.path, aside)
+            try:
+                os.replace(self.path, aside)
+            except OSError:
+                os.remove(aside)            # the empty one made just now
+                raise
             try:
                 os.replace(self.tmp, self.path)
             except OSError:
@@ -1416,7 +1438,6 @@ class FileSink(object):
                 os.remove(aside)
             except OSError:
                 pass
-        self.closed = True
 
     def abort(self):
         if self.closed:
@@ -1426,6 +1447,8 @@ class FileSink(object):
             self._f.close()
         finally:
             try:
+                if os.name == "nt":
+                    os.chmod(self.tmp, 0o666)   # a read-only file cannot be removed
                 os.remove(self.tmp)
             except OSError:
                 pass
@@ -1520,7 +1543,12 @@ class ReplaceAllJob(_Job):
     only in the last slice, as one MULTI record (one undo group). After it
     finished ``count`` is the number of matches replaced; ``cancel()``
     before the end changes nothing; if the buffer was edited meanwhile it
-    stops with ``error`` set and nothing replaced."""
+    stops with ``error`` set and nothing replaced, and with ``error``
+    "slow" when the regex took too long for the text (as ``Searcher``).
+    Any other exception ends it with ``error`` "failed", its text in
+    ``reason`` and nothing replaced."""
+
+    SMALL = 16384           # a chunk that took too long is tried again in this size
 
     def __init__(self, buf, needle=None, regex=None, repl=b"", template=False, start=0,
                  end=None, chunk=1 << 20, cursor=None, new_group=True):
@@ -1543,7 +1571,7 @@ class ReplaceAllJob(_Job):
         self.spans = array("q")
         self.inserts = [] if self.template else None
         self.count = 0
-        self.error = None
+        self.error = self.reason = None
         self.phase = "search"
         self._gen = self._run()
 
@@ -1579,16 +1607,32 @@ class ReplaceAllJob(_Job):
                     d = self.src.read(pos - ctx, want)
                 limit = wend - pos + ctx
                 lim_hi = hi - (pos - ctx)
-                for m in self.regex.finditer(d, max(ctx, last_end - (pos - ctx)), lim_hi):
-                    if m.start() >= limit:
-                        break
-                    if m.end() == m.start():
-                        continue
-                    self.spans.append(pos - ctx + m.start())
-                    self.spans.append(m.end() - m.start())
-                    if self.template:
-                        self.inserts.append(m.expand(self.repl))
-                    last_end = pos - ctx + m.end()
+
+                def look():             # left at any point: it fills lists of its own
+                    spans, inserts = [], []
+                    for m in self.regex.finditer(d, max(ctx, last_end - (pos - ctx)), lim_hi):
+                        if m.start() >= limit:
+                            break
+                        if m.end() == m.start():
+                            continue
+                        spans += (pos - ctx + m.start(), m.end() - m.start())
+                        if self.template:
+                            inserts.append(m.expand(self.repl))
+                    return spans, inserts
+
+                try:
+                    spans, inserts = _timelimit.run(look, bytesource.REGEX_SECONDS)
+                except _timelimit.TooSlow:
+                    if wend - pos <= self.SMALL:
+                        raise RuntimeError("slow")
+                    self.chunk = self.SMALL
+                    yield None
+                    continue
+                if spans:
+                    self.spans.extend(spans)
+                    last_end = spans[-2] + spans[-1]
+                if self.template:
+                    self.inserts.extend(inserts)
             pos = max(wend, last_end)
             self.progress = 0.5 * min(1.0, (pos - first) / float(total))
             yield None
@@ -1628,6 +1672,12 @@ class ReplaceAllJob(_Job):
                 return True
             except RuntimeError as e:
                 self.error = str(e)
+                self.cancel()
+                return True
+            except Exception as e:
+                if self.buf.version != self.version:
+                    raise               # the text is replaced: a listener's own fault
+                self.error, self.reason = "failed", str(e) or type(e).__name__
                 self.cancel()
                 return True
             if x is _WAIT:

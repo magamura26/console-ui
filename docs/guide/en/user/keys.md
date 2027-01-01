@@ -61,7 +61,7 @@ Text views and the Markdown view search with N for the next match and Shift+N fo
 
 ## Dates
 
-A date field opens a calendar with Enter or Space. In the calendar, the arrow keys move by day and week, PgUp and PgDn move by month, and Home goes to today. Enter accepts the highlighted day and Esc cancels.
+A date can be typed into a date field; Enter reads it. F4, Alt+Down or a click on `▾` opens a calendar. In the calendar, the arrow keys move by day and week, PgUp and PgDn move by month, and Home goes to today. Enter accepts the highlighted day and Esc cancels.
 
 ## Escape and slow connections
 

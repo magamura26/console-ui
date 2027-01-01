@@ -1,0 +1,27 @@
+[package]
+name = "connav-askpass"
+description = "The program ssh starts when it has a question for the user of connav: it hands the question to the engine and prints the answer."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The program is built from the standard library and nothing else: it stands
+# between ssh and a password, and what it cannot do it cannot do wrong.
+[dependencies]
+
+# Only its tests use the engine: they open a session over a stand-in for ssh
+# that starts this program the way OpenSSH does.
+[dev-dependencies]
+connav-core = { path = "../connav-core" }
+
+[[bin]]
+name = "connav-askpass"
+path = "src/main.rs"
+
+# The stand-in for ssh is the test program itself, and it speaks on its
+# output: no harness may write there.
+[[test]]
+name = "ask"
+path = "tests/ask.rs"
+harness = false

@@ -45,7 +45,7 @@ The text is sent over SSH too, because the local terminal acts on it. Text over 
 
 ## Images
 
-The Image widget draws a picture in one of three ways, set by the application:
+The Image widget draws a picture in one of three ways:
 
 | Method | Looks like |
 |---|---|
@@ -53,7 +53,7 @@ The Image widget draws a picture in one of three ways, set by the application:
 | kitty | Full-resolution picture, in kitty, WezTerm and Ghostty |
 | sixel | Full-resolution picture, in terminals with sixel support |
 
-With the automatic setting, kitty's method is used in kitty, WezTerm and Ghostty, and cells elsewhere. Sixel is never detected automatically, so an application must choose it. The picture is drawn with cells while a menu, dialog or toast is on screen, because the terminal would draw over them otherwise.
+An application asks the terminal at its start which of them it has, and with the automatic setting takes the best one. If the terminal takes long to answer, over a slow line for example, the pictures are drawn with cells. Set `CONUI_GRAPHICS` to `kitty`, `sixel` or `cells` to choose by hand. The picture is drawn with cells while a menu, dialog or toast is on screen, because the terminal would draw over them otherwise.
 
 ## Wide characters
 

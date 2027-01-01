@@ -1,0 +1,48 @@
+# One wheel holds the Python package (this folder, imported as `connav`) and
+# the Rust engine as the extension module `connav._core`. Build and install
+# it with tools/build-connav.ps1 or tools/build-connav.sh; `maturin develop`
+# is not used (it would put the whole apps/ folder on the import path).
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "connav"
+version = "0.1.0"
+description = "A dual-pane file manager for the terminal, built on console-ui."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.LESSER"]
+dependencies = ["console-ui>1.1.2", "convu>=1.2.0", "console-ui-core"]
+keywords = ["terminal", "file manager", "commander", "tui"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Rust",
+    "Topic :: System :: Filesystems",
+]
+
+[project.urls]
+Homepage = "https://conui.csabagergely.hu"
+Source = "https://github.com/magamura26/console-ui"
+Changelog = "https://github.com/magamura26/console-ui/blob/main/CHANGELOG.md"
+
+[project.scripts]
+connav = "connav.__main__:main"
+
+[tool.maturin]
+manifest-path = "../../rust/connav-py/Cargo.toml"
+# The folder that holds the package folder: this folder is the package.
+python-source = ".."
+module-name = "connav._core"
+features = ["pyo3/extension-module"]
+# Not in the wheel: the tests, and the engine a build script left in this
+# folder for the checkout (the wheel gets the one that was just built).
+exclude = ["tests/**/*", "**/__pycache__/**/*", "pyproject.toml", "_core.*"]

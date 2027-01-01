@@ -2,8 +2,10 @@ import struct
 import threading
 import time
 import zlib
+from unittest import mock
 
 import pytest
+from console_ui import core_backend
 from console_ui.app import App
 from console_ui.bytesource import BlockSource, BytesSource
 from console_ui.testing import Harness
@@ -12,6 +14,7 @@ from apps.convu.app import ViewerApp
 from apps.convu.core.document import DocumentModel
 from apps.convu.core.picture import MAX_BLOCKS, decode_seconds, probe
 from apps.convu.embed import DocumentHost, DocumentPane, DocumentSession, DocumentWorkspace
+from apps.convu.properties import PropertiesBox
 from apps.convu.renderers import image_view
 from apps.convu.tests import pictures
 
@@ -170,9 +173,9 @@ def test_application(tmp_path, size):
         assert "IMAGE" in harness.key().row(size[1] - 1)
         app.toggle_zen()
         shown = []
-        app.message_box = lambda *args, **kwargs: shown.append(args)
-        assert app.run_action("convu.info")
-        assert "Picture  PNG, 6 x 4 pixels" in shown[0][2]
+        with mock.patch.object(PropertiesBox, "run", lambda box: shown.append(box.value("picture"))):
+            assert app.run_action("convu.info")
+        assert shown == ["PNG, 6 x 4"]
         app.run_action("convu.outline")
         app.run_action("convu.mark")
         assert doc.state.mode == "hex" and doc.state.bookmarks == [0]
@@ -392,6 +395,41 @@ def test_remote_binary_and_failed_picture():
     pane.dispose()
 
 
+class Unopened(Remote):
+    """The same, and the size comes with the first bytes, as from a source that
+    opens its file on a thread of its own."""
+
+    def __init__(self, data):
+        super().__init__(data)
+        self.source.set_size(0)
+        self.source.opened = False
+
+    def open(self):
+        self.source.set_size(len(self.data))
+        self.source.opened = True
+        self.source._notify("data")
+
+
+@pytest.mark.parametrize(
+    "data, mode",
+    [(pictures.png(), "image"), (b"\0\1\2" * 10, "hex"), (b"plain text\n", "source"),
+     (b"", "source")],
+    ids=["picture", "binary", "text", "empty"],
+)
+def test_a_source_that_is_not_open_yet(data, mode):
+    remote = Unopened(data)
+    harness, pane, doc = _remote_pane(remote, "a")
+    harness.key()
+    assert doc.unsniffed and doc.state.mode == "source"
+    remote.open()
+    harness.key()
+    remote.deliver()
+    harness.key()
+    assert not doc.unsniffed and doc.state.mode == mode
+    assert doc.binary == (mode != "source")
+    assert pane.dispose() and not remote.source._subs
+
+
 class Breaking(BytesSource):
     """Raise what no source should raise, after the first good reads."""
 
@@ -546,3 +584,113 @@ def test_a_file_that_is_no_picture_any_more():
     assert decode_seconds(good[:-1], len(good) - 1, True) == float("inf")
     # Its beginning alone decides nothing.
     assert decode_seconds(b"P", len(good), True) == 0
+
+
+def _marker_zero(count=20 << 18):
+    """Segments behind a marker that must not stand there, never counted before."""
+    photo = pictures.jpeg()
+    return photo[:2] + b"\xff\0\0\2" * count + photo[2:]
+
+
+def _idle_file():
+    return _idle_codes(8 << 20)
+
+
+def _many_extensions():
+    return pictures.gif()[:-1] + b"\x21\xfe\0" * (4 << 20) + b"\x3b"
+
+
+def _lone_markers():
+    photo = pictures.jpeg()
+    return photo[:2] + b"\xff\1" * (4 << 20) + photo[2:]
+
+
+def test_every_jpeg_segment_counts():
+    zero = _marker_zero(1)
+    assert decode_seconds(zero, len(zero), True) == float("inf")
+    data = _marker_zero()
+    app, pane, doc = mounted(data)
+    started = time.monotonic()
+    wait(Harness(app), pane)
+    assert doc.state.mode == "hex" and "Picture not shown." in doc.view.message
+    assert time.monotonic() - started < 2
+    pane.dispose()
+    # Any other marker counts too, up to the limit and not beyond it.
+    photo = pictures.jpeg()
+    for count, refused in ((1000, False), (MAX_BLOCKS + 1, True)):
+        data = photo[:2] + b"\xff\xfe\0\2" * count + photo[2:]
+        assert (decode_seconds(data, len(data), True) == float("inf")) == refused
+
+
+def test_a_picture_without_a_size_is_refused():
+    photo = pictures.jpeg()
+    scan = photo.index(b"\xff\xda")
+    frame = photo.index(b"\xff\xc0")
+    for data in (photo[:2] + photo[scan:], photo[:frame] + b"\xff\xd9", photo[:3] + b"\xe0"):
+        info = probe(data, len(data))
+        assert info and not info.width
+        assert decode_seconds(data, len(data), True) == float("inf")
+        # The beginning of a longer file may still be followed by a size.
+        assert decode_seconds(data, len(data) + 9, True) < 1
+        _, pane, doc = mounted(data)
+        assert doc.state.mode == "hex" and "Picture not shown." in doc.view.message
+        pane.dispose()
+
+
+@pytest.mark.parametrize(
+    "make",
+    [_color_key, _idle_file, _many_extensions, _jpeg_tables, _jpeg_stuffing, _lone_markers],
+)
+def test_the_deadline_alone_stops_a_slow_picture(make, monkeypatch):
+    """As if the estimate had been fooled once more."""
+    data = make()
+    monkeypatch.setattr(image_view, "decode_seconds", lambda *args: 1.0)
+    monkeypatch.setattr(image_view, "MAX_SECONDS", 0.2)
+    app, pane, doc = mounted(data)
+    started = time.monotonic()
+    wait(Harness(app), pane)
+    assert time.monotonic() - started < 2
+    assert doc.state.mode == "hex" and "Picture not shown." in doc.view.message
+    if make is not _idle_file or core_backend() == "py":
+        assert "too long to decode" in doc.view.message
+    pane.dispose()
+
+
+def test_the_deadline_covers_scaling(monkeypatch):
+    seen = []
+
+    class Slow:
+        w = h = 2000
+
+        def scaled(self, w, h, *, deadline=None):
+            seen.append(deadline)
+            raise image_view.ImageError("picture takes too long to decode")
+
+    monkeypatch.setattr(image_view, "load_frames", lambda data, deadline: [(Slow(), 0)])
+    monkeypatch.setattr(image_view, "MAX_SECONDS", 0)
+    monkeypatch.setattr(image_view, "decode_seconds", lambda *args: 0)
+    app, pane, doc = mounted(big(1))
+    wait(Harness(app), pane)
+    assert seen and seen[0] <= time.monotonic()
+    assert "too long to decode" in doc.view.message
+    pane.dispose()
+
+
+def test_a_slow_small_picture_leaves_the_loop(monkeypatch):
+    """What does not finish in place at once starts again beside the loop."""
+    threads = []
+    real = image_view.load_frames
+
+    def slow(data, deadline):
+        threads.append(threading.current_thread())
+        if len(threads) == 1:
+            time.sleep(max(0, deadline - time.monotonic()) + 0.02)
+            raise image_view.ImageError("picture takes too long to decode")
+        return real(data, deadline=deadline)
+
+    monkeypatch.setattr(image_view, "load_frames", slow)
+    app, pane, doc = mounted(pictures.png())
+    wait(Harness(app), pane)
+    assert doc.state.mode == "image" and doc.picture.bitmap.w == 6
+    assert threads[0] is threading.current_thread() is not threads[1]
+    pane.dispose()

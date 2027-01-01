@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -760,6 +761,50 @@ class SaveTests(unittest.TestCase):
         with open(path, "rb") as fh:
             self.assertEqual(fh.read(), b"new\n")
         self.assertEqual(os.listdir(self.tmp), ["held.txt"])
+
+    @unittest.skipUnless(os.name == "nt", "a file that is open and shares no delete")
+    def test_file_sink_waits_a_moment_for_another_program(self):
+        path = self._write("held.txt")
+        sink = FileSink(path)
+        sink.write(b"new\n")
+        other = open(path, "rb")
+        timer = threading.Timer(0.2, other.close)
+        timer.start()
+        try:
+            sink.close()
+        finally:
+            timer.join()
+        with open(path, "rb") as fh:
+            self.assertEqual(fh.read(), b"new\n")
+        self.assertEqual(os.listdir(self.tmp), ["held.txt"])
+        # one that stays is an error in the end, and nothing is left over
+        sink = FileSink(path)
+        sink.PATIENCE = 0.1
+        sink.write(b"later\n")
+        with open(path, "rb") as other:
+            with self.assertRaises(PermissionError):
+                sink.close()
+            sink.abort()
+            self.assertEqual(other.read(), b"new\n")
+        self.assertEqual(os.listdir(self.tmp), ["held.txt"])
+
+    @unittest.skipUnless(os.name == "nt", "a file that is open and shares no delete")
+    def test_a_failed_save_of_a_read_only_file_leaves_nothing(self):
+        path = self._write("held.txt")
+        with open(path, "rb") as fh:
+            was = fh.read()
+        os.chmod(path, 0o444)
+        self.addCleanup(os.chmod, path, 0o666)
+        sink = FileSink(path)
+        sink.PATIENCE = 0.1
+        sink.write(b"new\n")
+        with open(path, "rb") as other:
+            with self.assertRaises(PermissionError):
+                sink.close()
+            sink.abort()
+            self.assertEqual(other.read(), was)
+        self.assertEqual(os.listdir(self.tmp), ["held.txt"])
+        self.assertFalse(os.stat(path).st_mode & 0o200)
 
 
 class ReplaceAllTests(unittest.TestCase):

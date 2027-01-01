@@ -58,7 +58,7 @@ def _drive(app, keys, fn):
 class MenuPreviewTests(unittest.TestCase):
     def _run(self, keys):
         app = _app()
-        seen = _drive(app, keys, lambda: app._run_menubar(0))
+        seen = _drive(app, keys, lambda: app._run_menubar(1))
         return app, seen
 
     def test_menu_opens_on_the_current_theme(self):
@@ -84,7 +84,7 @@ class MenuPreviewTests(unittest.TestCase):
         app = _app()
 
         def run():
-            app._run_menubar(0)
+            app._run_menubar(1)
 
         orig = app._modal_loop
 
@@ -110,7 +110,7 @@ class MenuPreviewTests(unittest.TestCase):
         app.repaint = lambda: None
         keyboard.pump_input = lambda *a, **k: [pending.pop(0)]
         try:
-            app._run_menubar(0)
+            app._run_menubar(1)
         finally:
             app.repaint, keyboard.pump_input = orig_repaint, orig_pump
         self.assertIs(app.palette, custom)

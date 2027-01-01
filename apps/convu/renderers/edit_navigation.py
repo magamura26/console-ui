@@ -7,6 +7,8 @@ zero-length matches and use Python bytes templates for regex replacement.
 import re
 from types import SimpleNamespace
 
+from console_ui.searchbox import search_box
+
 from ..core.document import safe
 from ..core.renderer_base import BaseRenderer
 from ..core.search import search_args, symbols
@@ -102,7 +104,7 @@ class EditNavigation(BaseRenderer):
         if name not in ("next", "previous") or not query:
             title = {"replace": "Replace next", "replace_all": "Replace all"}.get(name, "Find")
             prompt = "Text or re:pattern" if replacing else "Text, re:pattern or hex:bytes"
-            query = app.input_box(title, prompt, value=query)
+            query = search_box(app, title, prompt, value=query, encoding=editor.encoding)
         if query is None:
             return False
         mode, term = search_args(query)

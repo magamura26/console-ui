@@ -27,6 +27,8 @@ python3 -m pip install ./apps/conmux     # conmux, the terminal multiplexer (Lin
 
 conmux depends on console-ui, so install console-ui first.
 
+ConNAV (`apps/connav`, Linux and Windows) needs a file engine in Rust, which `tools/build-connav.sh` (Windows: `tools\build-connav.ps1`) builds into the checkout. Then `python3 -m apps.connav` starts it from the repository root. `apps/connav/README.md` describes the build and the installation. The engine needs nothing installed beside it: the crates it is built from are compiled in. Building it needs a C compiler as well, for the TLS crate `ring`.
+
 ## Use it from the repository
 
 The package directory `console_ui/` sits at the repository root, so a script there imports it directly:
@@ -51,7 +53,7 @@ A git submodule or `git subtree` works the same way. Keep `import console_ui` st
 
 ## The optional Rust accelerator
 
-`console-ui-core` (source in `rust/`) speeds up rendering, drawing and image decoding; output stays the same byte for byte. Building it needs a Rust toolchain and maturin:
+`console-ui-core` (source in `rust/`) speeds up rendering, drawing and image decoding; output stays the same byte for byte. The crates it is built from are compiled in (`rust/README.md` lists them). Building it needs a Rust toolchain and maturin:
 
 ```sh
 python3 -m pip install maturin
@@ -59,6 +61,8 @@ tools/build-core.sh          # Windows: tools\build-core.ps1
 ```
 
 The wheel lands in `rust/target/wheels/` and is installed into the running Python. [Performance](performance.md) describes the backends and `CONUI_CORE`.
+
+A second optional module, `console-ui-svg`, draws SVG pictures. It is built the same way with `tools/build-svg.sh` (Windows: `tools\build-svg.ps1`) and does not need the accelerator. See [SVG](rich-content.md#svg).
 
 ## Next
 

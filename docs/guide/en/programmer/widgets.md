@@ -72,6 +72,8 @@ During a drag, `lx` and `ly` can fall outside the widget's own rect. That is del
 
 `on_drag` does nothing by default. A drag does not repeat `on_click` on every motion report, so a sweep across checkboxes does not toggle them. Widgets with drag behaviour (`Slider`, `ListBox`, `Table`, `TextInput`) override it. The default `on_release` ends a scrollbar thumb drag.
 
+A mouse hook that has a parameter named `mods` is also given the modifier keys held, and a widget can start a drag that another widget takes as a drop (`app.start_drag`, the optional methods `drop_accepts`, `drop_leave` and `on_drop` of a target, and `drag_ended` of the source). Both are described in [Input](input.md#mouse-events).
+
 ## Build your own widget
 
 Subclass `Widget` and implement `draw`. Override `on_key` and the mouse methods when the widget takes input.
@@ -145,6 +147,79 @@ Turn it on for an instance (`table.cache_draw = True`) when its `draw()` depends
 
 `app.widget_cache = False` turns the mechanism off for the whole app. A widget that reads other widgets or the app in `draw()` (`HelpPane`, form rows, containers) must leave `cache_draw` off.
 
+## PathField
+
+```python
+from console_ui.pathfield import PathField
+
+target = PathField(2, 3, w=50, value="~/backup", mode="dir", label="Target")
+target.h = 2        # a second row shows what is wrong with the path
+app.add(target)
+```
+
+The import also registers the kind `pathfield` for page files and the designer.
+
+`mode` is what the field wants: `"open"` an existing file, `"dir"` an existing folder, `"save"` a file in an existing folder. `filters` are the `(label, pattern)` pairs of [`file_dialog`](overlays.md#file_dialog). Relative paths start from `base`, by default the current directory.
+
+`value` is the text as typed: a relative path and `~` stay as they are, and completion keeps that form. The read-only `path` is the absolute path it means, `""` for an empty field.
+
+| Key | Effect |
+|---|---|
+| Right, End (caret at the end) | Take the dim text, the rest of the first match |
+| Down | Take the only match, else fill in the part the matches share, else open their list. In the list typing narrows it, Enter takes a row, Esc closes only the list |
+| F4, or a click on `…` | Open the file dialog at the folder of the path, with the name of the file: Open shows the file, Save puts the name in the name field. With `mode="dir"` the folder picker opens at the path, without a name. The chosen absolute path replaces the text |
+
+In a dialog or a form Tab takes the dim text too. On a page the application handles Tab before the widget, so Tab moves on unless you hook up `app.key_capture = field.capture`.
+
+The mark is `✓` when the path fits `mode` and `✗` when it does not. It informs and never blocks. The reason is in `error`, shown on the row below when `h` is 2 or more. The disk is asked on worker threads, 0.15 s after the last key, so the UI does not wait for a slow drive; an answer to an older text is dropped. On Windows a network path (`\\server\share`) that the user did not type or pick in the field is not looked up when the field is drawn, because asking would log in to the server.
+
+`complete(text) -> [full replacement, ...]` replaces the completion by local files, for a path that is somewhere else. It is called on a worker thread, so it must not touch the UI. `check` and `browse` left at `None` are on, and off when `complete` is set. `browse=True` keeps `…` and F4 beside a `complete`. `browse` can also be a function, `browse(app, text) -> new text or None`: `…` and F4 call it in place of opening the file dialog at the path. It runs on the app's thread and may call `app.file_dialog` itself, for a text that is more than a path or a folder that has to be checked first.
+
+| Member | Meaning |
+|---|---|
+| `path` | The absolute path `value` means |
+| `ok` | `True`, `False`, or `None` while it is not known, for an empty field and without `check` |
+| `error` | What is wrong with the path, `""` when nothing is known to be |
+| `ghost` | The dim text behind the caret |
+| `take_ghost()` | Complete to the first match. `False` when no dim text shows. A dialog calls it for Tab |
+| `capture(app, key)` | `App.key_capture` hook: Tab takes the dim text while the field has the focus |
+| `open_matches(app)` | What Down does |
+| `browse_now(app)` | What F4 and `…` do |
+| `verify(app, done, wait=False)` | Check the present text on a worker and call `done(info)` on the app's thread, for a dialog that must not return an unchecked path. `info` is a `PathInfo(kind, size, mtime, reason)`, `kind` one of `"file"`, `"dir"`, `"missing"`, `"no_parent"`, `"denied"`, `"bad"`. With `wait=True` the disk gets `GRACE` (0.1 s), and `done` may have run when `verify` returns. A newer call replaces an older one that has no answer yet |
+| `release()` | For a dialog that closes: the timer stops and open lookups are dropped, so that no late answer acts |
+| `cancel_matches(app)` | Take back a Down that still waits for its answer. A dialog calls it for input it handles itself |
+
+[`form_dialog`](overlays.md#form_dialog) uses a `PathField` for a field of `kind: "path"` and passes on `mode`, `filters`, `base`, `check`, `browse`, `title` and `complete`. In a form the mark shows only when the field names a `mode` (or sets `check`).
+
+The module also has the helpers the field is made of: `resolve(text, base=None)` (the absolute path a typed text means), and `probe(path)` and `matches(text, base=None, mode="open", filters=None, links=True)`, which ask the disk and may block: call them on a worker thread.
+
+## DatePicker
+
+```python
+from console_ui.widgets import DatePicker
+
+due = DatePicker(2, 3, w=14)
+since = DatePicker(2, 5, w=18, time="minutes", parse=lambda text: text == "7d")
+app.add(due)
+```
+
+A one-line text field for a date, with a `▾` that opens [`popup_calendar`](overlays.md#popup_calendar) below it. The constructor is `DatePicker(x, y, w=14, date=None, out_fmt="%Y-%m-%d", on_change=None, fmt=None, time=None, parse=None)`.
+
+The text is typed and edited as in a `TextInput`, and read when the field is left or Enter is pressed. A date is then written out in the form of the field. A text that is no date stays as typed, marked red, with the reason in `error` (also in the status bar and as a toast), and `date` is `None`. An empty field is a valid value and shows how a date is typed. F4, Alt+Down and a click on `▾` open the calendar; the day picked goes into the field, and a clock that stands there stays.
+
+The form is `fmt`, a `strftime` pattern. Without it the form is that of the language (`fmt.date`: `2027-01-05` in English, `05.01.2027` in German), or `out_fmt` when that is `"%m/%d/%Y"`. Typing is free within limits: `-`, `/`, `.` and blanks separate, a first number of four digits is the year in every form, a year of two digits is taken only where the form has the year last (69 to 99 mean 19xx), and a date without a year is refused.
+
+| Member | Meaning |
+|---|---|
+| `date` | A `datetime.date` or `None`; with `time`, a `datetime.datetime` once a clock was typed. A string that is assigned is text as if it were typed |
+| `value` | The date in `out_fmt`, `"%Y-%m-%d"` or `"%m/%d/%Y"`, with the clock behind it when one was typed, or the local epoch as an `int` for `out_fmt="epoch"`. Without a date `""`, or the text that `parse` accepted |
+| `epoch(end_of_day=False)` | The local epoch, or that of the end of the day; `None` without a date |
+| `text` | What stands in the field |
+| `error` | Why the text is no date, else `""` |
+| `commit(app)` | Reads the text now |
+
+`time="minutes"` or `"seconds"` allows a clock behind the day; it may be left out. `parse(text)` is asked about a text that is no date, at every look at the value, so it has to be quick: `True` keeps the text as typed (`"7d"`), a `datetime.date` is taken as if it were typed, anything else and a `ValueError` refuse it. `on_change(app)` runs after another date was typed or picked.
+
 ## Catalogue
 
 One row per public class in the widget modules, grouped by module. The constructor is copied from the source. Subclasses inherit the methods of the class they extend.
@@ -162,7 +237,7 @@ One row per public class in the widget modules, grouped by module. The construct
 | `Badge` | `Badge(x, y, text, role="info", solid=False)` | Short status word. Not focusable. `solid=True` draws a filled pill |
 | `TextInput` | `TextInput(x, y, w=22, value="", placeholder="", masked=False, label=None)` | One-line editable field |
 | `Select` | `Select(x, y, options, sel=0, w=22)` | Shows the current choice and opens a popup list |
-| `DatePicker` | `DatePicker(x, y, w=14, date=None, out_fmt="%Y-%m-%d", on_change=None)` | Date field that opens a calendar overlay (`app.popup_calendar`) |
+| `DatePicker` | `DatePicker(x, y, w=14, date=None, out_fmt="%Y-%m-%d", on_change=None, fmt=None, time=None, parse=None)` | A date that is typed or picked from a calendar. See [DatePicker](#datepicker) |
 | `ListBox` | `ListBox(x, y, items, sel=0, w=26, h=6, on_select=None)` | Scrolling list. `on_select(index, app)` runs when the highlight moves |
 | `Slider` | `Slider(x, y, value=50, lo=0, hi=100, w=28, unit="%")` | Value on a track |
 | `ProgressBar` | `ProgressBar(x, y, value=40, w=26, role="accent", show_pct=True, label="after", style="block", text=None)` | Horizontal progress bar. Not focusable |
@@ -170,6 +245,12 @@ One row per public class in the widget modules, grouped by module. The construct
 | `DataTable` | `DataTable(x, y, cols, rows, w=44, h=8, on_select=None, on_activate=None, header="row", footer=None, separators=True, select="row", on_cell=None)` | `Table` with vertical paging, horizontal column scrolling and selection and activation callbacks |
 | `CheckTable` | `CheckTable(x, y, cols, rows, w=44, h=8, on_select=None, on_activate=None, header="row", footer=None, separators=True, key=None, checkable=None, on_change=None)` | `DataTable` with a check mark per row, for multi-select |
 | `Panel` | `Panel(x, y, w, h, title, accent="accent")` | Decorative frame with a titled top border and a left accent rail. Not focusable |
+
+### console_ui.pathfield
+
+| Class | Constructor | Use |
+|---|---|---|
+| `PathField` | `PathField(x, y, w=30, value="", mode="open", *, filters=None, base=None, label=None, title=None, complete=None, check=None, browse=None, on_change=None)` | `TextInput` for a path, with completion, a check mark and a button that opens the file dialog. See [PathField](#pathfield) |
 
 ### console_ui.widgets_input
 
@@ -224,7 +305,7 @@ One row per public class in the widget modules, grouped by module. The construct
 
 | Class | Constructor | Use |
 |---|---|---|
-| `Image` | `Image(x, y, w=20, h=10, source=None, fit="contain", align="center", bg="winBg", title=None, frame="none", mode="half", animate=True, protocol="cells")` | A PNG, GIF, BMP, PGM or PPM picture scaled to the widget. Not focusable |
+| `Image` | `Image(x, y, w=20, h=10, source=None, fit="contain", align="center", bg="winBg", title=None, frame="none", mode="half", animate=True, protocol="cells")` | A PNG, JPEG, GIF, BMP, PGM or PPM picture scaled to the widget, or an SVG drawn for it. Not focusable |
 
 ### console_ui.forms
 

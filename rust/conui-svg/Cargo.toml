@@ -1,0 +1,24 @@
+[package]
+name = "conui-svg"
+description = "SVG pictures for console_ui: bytes of a file in, pixels out (plain Rust, no Python dependency; tested with cargo test)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Features, each on purpose:
+#   text          text is drawn; without it the crate leaves it out
+#   memmap-fonts  the font files of the system are mapped, not copied
+# and left out, each on purpose:
+#   system-fonts  the crate's own list of font folders holds the user's home, a
+#                 network folder on macOS and whatever a fontconfig file names;
+#                 fonts.rs has a list of its own and follows no link
+#   svgz          its gzip reader has no bound
+#   raster-images PNG, JPEG, GIF and WebP inside an SVG: more crates, and more
+#                 decoders that read what a file holds
+resvg = { version = "0.51", default-features = false, features = ["text", "memmap-fonts"] }
+# The parsers of style sheets and paths that `usvg` itself has: check.rs has to
+# read a file exactly as `usvg` will. No crate more.
+simplecss = "0.2"
+svgtypes = "0.16"

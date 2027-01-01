@@ -487,7 +487,8 @@ class TestRevealEndsPlain(unittest.TestCase):
 # the scan
 # --------------------------------------------------------------------------- #
 MODULES = ("widgets", "widgets_data", "widgets_ext", "widgets_input", "widgets_layout",
-           "widgets_image", "forms", "dialogs", "designer", "markdown", "menus", "pages")
+           "widgets_image", "forms", "dialogs", "designer", "markdown", "menus", "pages",
+           "pathfield")
 MUTATORS = {"append", "extend", "insert", "pop", "remove", "clear", "sort", "reverse",
             "update", "setdefault", "add", "discard", "popitem", "appendleft", "popleft",
             "rotate", "difference_update", "intersection_update",
@@ -513,6 +514,13 @@ QUIET = {
     ("Flex", "_adopt"): "its callers, add() and the constructor, say it",
     ("_Layout", "_natural"): "a cache of natural sizes, filled while laying out",
     ("Image", "_draw_pixels"): "kitty image ids, inside draw()",
+    ("PathField", "_enter"): "the lookups under way, never drawn; an answer says it",
+    ("PathField", "_notice"): "the lookups under way, never drawn; an answer says it",
+    ("PathField", "_ask"): "the lookups under way, never drawn; an answer says it",
+    ("PathField", "_run_next"): "the lookups under way, never drawn; an answer says it",
+    ("PathField", "_answered"): "the lookups under way, never drawn; an answer says it",
+    ("PathField", "open_matches"): "the lookups under way, never drawn; an answer says it",
+    ("PathField", "_touched"): "the lookups under way, never drawn; an answer says it",
 }
 
 

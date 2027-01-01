@@ -1,5 +1,7 @@
 """
-The Theme parts page (demo/features/themeparts.py): both columns hold the
+The Theme parts page (demo/features/themeparts.py): on entry the four kinds
+of box, toast and log line and the choice widgets, with the colours of their
+parts and without; in the other view both columns hold the
 same widgets, the left one is painted without parts and the right one with
 them, and the list whose part is registered follows the theme's parts.
 Headless: nothing reaches a terminal.
@@ -32,10 +34,45 @@ class ThemePartsTests(unittest.TestCase):
     def tearDown(self):
         i18n.reset()
 
-    def frame(self, theme):
+    def open(self, theme="syard", view=1):
         app = demo.build(100, 30, static=True, page="themeparts")
         app.set_theme(theme)
-        return check.frame(app)
+        check.frame(app)
+        app.pm.current.tabs.select(view, app)
+        return app
+
+    def frame(self, theme):
+        return check.frame(self.open(theme))
+
+    def test_the_four_kinds_side_by_side_on_entry(self):
+        app = demo.build(100, 30, static=True, page="themeparts")
+        frame = check.frame(app)
+        for name in ("dialog", "toast", "log"):
+            for kind in themes.KINDS:
+                with self.subTest(part=name, kind=kind):
+                    part = themes.kind_part(name, kind)
+                    at = frame.find(part)
+                    self.assertIsNotNone(at)
+                    slots = themeparts.DEMO_PARTS.get(part, {})
+                    if "bg" in slots:
+                        self.assertEqual(frame.cell(*at)[2], slots["bg"])
+        self.assertEqual({frame.find("dialog." + kind)[1] for kind in themes.KINDS},
+                         {frame.find("dialog.info")[1]})
+        for name in ("Checkbox", "RadioGroup", "Toggle", "Segmented", "Slider", "SpinBox",
+                     "Stepper", "CheckList"):
+            self.assertIsNotNone(frame.find(name), name)
+        self.assertIsNone(app.overlay)                      # nothing is open
+
+    def test_the_checkbox_takes_the_colours_away(self):
+        app = demo.build(100, 30, static=True, page="themeparts")
+        app.set_theme("syard")
+        frame = check.frame(app)
+        at = frame.find("dialog.danger")
+        self.assertEqual(frame.cell(*at)[2], themeparts.RED)
+        app.pm.current.coloured.checked = False
+        frame = check.frame(app)
+        self.assertEqual(frame.cell(*at)[2], "winBg")
+        self.assertIn("Copy failed", frame.row(at[1] + 1))
 
     def test_both_columns_are_shown(self):
         frame = self.frame("syard")
@@ -47,16 +84,17 @@ class ThemePartsTests(unittest.TestCase):
             for slot, value in slots.items():
                 with self.subTest(part=name, slot=slot):
                     self.assertIn(slot, themes.slots_of(name))
-                    self.assertIn(value, themes.ROLE_KEYS)
+                    self.assertTrue(value in themes.ROLE_KEYS or value.startswith("#"), value)
 
     def test_only_the_right_column_follows_the_parts(self):
         for theme in ("syard", "dracula", "solarized-light"):
             with self.subTest(theme=theme):
                 frame = self.frame(theme)
                 # The title row of the table: the same text, two columns apart.
-                row = next(y for y in range(frame.rows)
-                           if frame.cell(1, y)[0] == "N" and frame.cell(52, y)[0] == "N")
-                left, right = frame.cell(1, row), frame.cell(52, row)
+                row = next(y for y in range(frame.rows) if frame.row(y).count("Name") == 2)
+                first = frame.row(row).index("Name")
+                second = frame.row(row).index("Name", first + 1)
+                left, right = frame.cell(first, row), frame.cell(second, row)
                 self.assertEqual(right[2], "accent")
                 self.assertNotEqual(left[2], "accent")
 
@@ -69,8 +107,7 @@ class ThemePartsTests(unittest.TestCase):
         self.fail("no focus on %r" % (widget,))
 
     def test_the_origin_line_follows_the_focus_and_the_column(self):
-        app = demo.build(100, 30, static=True, page="themeparts")
-        app.set_theme("syard")
+        app = self.open()
         check.frame(app)
         page = app.pm.current
         (left, _bare), (right, _parts) = page.columns
@@ -103,7 +140,11 @@ class ThemePartsTests(unittest.TestCase):
 
     def test_the_origin_keys_are_in_every_language(self):
         demo.build(100, 30, static=True, page="themeparts")
-        keys = ("origin.line", "origin.none", "origin.registered", "origin.own", "origin.like",
+        keys = tuple("kind." + kind for kind in themes.KINDS) + tuple(
+            "say." + kind for kind in themes.KINDS) + tuple(
+            "state." + head for head in themeparts.ChoiceStates.HEADS) + (
+                "view.kinds", "view.columns", "coloured", "note", "log", "choice",
+                "origin.line", "origin.none", "origin.registered", "origin.own", "origin.like",
                 "origin.catalogue", "save", "save.name", "save.done", "save.nofolder",
                 "save.bundled", "save.failed", "builder")
         for code in ("en", "hu", "de", "es", "fr"):

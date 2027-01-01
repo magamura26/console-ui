@@ -25,6 +25,8 @@ $out = "rust\target\wheels"
 Get-ChildItem $out -Filter "console_ui_core-*.whl" -ErrorAction SilentlyContinue | Remove-Item
 python -m maturin build --release -i python -m rust\conui-py\Cargo.toml -o $out
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+python tools\rust_licenses.py wheels $out --module console-ui-core
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $whl = Get-ChildItem $out -Filter "console_ui_core-*.whl" | Select-Object -First 1
 python -m pip install --user --force-reinstall --no-deps $whl.FullName
 exit $LASTEXITCODE

@@ -4,39 +4,74 @@ from apps.convu.app import ViewerApp
 from apps.convu.__main__ import main
 
 
+def about_box(app, version):
+    import console_ui
+
+    core = app.core_text()
+    assert core.startswith("Rust v" if console_ui.core_backend() == "rust" else "pure Python v")
+    rows = [
+        "The Console UI Viewer",
+        f"ConVU:       v{version}",
+        f"Console UI:  v{console_ui.__version__}",
+    ]
+    lines = app.about_lines()
+    assert lines[:3] == rows and lines[-1] == "(c) 2026 by dprezzz of DEF IT"
+    assert lines[3].startswith("Core:        ")
+    assert " ".join(line[13:] for line in lines[3:-1]) == core
+    return lines
+
+
+def test_the_system_menu_is_first():
+    app = ViewerApp()
+    try:
+        label, items = app.menus()[0]
+        assert label == app.SYSTEM_MENU_LABEL
+        assert [it["action_id"] for it in items if not it.get("sep")] == [
+            "app.help", "app.theme", "app.language", "app.fps", "app.uncapped", "app.about", "app.quit"
+        ]
+        assert items[-1]["label"] == "&Quit  F10"
+    finally:
+        app.shutdown()
+
+
 def test_system_about(monkeypatch):
-    from console_ui import __version__, dialogs
+    from apps.convu import __version__
+    from console_ui import dialogs
 
     app = ViewerApp()
+    assert app.title == f"ConVU {__version__} Viewer & Editor"
     shown = []
     monkeypatch.setattr(
-        dialogs, "buttons_box", lambda app, title, body, *a, **kw: shown.append((body, kw["logo"]))
+        dialogs, "buttons_box", lambda app, title, body, *a, **kw: shown.append((body, kw["picture"]))
     )
     app.run_action("app.about")
     assert shown == [
         (
-            [
-                "ConVU 1.2 Viewer & Editor",
-                f" made with console_ui v{__version__}",
-                "(c)2026 - dprezzz of DEF IT",
-            ],
+            about_box(app, __version__),
             "CONVU",
         )
     ]
 
 
-def _logo_at(scr, name, size):
+def _picture_at(scr, app, name):
+    """Where the picture of logo ``name`` is on ``scr``, drawn with quarter
+    blocks in its largest room, or None."""
     from console_ui import logo
+    from console_ui.screen import Screen
+    from console_ui.themes import part
+    from console_ui.widgets_image import Image
+    cols, rows = 50, 23
+    want = Screen(cols, rows)
+    Image(0, 0, cols, rows, source=logo.picture(name, 256), mode="quad",
+          bg=part(app.palette, "dialog", "bg")).draw(want, app.palette, app, False)
 
-    want = logo.cells(name, size)
+    def row(s, x, y):
+        i = s._i(x, y)
+        return s.ch[i:i + cols], s.fg[i:i + cols], s.bg[i:i + cols]
 
-    def cell(x, y):
-        i = scr._i(x, y)
-        return scr.ch[i], scr.fg[i], scr.bg[i]
-
-    for y in range(scr.rows - len(want) + 1):
-        for x in range(scr.cols - size + 1):
-            if all(cell(x + c, y + r) == want[r][c] for r in range(len(want)) for c in range(size)):
+    for y in range(scr.rows - rows + 1):
+        for x in range(scr.cols - cols + 1):
+            if all(row(scr, x, y + r) == row(want, 0, r) for r in range(rows)):
                 return x, y
     return None
 
@@ -45,6 +80,7 @@ def test_about_box_shows_the_convu_logo(monkeypatch):
     from console_ui import keyboard
     from console_ui.screen import Screen
 
+    monkeypatch.setenv("CONUI_GRAPHICS", "cells")
     app = ViewerApp()
     try:
         app._apply_resize(120, 36)
@@ -60,10 +96,10 @@ def test_about_box_shows_the_convu_logo(monkeypatch):
         monkeypatch.setattr(keyboard, "pump_input", lambda *a, **k: [keys.pop(0)])
         app.run_action("app.about")
         assert len(shots) == 1 and not keys
-        assert _logo_at(shots[0], "CONVU", 32) is not None
-        assert _logo_at(shots[0], "ConsoleUI", 32) is None
+        assert _picture_at(shots[0], app, "CONVU") is not None
+        assert _picture_at(shots[0], app, "ConsoleUI") is None
         text = "\n".join("".join(shots[0].ch[shots[0]._i(x, y)] for x in range(120)) for y in range(36))
-        assert "ConVU 1.2 Viewer & Editor" in text
+        assert all(line in text for line in app.about_lines())
     finally:
         app.shutdown()
 

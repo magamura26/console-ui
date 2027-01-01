@@ -14,4 +14,5 @@ export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=
 out=rust/target/wheels
 rm -f "$out"/console_ui_core-*.whl
 "$PY" -m maturin build --release -i "$PY" -m rust/conui-py/Cargo.toml -o "$out"
+"$PY" tools/rust_licenses.py wheels "$out" --module console-ui-core
 "$PY" -m pip install --user --force-reinstall --no-deps "$out"/console_ui_core-*.whl

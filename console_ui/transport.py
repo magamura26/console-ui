@@ -14,6 +14,7 @@ Every terminal touch the runtime makes goes through one object::
         inline_region                 # (top, rows) of an inline region | None
         inline_resize(cols, rows)     # lay the inline region out again
         bg_color()                    # terminal background '#rrggbb' | None
+        ask_graphics(kitty=True)      # which pictures can it draw? | None
         wake()                        # make a blocked read_events return
         input_pending()               # would read_events return input now?
         set_readers(fds)              # watch extra fds in read_events?
@@ -66,6 +67,7 @@ __all__ = ["Transport", "TtyTransport", "PipeTransport", "RecordingTransport",
            "inline_mouse"]
 
 _TITLE_CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f]")
+_SURROGATES = re.compile("[\ud800-\udfff]")
 
 
 #: May ``TtyTransport`` write a frame straight to the descriptor of the real
@@ -198,6 +200,25 @@ class Transport:
         """The terminal's background colour as '#rrggbb', or None."""
         return None
 
+    def attributes(self):
+        """The device attributes of the terminal, a frozenset of numbers (4
+        is sixel graphics), or None while they are not known. The first call
+        asks a terminal that can be asked; it never waits. None by default."""
+        return None
+
+    def can_ask_graphics(self):
+        """Whether ``ask_graphics`` has a terminal to ask once the transport
+        is entered. False by default."""
+        return False
+
+    def ask_graphics(self, kitty=True):
+        """Ask the terminal which pictures it can draw and wait for what it
+        says (``TtyTransport``): ``(answers, attributes)`` for
+        ``termgfx.read_answers``. None when nobody can be asked, which is
+        the default. ``App`` calls it once, between ``enter`` and the first
+        frame. ``kitty=False`` leaves the kitty question out."""
+        return None
+
     def wake(self):
         """Make a ``read_events`` blocked in another thread return early.
         No-op by default (the next tick picks the work up)."""
@@ -224,8 +245,10 @@ class Transport:
     def set_title(self, s):
         # The title sits inside an escape sequence: a control character in
         # it (ESC, BEL, the 8-bit terminator U+009C) would end the sequence
-        # early and hand the rest to the terminal.
-        self.write("\x1b]2;%s\x1b\\" % _TITLE_CONTROLS.sub("", str(s)))
+        # early and hand the rest to the terminal. A lone surrogate cannot be
+        # encoded: U+FFFD, as in ``screen.clean``.
+        s = _SURROGATES.sub("\ufffd", _TITLE_CONTROLS.sub("", str(s)))
+        self.write("\x1b]2;%s\x1b\\" % s)
         self.flush()
 
     def bell(self):
@@ -261,6 +284,8 @@ class TtyTransport(Transport):
     is the time the last ``write`` and the ``flush`` after it took."""
 
     wants_sigwinch = sys.platform != "win32"
+    # for a subclass with an __init__ of its own: not in raw mode, nothing typed
+    _raw = _early = None
 
     @property
     def reports_resize(self):
@@ -279,6 +304,10 @@ class TtyTransport(Transport):
         self._readers = ()           # fds App.add_reader asked to watch
         self.inline_region = None    # (top, rows) while inline
         self._mouse_off = 0          # 0-based terminal row of the region top
+        # What was typed while ask_graphics waited, for the next read_events
+        # (an empty list too: that read must not block, a wake() may have
+        # ended one of the reads of the wait). None: nothing.
+        self._early = None
 
     # -- output
     def write(self, s):
@@ -306,7 +335,10 @@ class TtyTransport(Transport):
 
     # -- input
     def read_events(self, first_timeout):
-        events = _kb().pump_input(first_timeout=first_timeout)
+        if self._early is not None:
+            events, self._early = self._early, None
+        else:
+            events = _kb().pump_input(first_timeout=first_timeout)
         region = self.inline_region
         if region is not None and events:
             events = inline_mouse(events, self._mouse_off, region[1])
@@ -334,6 +366,7 @@ class TtyTransport(Transport):
             kw["inline"] = int(inline)
             if not inline_keep:
                 kw["inline_keep"] = False
+        self._early = None
         self._raw = _kb().RawMode(**kw)
         self._raw.__enter__()
         self._sync_inline()
@@ -422,10 +455,58 @@ class TtyTransport(Transport):
     def bg_color(self):
         return _kb().query_bg_color()
 
+    def attributes(self):
+        """``keyboard.terminal_attributes()``; the first call while entered
+        sends the question (``keyboard.ATTRIBUTES_QUERY``). The answer comes
+        with the input, and ``read_events`` keeps it out of the events. A
+        standard output that is no terminal is not asked."""
+        kb = _kb()
+        known = getattr(kb, "terminal_attributes", lambda: None)()
+        if (known is None and self._raw is not None and sys.stdout.isatty()
+                and getattr(kb, "expect_attributes", lambda: False)()):
+            self.write(kb.ATTRIBUTES_QUERY)
+            self.flush()
+        return known
+
+    def can_ask_graphics(self):
+        """A standard output that is a terminal, with a keyboard backend that
+        can keep the answers out of the keys (not msvcrt)."""
+        if getattr(_kb(), "expect_answers", None) is None or not sys.stdout.isatty():
+            return False
+        if sys.platform == "win32":
+            from . import keyboard_win
+            return not keyboard_win._use_msvcrt[0]
+        return True
+
+    def ask_graphics(self, kitty=True):
+        """One write with every question (``keyboard.KITTY_QUERY``,
+        ``SIXEL_QUERY``, ``CELL_QUERY`` and, last, ``ATTRIBUTES_QUERY``, which
+        every terminal answers), then reads until that last answer is there,
+        for ``keyboard.ANSWERS_DEADLINE`` seconds at most. What was typed
+        meanwhile is kept for ``read_events``, and an answer that comes later
+        is kept out of the events by the keyboard module."""
+        kb = _kb()
+        names = ("kitty", "sixel", "cell") if kitty else ("sixel", "cell")
+        if self._raw is None or not self.can_ask_graphics() or not kb.expect_answers(names):
+            return None
+        end = time.monotonic() + kb.ANSWERS_DEADLINE
+        self.write((kb.KITTY_QUERY if kitty else "") + kb.SIXEL_QUERY + kb.CELL_QUERY
+                   + kb.ATTRIBUTES_QUERY)
+        self.flush()
+        self._early = early = []
+        while kb.terminal_attributes() is None and "EOF" not in early:
+            left = end - time.monotonic()
+            if left <= 0:
+                break
+            early.extend(kb.pump_input(first_timeout=left))
+        return kb.terminal_answers(), kb.terminal_attributes()
+
     def input_pending(self):
         """``keyboard.input_pending()``: buffered bytes or a zero-timeout
         ``select`` on POSIX, a non-blocking console read on Windows. False
         while no real RawMode is entered (a stand-in reader in a test)."""
+        if self._early:
+            return True
         fn = getattr(_kb(), "input_pending", None)
         if fn is None:
             return False
@@ -720,6 +801,19 @@ class RecordingTransport(Transport):
 
     def bg_color(self):
         return self.inner.bg_color()
+
+    def attributes(self):
+        fn = getattr(self.inner, "attributes", None)
+        return fn() if fn is not None else None
+
+    def can_ask_graphics(self):
+        fn = getattr(self.inner, "can_ask_graphics", None)
+        return bool(fn()) if fn is not None else False
+
+    def ask_graphics(self, kitty=True):
+        """The wrapped transport's; the questions are not in the recording."""
+        fn = getattr(self.inner, "ask_graphics", None)
+        return fn(kitty) if fn is not None else None
 
     def wake(self):
         self.inner.wake()

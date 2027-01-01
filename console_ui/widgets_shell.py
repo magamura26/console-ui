@@ -42,7 +42,8 @@ What differs on Windows
 * With ``env`` the current directories of the other drives (the hidden
   ``=C:`` variables) are not passed on, as with ``subprocess.Popen(env=...)``.
 * ``TERM`` and ``COLORTERM`` are not set for the program; pass them in
-  ``env`` when a program wants them.
+  ``env`` when a program wants them. ``CONUI_GRAPHICS=cells`` is set, as on
+  POSIX: no sixel or kitty picture gets through the emulator.
 * A status is the unsigned exit code (no negative signal numbers); a program
   that had to be terminated after ``close()`` has status 1.
 * An exit is reported when the program's output has ended, at most one second
@@ -137,6 +138,21 @@ class ShellTerminal(object):
         """Paste ``text`` (bracketed when the program asked for it). Returns
         what ``write`` returns: a text over 1 MiB is refused whole."""
         return self._term.paste(text)
+
+    def alone(self):
+        """Windows: does the program run with nothing that it, or a program
+        of its own, has started? A window program counts as well, for as long
+        as it is open; one that was started outside the job of the terminal
+        (``CREATE_BREAKAWAY_FROM_JOB``) does not. None when this cannot be
+        told: the program has ended, there is no job, or this is POSIX, where
+        ``os.tcgetpgrp`` names the foreground group."""
+        return self._term.alone()
+
+    def drain(self):
+        """Give the emulator now what the program has written and nobody has
+        read yet, without waiting for the loop. For an app that has to know
+        whether something came."""
+        self._term.drain()
 
     def resize(self, cols, rows):
         """Set the size now, before the next draw. The view decides the size

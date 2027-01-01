@@ -80,9 +80,16 @@ pub fn image_cells<'py>(
 
 /// `termgfx.sixel` for a picture that has pixels: the string, or None.
 #[pyfunction]
-pub fn sixel<'py>(py: Python<'py>, data: &Bound<'py, PyAny>, w: usize, h: usize) -> PyResult<Option<Bound<'py, PyString>>> {
+pub fn sixel_palette<'py>(
+    py: Python<'py>,
+    data: &Bound<'py, PyAny>,
+    w: usize,
+    h: usize,
+    colours: usize,
+    grain: usize,
+) -> PyResult<Option<Bound<'py, PyString>>> {
     let Ok(data) = data.cast::<PyBytes>() else { return Ok(None) };
     let d = data.as_bytes();
-    let out = py.detach(|| gfx::sixel(d, w, h));
+    let out = py.detach(|| gfx::sixel(d, w, h, colours, grain));
     Ok(out.map(|s| PyString::new(py, &s)))
 }

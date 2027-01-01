@@ -62,6 +62,12 @@ def _kwarg(module, dotted, kw):
     return kw in inspect.signature(obj).parameters
 
 
+def _list_option(name):
+    """Does a ``FileList`` have the option ``name``? Set per instance."""
+    from console_ui.widgets_files import FileList
+    return hasattr(FileList(0, 0, 10, 3), name)
+
+
 def _frame_kind(kind):
     from console_ui.widgets_window import Window
     return kind in Window.FRAMES
@@ -82,6 +88,14 @@ NEW = {
                              "themes.part_origin"),
     "themes.check_parts()": (lambda: _has("console_ui.themes", "check_parts"),
                              "themes.check_parts"),
+    "themes.like_of()": (lambda: _has("console_ui.themes", "like_of"), "themes.like_of"),
+    "themes.kind_part()": (lambda: _has("console_ui.themes", "kind_part"), "themes.kind_part"),
+    "dialogs.draw_message_box()": (lambda: _has("console_ui.dialogs", "draw_message_box"),
+                                   "draw_message_box"),
+    "dialogs.message_box_size()": (lambda: _has("console_ui.dialogs", "message_box_size"),
+                                   "message_box_size"),
+    "dialogs.draw_toast()": (lambda: _has("console_ui.dialogs", "draw_toast"), "draw_toast"),
+    "dialogs.toast_width()": (lambda: _has("console_ui.dialogs", "toast_width"), "toast_width"),
     "themes.user_dir()": (lambda: _has("console_ui.themes", "user_dir"), "themes.user_dir"),
     "themes.refresh()": (lambda: _has("console_ui.themes", "refresh"), "themes.refresh"),
     "themes.dump_theme()": (lambda: _has("console_ui.themes", "dump_theme"),
@@ -133,6 +147,30 @@ NEW = {
     "App.about_lines()": (lambda: _has("console_ui.app", "App.about_lines"), "about_lines"),
     "buttons_box(logo=)": (lambda: _kwarg("console_ui.dialogs", "buttons_box", "logo"),
                            "kw:logo"),
+    "pathfield.PathField": (lambda: _has("console_ui.pathfield", "PathField"), "PathField"),
+    "pathfield.resolve()": (lambda: _has("console_ui.pathfield", "resolve"), "resolve"),
+    "pathfield.probe()": (lambda: _has("console_ui.pathfield", "probe"), "probe"),
+    "pathfield.matches()": (lambda: _has("console_ui.pathfield", "matches"), "matches"),
+    "places (module)": (lambda: _has("console_ui.places", "known_folders"), "places"),
+    "App.file_dialog(name=)": (lambda: _kwarg("console_ui.app", "App.file_dialog", "name"),
+                               "kw:name"),
+    "App.file_dialog(ask_overwrite=)": (lambda: _kwarg("console_ui.app", "App.file_dialog",
+                                                       "ask_overwrite"), "kw:ask_overwrite"),
+    "App.recent_folders": (lambda: _has("console_ui.app", "App.recent_folders"),
+                           "recent_folders"),
+    "FolderTree(roots=)": (lambda: _kwarg("console_ui.folder_tree", "FolderTree", "roots"),
+                           "kw:roots"),
+    "FolderTree(hidden=)": (lambda: _kwarg("console_ui.folder_tree", "FolderTree", "hidden"),
+                            "kw:hidden"),
+    "FileList.border": (lambda: _list_option("border"), "border"),
+    "FileList.short_sizes": (lambda: _list_option("short_sizes"),
+                             "short_sizes"),
+    "FileList.dir_slash": (lambda: _list_option("dir_slash"),
+                           "dir_slash"),
+    "LocalDirSource(dot_hidden=)": (lambda: _kwarg("console_ui.filesource", "LocalDirSource",
+                                                   "dot_hidden"), "kw:dot_hidden"),
+    "LocalDirSource.wait()": (lambda: _has("console_ui.filesource", "LocalDirSource.wait"),
+                              "wait"),
 }
 
 #: name -> the demo file (below demo/) that shows it.
@@ -143,6 +181,12 @@ SHOWN = {
     "themes.register_part()": "features/themeparts.py",
     "themes.part_origin()": "features/themeparts.py",
     "themes.check_parts()": "features/themeparts.py",
+    "themes.like_of()": "features/themeparts.py",
+    "themes.kind_part()": "features/themeparts.py",
+    "dialogs.draw_message_box()": "features/themeparts.py",
+    "dialogs.message_box_size()": "features/themeparts.py",
+    "dialogs.draw_toast()": "features/themeparts.py",
+    "dialogs.toast_width()": "features/themeparts.py",
     "themes.user_dir()": "features/themeparts.py",
     "themes.refresh()": "features/themeparts.py",
     "themes.dump_theme()": "features/themeparts.py",
@@ -169,6 +213,9 @@ SHOWN = {
     "logo.names()": "features/pictures.py",
     "logo.sizes()": "features/pictures.py",
     "logo.Logo": "features/pictures.py",
+    "pathfield.PathField": "features/dialogs.py",
+    "App.file_dialog(name=)": "features/dialogs.py",
+    "App.file_dialog(ask_overwrite=)": "features/dialogs.py",
 }
 
 #: name -> why no demo source names it.
@@ -196,9 +243,30 @@ NOT_SHOWN = {
     "App.about_lines()": "demo/app.py overrides it (a definition, which the token walk does "
                          "not count) with its four lines; About in the system menu shows them",
     "App.LOGO": "the demo keeps the default, ConsoleUI, which its About box (F10, the "
-                "last menu) shows",
+                "first menu) shows",
     "buttons_box(logo=)": "App.about passes LOGO through it; the demo opens About from the "
                           "system menu",
+    "pathfield.resolve()": "PathField.path is its result; the dialogs page's field and the "
+                           "path fields of its form use it",
+    "pathfield.probe()": "PathField and the file dialogs call it on a worker; the mark of "
+                         "the dialogs page's field shows its answer",
+    "pathfield.matches()": "PathField calls it for its completion, which typing into the "
+                           "dialogs page's field shows",
+    "places (module)": "the file dialogs read it: the places column of the Open dialog, "
+                       "which the dialogs page opens with its Open button",
+    "App.recent_folders": "the demo leaves it None, so that it writes no record of the "
+                          "folders a visitor chose from",
+    "FolderTree(roots=)": "the folder picker passes the drives; the dialogs page opens it "
+                          "with its Folder button",
+    "FolderTree(hidden=)": "the folder picker sets it on its tree, and Alt+. there switches "
+                           "what shows",
+    "FileList.border": "the Open and Save dialogs turn the frame of their list off",
+    "FileList.short_sizes": "the Size column of the Open and Save dialogs shows it",
+    "FileList.dir_slash": "the folder names in the Open and Save dialogs show it",
+    "LocalDirSource(dot_hidden=)": "the Open and Save dialogs set it, so that their hidden "
+                                   "switch covers dot names on Windows too",
+    "LocalDirSource.wait()": "the Open and Save dialogs call it, so that a local folder "
+                             "appears at once",
 }
 
 

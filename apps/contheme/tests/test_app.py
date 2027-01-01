@@ -108,7 +108,7 @@ def test_first_frame_holds_the_list_the_tabs_and_the_bars(builder):
     for title in ("Page", "Form", "Windows", "Text", "Dialog"):
         assert " %s " % title in f.row(1)
     assert "Colour" in text and "Hex" in text
-    assert f.row(0).lstrip().startswith("Theme")
+    assert f.row(0).split()[:2] == ["≡", "Theme"]
     assert "F9 Start theme" in f.row(SIZE[1] - 2)
     assert "winBg = #282a36 (main theme)" in f.row(SIZE[1] - 1)
     assert "dracula.json (bundled)" not in f.row(SIZE[1] - 1)   # the folder is the test's
@@ -321,7 +321,7 @@ def test_own_and_inherited_slots_are_told_apart(builder):
     app.select_key(("slot", "sidebar", "selBg"))
     assert app.status_line == "sidebar.selBg = accent (inherited from list)"
     seg = app._render_item(app.current_item())
-    assert any("inherited" in text for text, _role in seg)
+    assert any(text == "from list" for text, _role in seg)
     f = Harness(app, size=SIZE).frame()
     assert "sidebar.selBg = accent (inherited from list)" in f.row(SIZE[1] - 1)
 
@@ -404,10 +404,10 @@ def test_enter_on_a_focused_example_selects_its_part(builder):
     assert app.current_item().key == ("slot", "table", "bg")
     app.cmd_tab(4)
     h.frame()
-    btn = find(app, samples.Button, lambda w: getattr(w, "example_part", None) == "toast")
+    btn = find(app, samples.Button, lambda w: getattr(w, "example_part", None) == "toast.info")
     assert app._focus(btn)
     h.run([["ENTER"]])
-    assert app.current_item().key == ("slot", "toast", "bg")
+    assert app.current_item().key == ("slot", "toast.info", "bg")
 
 
 # ---- the start theme --------------------------------------------------------------
@@ -581,6 +581,175 @@ def test_quit_with_changes_asks_save_discard_cancel(builder):
     assert app2.request_quit() and script.asked == []
 
 
+# ---- the parts of each kind and their samples ------------------------------------
+BOXES = [themes.kind_part("dialog", k) for k in themes.KINDS]
+TOASTS = [themes.kind_part("toast", k) for k in themes.KINDS]
+LOGS = [themes.kind_part("log", k) for k in themes.KINDS]
+CHOICES = ["choice", "checkbox", "radio", "toggle", "checkList", "spinBox", "segmented",
+           "slider", "stepper"]
+#: A colour no theme of the tests holds.
+ODD = "#010203"
+
+
+def rect(frame, w):
+    """The cells of the widget ``w``."""
+    return [frame.cell(x, y) for y in range(w.y, w.y + w.h) for x in range(w.x, w.x + w.w)]
+
+
+def seen(app, frame):
+    """True when ``ODD`` can be seen in the tabs: a background, or the
+    colour of a character that is not blank."""
+    return any(bg == ODD or (fg == ODD and ch.strip())
+               for ch, fg, bg, _at in rect(frame, app.tabs))
+
+
+def test_the_new_parts_are_listed_with_their_template(builder):
+    app = builder()
+    keys = [it.key for it in app.items_all]
+    for part in BOXES + TOASTS + LOGS + CHOICES:
+        assert ("part", part) in keys
+        assert [("slot", part, s) for s in themes.slots_of(part)] == [
+            k for k in keys if k[0] == "slot" and k[1] == part]
+    for part, like in [(p, "dialog") for p in BOXES] + [(p, "toast") for p in TOASTS] + [
+            (p, "log") for p in LOGS] + [("checkList", "list"), ("spinBox", "input"),
+                                         ("checkbox", "choice"), ("radio", "choice"),
+                                         ("toggle", "choice"), ("sidebar", "list")]:
+        item = app.items_all[keys.index(("part", part))]
+        assert "  like %s" % like in [text for text, _role in app._render_item(item)]
+    assert ("slot", "button", "dangerFg") in keys and ("slot", "dialog", "icon") in keys
+
+
+def test_an_inherited_slot_of_a_kind_names_its_template(builder):
+    app = builder()
+    app.select_key(("slot", "dialog", "bg"))
+    assert app.apply_text("#102030")
+    app.select_key(("slot", "dialog.danger", "bg"))
+    assert app.status_line == "dialog.danger.bg = #102030 (inherited from dialog)"
+    assert "from dialog" in [text for text, _role in app._render_item(app.current_item())]
+    app.select_key(("slot", "dialog.danger", "icon"))
+    assert app.status_line == "dialog.danger.icon = danger (inherited from the main theme)"
+
+
+@pytest.mark.parametrize("size", [(100, 30), (120, 36)])
+def test_every_kind_of_box_and_toast_is_on_the_page(builder, monkeypatch, size):
+    app = builder(size=size)
+
+    def modal(*args, **kw):
+        raise AssertionError("a modal loop")
+    monkeypatch.setattr(app, "modal", modal)
+    assert app.select_key(("slot", "dialog.danger", "bg"))
+    assert app.tabs.sel == samples.TAB_DIALOG
+    frame = Harness(app, size=size).frame()
+    text = frame.text()
+    for title in BOXES + ["dialog"]:
+        assert " %s " % title in text
+    for word in ("Info", "Success", "Warning", "Danger"):
+        assert " %s " % word in text
+    assert text.count("Some text") == 5 and text.count("Cancel") == 5
+    assert "Dropdown menu" in text              # the last extra button fits
+    assert app.overlay is None
+
+
+def test_a_slot_of_one_kind_of_box_is_saved_and_changes_its_sample_only(builder, env):
+    app = builder()
+    app.select_key(("slot", "dialog.danger", "bg"))
+    h = Harness(app, size=SIZE)
+    before = h.frame()
+    boxes = {w.part: w for w in samples.walk([app.tabs]) if isinstance(w, samples.BoxSample)}
+    assert sorted(boxes) == sorted(BOXES + ["dialog"])
+    was = {part: rect(before, w) for part, w in boxes.items()}
+    assert app.apply_text(ODD)
+    after = h.frame()
+    assert [part for part, w in boxes.items() if rect(after, w) != was[part]] == ["dialog.danger"]
+    assert seen(app, after)
+    app.folder = str(env["user"])
+    Script(app, message_box=["Save"])           # a theme with warnings asks
+    assert app.save_to(str(env["user"]))
+    path = env["user"] / "dracula.json"
+    loaded = themes.load_theme(str(path))
+    assert loaded.parts["dialog.danger"] == {"bg": ODD}
+    written = path.read_bytes()
+    themes.save_theme(str(path), loaded)
+    assert path.read_bytes() == written
+
+
+@pytest.mark.parametrize("part", BOXES + TOASTS + LOGS + CHOICES)
+def test_a_marked_slot_paints_nothing_and_every_other_one_is_seen(builder, part):
+    app = builder()
+    h = Harness(app, size=SIZE)
+    for slot in themes.slots_of(part):
+        app.draft.clear_parts()
+        app.draft.set_part(part, slot, ODD)
+        app.refresh()
+        assert app.select_key(("slot", part, slot))
+        assert app.tabs.sel == samples.tabs_of(part)[0]
+        # The fg of a box of a kind colours blank cells: nothing to see.
+        want = model.has_effect(part, slot) and not (part in BOXES and slot == "fg")
+        assert seen(app, h.frame()) == want, (part, slot)
+        mark = [text for text, _role in app._render_item(app.current_item())
+                if text == app_mod.NO_EFFECT_MARK + " "]
+        assert bool(mark) != model.has_effect(part, slot), (part, slot)
+        assert ("paints nothing" in app.status_line) != model.has_effect(part, slot)
+
+
+def test_a_part_picked_in_the_list_opens_the_tab_of_its_sample(builder):
+    app = builder()
+    for part, tab in [("toast.success", samples.TAB_DIALOG), ("log.warning", samples.TAB_PAGE),
+                      ("toggle", samples.TAB_CHOICES), ("dialog", samples.TAB_DIALOG),
+                      ("menubar", samples.TAB_DIALOG)]:        # no sample of its own: stays
+        assert app.select_key(("slot", part, "bg"))
+        assert app.tabs.sel == tab, part
+    # a tab that holds a sample is not left, and an edit does not switch back
+    app.cmd_tab(samples.TAB_FORM)
+    app.select_key(("slot", "checkbox", "bg"))
+    assert app.tabs.sel == samples.TAB_FORM
+    app.cmd_tab(samples.TAB_TEXT)
+    app.apply_text(ODD)
+    assert app.tabs.sel == samples.TAB_TEXT
+
+
+def test_a_click_on_a_sample_selects_the_part_of_its_kind(builder):
+    app = builder()
+    h = Harness(app, size=SIZE)
+
+    def click(x, y):
+        h.run([[("MOUSE_DOWN", x, y, 0), ("MOUSE_UP", x, y)]])
+        return app.current_item().key
+
+    h.frame()
+    log = find(app, samples.StatusLog)
+    for i, part in enumerate(LOGS):
+        assert click(log.x + 3, log.y + 1 + i) == ("slot", part, "bg")
+    assert click(log.x + 3, log.y + 5) == ("slot", "log", "bg")
+    app.cmd_tab(samples.TAB_DIALOG)
+    h.frame()
+    for cls, parts in ((samples.BoxSample, BOXES), (samples.ToastSample, TOASTS)):
+        for part in parts:
+            sample = find(app, cls, lambda w: w.part == part)
+            assert click(sample.x + 2, sample.y + 1) == ("slot", part, "bg")
+
+
+def test_a_long_path_gives_way_to_the_message(builder, env):
+    folder = env["tmp"] / ("a" * 50) / ("z" * 50)
+    folder.mkdir(parents=True)
+    themes.save_theme(str(folder / "dracula.json"), themes.THEMES["dracula"])
+    app = builder(draft=model.Draft.from_file(str(folder / "dracula.json")))
+    app.select_key(("slot", "menubar", "bg"))
+    row = Harness(app, size=SIZE).frame().row(SIZE[1] - 1)
+    assert "menubar.bg = btnBg (own)" in row
+    assert "dracula.json (" in row and "…" in row and "z" * 20 + ")" in row
+    Script(app, confirm=[True])                 # the file exists: overwrite it
+    assert app.cmd_save()
+    row = Harness(app, size=SIZE).frame().row(SIZE[1] - 1)
+    assert "Saved " in row and "dracula.json  " in row and row.count("…") == 2
+
+
+def test_fit_middle():
+    assert app_mod.fit_middle("abcdef", 6) == "abcdef"
+    assert app_mod.fit_middle("abcdefghij", 7) == "ab…ghij"
+    assert app_mod.fit_middle("abc", 1) == "…"
+
+
 # ---- menus and keys --------------------------------------------------------------
 def test_every_menu_item_has_a_key(builder):
     app = builder()
@@ -606,20 +775,42 @@ def test_a_click_on_the_key_row_runs_the_entry(builder):
     assert app.showing_start
 
 
-def _logo_at(scr, name, size):
+def _picture_at(scr, app, name):
+    """Where the picture of logo ``name`` is on ``scr``, drawn with quarter
+    blocks in its largest room, or None."""
     from console_ui import logo
-    want = logo.cells(name, size)
+    from console_ui.screen import Screen
+    from console_ui.themes import part
+    from console_ui.widgets_image import Image
+    cols, rows = 50, 23
+    want = Screen(cols, rows)
+    Image(0, 0, cols, rows, source=logo.picture(name, 256), mode="quad",
+          bg=part(app.palette, "dialog", "bg")).draw(want, app.palette, app, False)
 
-    def cell(x, y):
-        i = scr._i(x, y)
-        return scr.ch[i], scr.fg[i], scr.bg[i]
+    def row(s, x, y):
+        i = s._i(x, y)
+        return s.ch[i:i + cols], s.fg[i:i + cols], s.bg[i:i + cols]
 
-    for y in range(scr.rows - len(want) + 1):
-        for x in range(scr.cols - size + 1):
-            if all(cell(x + c, y + r) == want[r][c]
-                   for r in range(len(want)) for c in range(size)):
+    for y in range(scr.rows - rows + 1):
+        for x in range(scr.cols - cols + 1):
+            if all(row(scr, x, y + r) == row(want, 0, r) for r in range(rows)):
                 return x, y
     return None
+
+
+def test_the_system_menu_is_first(monkeypatch):
+    app = make()
+    label, items = app.menus()[0]
+    assert label == app.SYSTEM_MENU_LABEL
+    items = [it for it in items if not it.get("sep")]
+    assert [it["action_id"] for it in items] == [
+        "app.help", "app.theme", "app.language", "app.fps", "app.uncapped", "app.about", "app.quit"]
+    ran = []
+    monkeypatch.setattr(app, "cmd_open", lambda: ran.append("open"))
+    monkeypatch.setattr(app, "request_quit", lambda: ran.append("quit"))
+    items[1]["action"](app)             # Theme: another draft, never the picker of the library
+    items[-1]["action"](app)            # Quit: the one that asks about unsaved changes
+    assert ran == ["open", "quit"]
 
 
 def test_the_about_box_shows_the_contheme_logo(monkeypatch):
@@ -627,10 +818,14 @@ def test_the_about_box_shows_the_contheme_logo(monkeypatch):
     from console_ui import keyboard
     from console_ui.screen import Screen
     from apps.contheme import __version__
+    monkeypatch.setenv("CONUI_GRAPHICS", "cells")
     app = make()
     assert app.LOGO == "CONTHEME"
-    assert app.about_lines() == ["ConTheme %s Theme Builder" % __version__,
-                                 " made with console_ui v%s" % console_ui.__version__]
+    lines = app.about_lines()
+    assert lines[:3] == ["The Console UI Theme Builder", "ConTHEME:    v%s" % __version__,
+                         "Console UI:  v%s" % console_ui.__version__]
+    assert " ".join(line[13:] for line in lines[3:-1]) == app.core_text()
+    assert lines[-1] == "(c) 2026 by dprezzz of DEF IT"
     shots, keys = [], ["ESCAPE"]
 
     def repaint():
@@ -644,8 +839,29 @@ def test_the_about_box_shows_the_contheme_logo(monkeypatch):
     app.run_action("app.about")
     assert len(shots) == 1 and not keys
     scr = shots[0]
-    assert _logo_at(scr, "CONTHEME", 32) is not None
+    assert _picture_at(scr, app, "CONTHEME") is not None
     text = "\n".join("".join(scr.ch[scr._i(x, y)] for x in range(scr.cols))
                      for y in range(scr.rows))
-    assert "ConTheme %s Theme Builder" % __version__ in text
-    assert "(c)" not in text
+    assert all(line in text for line in lines)
+
+
+# ---- the wheel over the list of parts ----------------------------------------------
+def test_the_wheel_moves_the_list_of_parts_under_the_pointer(builder):
+    app = builder()
+    h = Harness(app, size=SIZE)
+    h.frame()
+    lst = app.list
+    x, y = lst.x + 3, lst.y + 3
+    # The focus is in the list: the wheel moves it.
+    before = lst.sel
+    h.run([[("MOUSE_WHEEL_DOWN", x, y)]])
+    assert lst.sel == before + 1
+    # After a click on an example the focus is elsewhere; the wheel still
+    # goes to the list the pointer is over, and the example is left alone.
+    side = find(app, ListBox, lambda w: w.part == "sidebar")
+    h.run([[("MOUSE_DOWN", side.x + 3, side.y + 2, 0), ("MOUSE_UP", side.x + 3, side.y + 2)]])
+    before, there = lst.sel, side.sel
+    h.run([[("MOUSE_WHEEL_DOWN", x, y)], [("MOUSE_WHEEL_DOWN", x, y)]])
+    assert (lst.sel, side.sel) == (before + 2, there)
+    h.run([[("MOUSE_WHEEL_UP", x, y)]])
+    assert lst.sel == before + 1

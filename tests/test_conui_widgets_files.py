@@ -7,7 +7,11 @@ bare ``count`` + ``row`` source, and rows that arrive by window. Checked: only
 the visible rows are read (draw cost does not depend on the row count), the
 five view modes, selection by name across a re-sort and a refresh, Far's
 quick search, rows that are not loaded yet, colour groups, the keys and the
-mouse, text through i18n, and that nothing is drawn outside the rectangle.
+mouse, text through i18n, and that nothing is drawn outside the rectangle;
+a source that changes between a draw and the next event, names that must not
+reach the terminal as they are, the extra columns and sort keys of a source,
+``rows(lo, hi)``, the path as clickable segments, the tab strip, and a list
+without its frame, with short sizes and with a slash after folder names.
 """
 import os
 import sys
@@ -32,9 +36,11 @@ from console_ui.testing import Harness  # noqa: E402
 from console_ui.widgets import TextInput  # noqa: E402
 from console_ui.widgets_files import (ARCHIVE, BROKEN, DIR, EXEC, GROUPS, HIDDEN,  # noqa: E402
                                       LINK, PARENT, PENDING, ROLES, SPECIAL, FileList,
-                                      FILELIST_KEYS, VIEWS, compile_mask, file_group)
+                                      FILELIST_KEYS, VIEWS, compile_mask, file_group,
+                                      safe_name, split_path)
 
-from files_fakes import (MT, AsyncSource, BigSource, ListSource, PlainSource,  # noqa: E402
+from files_fakes import (MT, AsyncSource, BatchSource, BigSource, ListSource,  # noqa: E402
+                         PlainSource,
                          cell, draw, files, find_row, key, row_text, sorted_source)
 
 COLS, ROWS = 62, 22
@@ -118,12 +124,12 @@ class VisibleRowsOnly(unittest.TestCase):
             count = None
 
             def __len__(self):
-                return len(self.rows)
+                return len(self.data)
 
         class Int(PlainSource):
             @property
             def count(self):
-                return len(self.rows)
+                return len(self.data)
 
         for cls in (Len, Int):
             app, lst = make(cls(files(5)))
@@ -210,7 +216,7 @@ class ViewModes(unittest.TestCase):
     def test_brief_flows_down_the_columns_in_three(self):
         app, lst = make(sorted_source(), view="brief")
         scr = draw(app)
-        names = [src for src in lst.source.rows]
+        names = [src for src in lst.source.data]
         for c in range(3):
             for r in (0, 4, 13):
                 i = c * 15 + r
@@ -365,7 +371,7 @@ class NotLoaded(unittest.TestCase):
 
 class Selection(unittest.TestCase):
     def names(self, lst, n):
-        return [lst.source.rows[i][0] for i in range(n)]
+        return [lst.source.data[i][0] for i in range(n)]
 
     def test_marks_survive_a_resort_and_the_cursor_keeps_its_name(self):
         src = sorted_source()
@@ -373,7 +379,7 @@ class Selection(unittest.TestCase):
         draw(app)
         key(app, *["DOWN"] * 8)
         key(app, "INSERT", "INSERT", "DOWN")          # marks two, cursor moves on
-        marked = [src.rows[i][0] for i in (8, 9)]
+        marked = [src.data[i][0] for i in (8, 9)]
         self.assertEqual(sorted(lst.selected_names()), sorted(marked))
         key(app, "UP", "UP")
         cursor = lst.current_name()
@@ -512,7 +518,7 @@ class Selection(unittest.TestCase):
 
         class NoNames(PlainSource):
             pass
-        plain = NoNames(src.rows)
+        plain = NoNames(src.data)
         for source in (src, plain):
             app, lst = make(source)
             draw(app)
@@ -583,16 +589,16 @@ class Selection(unittest.TestCase):
         lst.on_activate = lambda name, row, a: seen.append(("open", name, row[4]))
         draw(app)
         key(app, "DOWN", "INSERT", "ENTER")
-        self.assertEqual(seen, [("sel", 1), "marks", ("sel", 2), ("open", src.rows[2][0], src.rows[2][4])])
+        self.assertEqual(seen, [("sel", 1), "marks", ("sel", 2), ("open", src.data[2][0], src.data[2][4])])
 
     def test_copy_text_gives_the_selected_names_or_the_current_one(self):
         src = sorted_source()
         app, lst = make(src)
         draw(app)
         key(app, "DOWN", "DOWN")
-        self.assertEqual(lst.copy_text(), src.rows[2][0])
+        self.assertEqual(lst.copy_text(), src.data[2][0])
         key(app, "INSERT", "INSERT")
-        self.assertEqual(lst.copy_text(), "\n".join([src.rows[2][0], src.rows[3][0]]))
+        self.assertEqual(lst.copy_text(), "\n".join([src.data[2][0], src.data[3][0]]))
 
 
 class Moving(unittest.TestCase):
@@ -759,21 +765,21 @@ class QuickSearch(unittest.TestCase):
         draw(app)
         key(app, "END")
         key(app, "ALT_d")
-        self.assertEqual(src.rows[lst.sel][0], "dir00")           # wrapped to the top
+        self.assertEqual(src.data[lst.sel][0], "dir00")           # wrapped to the top
         key(app, "i", "r", "0", "2")
-        self.assertEqual(src.rows[lst.sel][0], "dir02")
+        self.assertEqual(src.data[lst.sel][0], "dir02")
         key(app, "z")
         self.assertEqual(lst.search_text, "dir02z")
-        self.assertEqual(src.rows[lst.sel][0], "dir02")           # no match: cursor stays
+        self.assertEqual(src.data[lst.sel][0], "dir02")           # no match: cursor stays
 
     def test_a_source_without_find_prefix_is_scanned(self):
-        src = PlainSource(sorted_source(30).rows)
+        src = PlainSource(sorted_source(30).data)
         app, lst = make(src)
         draw(app)
         key(app, "ALT_F", "1", "5")
-        self.assertEqual(src.rows[lst.sel][0], "f15.txt")
+        self.assertEqual(src.data[lst.sel][0], "f15.txt")
         key(app, "UP", "UP")        # no earlier f15: wraps back round to itself
-        self.assertEqual(src.rows[lst.sel][0], "f15.txt")
+        self.assertEqual(src.data[lst.sel][0], "f15.txt")
 
     def test_other_keys_end_the_search_and_work_as_usual(self):
         src = sorted_source(30)
@@ -782,7 +788,7 @@ class QuickSearch(unittest.TestCase):
         lst.on_activate = lambda name, row, a: opened.append(name)
         draw(app)
         key(app, "ALT_f", "0", "3")
-        self.assertEqual(src.rows[lst.sel][0], "f03.txt")
+        self.assertEqual(src.data[lst.sel][0], "f03.txt")
         key(app, "ENTER")
         self.assertIsNone(lst.search_text)
         self.assertEqual(opened, ["f03.txt"])
@@ -802,14 +808,14 @@ class QuickSearch(unittest.TestCase):
         lst.clock = lambda: now[0]
         draw(app)
         key(app, "f", "0", "5")
-        self.assertEqual(src.rows[lst.sel][0], "f05.txt")
+        self.assertEqual(src.data[lst.sel][0], "f05.txt")
         now[0] += 0.5
         key(app, "1")
         self.assertEqual(lst.search_text, "f051")      # still the same prefix
         now[0] += 2.0                                   # a pause: the prefix starts over
         key(app, "d")
         self.assertEqual(lst.search_text, "d")
-        self.assertEqual(src.rows[lst.sel][0], "dir00")
+        self.assertEqual(src.data[lst.sel][0], "dir00")
         # a bound key still does its own thing
         lst.cancel_search()
         app.input_box = lambda *a, **k: None
@@ -860,7 +866,7 @@ class MouseTests(unittest.TestCase):
         key(app, ("MOUSE_DOWN", 6, 7, 0), ("MOUSE_UP", 6, 7, 0),
             ("MOUSE_DOWN", 6, 7, 0), ("MOUSE_UP", 6, 7, 0))
         self.assertEqual(lst.sel, 5)
-        self.assertEqual(opened, [src.rows[5][0]])
+        self.assertEqual(opened, [src.data[5][0]])
         key(app, ("MOUSE_DOWN", 6, 18, 0))                  # the status row
         key(app, ("MOUSE_DOWN", 6, 17, 0))                  # the rule
         self.assertEqual(lst.sel, 5)
@@ -878,16 +884,16 @@ class MouseTests(unittest.TestCase):
         app, lst = make(src)
         draw(app)
         key(app, ("MOUSE_DOWN", 6, 4, 2), ("MOUSE_UP", 6, 4, 2))
-        self.assertEqual(lst.selected_names(), [src.rows[2][0]])
+        self.assertEqual(lst.selected_names(), [src.data[2][0]])
         self.assertEqual(lst.sel, 2)
         key(app, ("MOUSE_DOWN", 6, 4, 2), ("MOUSE_UP", 6, 4, 2))     # again: off
         self.assertEqual(lst.selected_count(), 0)
         key(app, ("MOUSE_DOWN", 6, 5, 2), ("MOUSE_DRAG", 6, 6, 2), ("MOUSE_DRAG", 6, 7, 2),
             ("MOUSE_DRAG", 6, 8, 2), ("MOUSE_UP", 6, 8, 2))
-        self.assertEqual(lst.selected_names(), [src.rows[i][0] for i in (3, 4, 5, 6)])
+        self.assertEqual(lst.selected_names(), [src.data[i][0] for i in (3, 4, 5, 6)])
         # a drag that starts on a selected row deselects
         key(app, ("MOUSE_DOWN", 6, 6, 2), ("MOUSE_DRAG", 6, 7, 2), ("MOUSE_UP", 6, 7, 2))
-        self.assertEqual(lst.selected_names(), [src.rows[i][0] for i in (3, 6)])
+        self.assertEqual(lst.selected_names(), [src.data[i][0] for i in (3, 6)])
         key(app, ("MOUSE_DRAG", 6, 8, 2))               # after release: nothing
         self.assertEqual(lst.selected_count(), 2)
 
@@ -1028,11 +1034,11 @@ class Text(unittest.TestCase):
         key(app, "DOWN", "DOWN", "DOWN", "DOWN")
         scr = draw(app)
         line = row_text(scr, 18)
-        self.assertIn(src.rows[4][0], line)
+        self.assertIn(src.data[4][0], line)
         self.assertIn("0", line)
-        self.assertIn(time.strftime("%Y-%m-%d", time.localtime(src.rows[4][2])), line)
+        self.assertIn(time.strftime("%Y-%m-%d", time.localtime(src.data[4][2])), line)
         key(app, "DOWN")
-        self.assertIn(src.rows[5][0], row_text(draw(app), 18))
+        self.assertIn(src.data[5][0], row_text(draw(app), 18))
 
     def test_the_foot_line_uses_the_totals_of_the_source(self):
         src = sorted_source()
@@ -1155,6 +1161,7 @@ class Keys(unittest.TestCase):
         self.assertEqual(refreshed, [1])
         # Ins on a file selects it and moves down, on ".." only moves
         lst.set_source(src)
+        draw(app)
         key(app, "INSERT", "INSERT")
         self.assertEqual((lst.sel, lst.selected_count()), (2, 1))
 
@@ -1211,6 +1218,857 @@ class Headless(unittest.TestCase):
                              env=dict(os.environ, PYTHONPATH=REPO))
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertEqual(out.stdout.strip(), "[]")
+
+
+class ChangedBehindItsBack(unittest.TestCase):
+    """The source changes between a draw and the next event (a timer)."""
+
+    def make(self, sel=5):
+        src = sorted_source()
+        app, lst = make(src)
+        self.opened = []
+        lst.on_activate = lambda name, row, a: self.opened.append(name)
+        draw(app)
+        lst.move(sel)
+        draw(app)
+        return app, lst, src, src.data[sel][0]
+
+    def test_enter_opens_the_file_that_was_drawn_under_the_cursor(self):
+        app, lst, src, name = self.make()
+        src.sort("name", True, True)
+        self.assertNotEqual(src.data[lst.sel][0], name)
+        key(app, "ENTER")
+        self.assertEqual(self.opened, [name])
+        self.assertEqual(src.data[lst.sel][0], name)
+
+    def test_what_a_command_asks_for(self):
+        app, lst, src, name = self.make()
+        src.sort("name", True, True)
+        self.assertEqual(lst.current_name(), name)
+        src.sort("size", False, True)
+        self.assertEqual(lst.current()[0], name)
+        src.sort("name", False, True)
+        lst.perform("toggle_select")
+        self.assertEqual(lst.selected_names(), [name])
+
+    def test_a_move_before_the_change_is_kept_too(self):
+        app, lst, src, _name = self.make()
+        key(app, "DOWN")                            # not drawn yet
+        name = src.data[6][0]
+        src.sort("name", True, True)
+        key(app, "ENTER")
+        key(app, "END")
+        last = src.data[-1][0]                      # a row that was never drawn
+        src.sort("name", False, True)
+        key(app, "ENTER")
+        self.assertEqual(self.opened, [name])
+        draw(app)
+        key(app, "ENTER")
+        self.assertEqual(self.opened, [name, last])
+
+    def test_moving_starts_from_the_name(self):
+        app, lst, src, name = self.make()
+        src.sort("name", True, True)
+        key(app, "DOWN")
+        self.assertEqual(lst.sel, src.index_of(name) + 1)
+        after = src.data[lst.sel][0]
+        src.sort("size", False, True)
+        key(app, ("MOUSE_WHEEL_DOWN", 6, 6, None))
+        self.assertEqual(src.data[lst.sel][0], src.data[src.index_of(after) + 3][0])
+
+    def test_a_file_that_is_gone(self):
+        app, lst, src, name = self.make()
+        src.replace([r for r in src.orig if r[0] != name])
+        src.refresh()
+        key(app, "ENTER", "INSERT", "SHIFT_DOWN")
+        self.assertEqual((self.opened, lst.selected_names()), ([], []))
+        self.assertIsNone(lst.current())            # nobody saw the next file there yet
+        self.assertEqual(lst.sel, 5)                # the nearest index
+        draw(app)
+        now = src.data[5][0]
+        self.assertEqual(lst.current_name(), now)
+        key(app, "ENTER")
+        self.assertEqual(self.opened, [now])
+
+    def test_moving_away_from_a_file_that_is_gone(self):
+        app, lst, src, name = self.make()
+        src.replace([r for r in src.orig if r[0] != name])
+        src.refresh()
+        key(app, "DOWN")
+        self.assertEqual((lst.sel, lst.current_name()), (6, None))
+        key(app, "UP", "HOME", "DOWN", "ENTER", "INSERT", "SHIFT_DOWN", "SHIFT_PGDN")
+        self.assertEqual((self.opened, lst.selected_names()), ([], []))
+        draw(app)
+        key(app, "ENTER")
+        self.assertEqual(self.opened, [src.data[lst.sel][0]])
+
+    def test_the_last_file_is_gone(self):
+        app, lst, src, name = self.make(43)
+        src.replace([r for r in src.orig if r[0] != name])
+        src.refresh()
+        self.assertIsNone(lst.current())
+        self.assertEqual(lst.sel, 42)
+
+    def test_a_source_that_knows_the_place_later(self):
+        src = AsyncSource(1000)
+        app, lst = make(src)
+        got = []
+        lst.on_activate = lambda name, row, a: got.append(name)
+        src.deliver(0, 15)
+        draw(app)
+        key(app, "DOWN", "DOWN")
+        draw(app)
+        src.epoch += 1
+        src.gen += 1
+        key(app, "ENTER")                           # row 2 may be any file now
+        self.assertEqual(got, [])
+        self.assertTrue(lst.resolving)
+        src.index_answers["n000002"] = 7
+        src.gen += 1
+        key(app, "ENTER")                           # still nothing: no frame has shown it
+        self.assertEqual(got, [])
+        draw(app)
+        self.assertEqual(lst.sel, 7)
+        key(app, "ENTER")
+        self.assertEqual(len(got), 1)
+
+    def test_a_click_goes_to_the_name_that_was_drawn_there(self):
+        app, lst, src, _name = self.make()
+        name = src.data[4][0]                       # drawn at y 6
+        src.sort("name", True, True)
+        key(app, ("MOUSE_DOWN", 6, 6, 0), ("MOUSE_UP", 6, 6, 0))
+        self.assertEqual(src.data[lst.sel][0], name)
+        draw(app)
+        shown = src.data[lst.top + 3][0]
+        src.sort("name", False, True)
+        key(app, ("MOUSE_DOWN", 6, 5, 2), ("MOUSE_UP", 6, 5, 2))
+        self.assertEqual(lst.selected_names(), [shown])
+
+    def test_a_double_click_on_a_file_that_is_gone_opens_nothing(self):
+        app, lst, src, _name = self.make()
+        gone = src.data[7][0]
+        src.replace([r for r in src.orig if r[0] != gone])
+        src.refresh()
+        y = 2 + 7
+        key(app, ("MOUSE_DOWN", 6, y, 0), ("MOUSE_UP", 6, y, 0),
+            ("MOUSE_DOWN", 6, y, 0))
+        self.assertEqual(self.opened, [])
+
+    def test_an_unchanged_source_is_asked_nothing_more(self):
+        src = BigSource()
+        app, lst = make(src)
+        draw(app)
+        key(app, "DOWN")
+        del src.reads[:]
+        key(app, "DOWN", "DOWN", "UP")              # rows of the last frame
+        self.assertEqual(src.reads, [])
+
+
+class StaleSelection(unittest.TestCase):
+    class Late(ListSource):
+        """``refresh`` only starts a scan; ``arrive`` brings its rows."""
+        loading = False
+
+        def refresh(self):
+            self.refreshes += 1
+            self.loading = True
+
+        def arrive(self, done=True):
+            if self.pending is not None:
+                self.orig, self.pending = self.pending, None
+            self._order()
+            self.loading = not done
+            self.epoch += 1
+            self.gen += 1
+
+    def make(self):
+        src = self.Late(files(10))
+        src.sort("name", False, True)
+        app, lst = make(src)
+        draw(app)
+        lst.select_mask("f0[1-3]*")
+        self.assertEqual(lst.selected_count(), 3)
+        src.replace([r for r in src.orig if r[0] != "f02.txt"])
+        return app, lst, src
+
+    def test_a_deleted_file_leaves_when_the_new_listing_is_in(self):
+        app, lst, src = self.make()
+        lst.refresh()
+        draw(app)
+        self.assertEqual(lst.selected_count(), 3)
+        src.arrive()
+        self.assertEqual(sorted(lst.selected_names()), ["f01.txt", "f03.txt"])
+
+    def test_a_change_the_source_saw_itself(self):
+        app, lst, src = self.make()
+        src.arrive()
+        draw(app)
+        self.assertEqual(lst.selected_count(), 2)
+
+    def test_a_partial_listing_drops_nothing(self):
+        app, lst, src = self.make()
+        rows = src.pending
+        src.replace(rows[:3])
+        src.arrive(done=False)
+        draw(app)
+        self.assertEqual(lst.selected_count(), 3)
+        src.replace(rows)
+        src.arrive()
+        draw(app)
+        self.assertEqual(lst.selected_count(), 2)
+
+    def test_the_app_can_say_no(self):
+        app, lst, src = self.make()
+        lst.prune_on_refresh = False
+        lst.refresh()
+        src.arrive()
+        draw(app)
+        self.assertEqual(lst.selected_count(), 3)
+
+    def test_names_the_source_is_not_sure_of_are_asked_again(self):
+        src = AsyncSource(20)
+        app, lst = make(src)
+        src.deliver(0, 20)
+        draw(app)
+        lst.set_selection(["n000001", "zzz"])
+        src.index_answers["n000001"] = 1
+        src.epoch += 1
+        src.gen += 1
+        draw(app)
+        self.assertEqual(lst.selected_count(), 2)
+        src.index_answers["zzz"] = None
+        src.gen += 1
+        draw(app)
+        self.assertEqual(lst.selected_names(), ["n000001"])
+
+
+class FirstOrder(unittest.TestCase):
+    def test_an_order_given_to_the_constructor_is_asked_of_the_source(self):
+        src = BigSource(100)
+        FileList(0, 0, 40, 10, source=src, sort="size", descending=True, dirs_first=False)
+        self.assertEqual(src.sorts, [("size", True, False)])
+        src = BigSource(100)
+        lst = FileList(0, 0, 40, 10, source=src, descending=True)
+        self.assertEqual((src.sorts, lst.sort_key), ([("name", True, True)], "name"))
+
+    def test_or_of_the_first_source_it_gets(self):
+        lst = FileList(0, 0, 40, 10, sort="ext")
+        a, b = BigSource(100), BigSource(100)
+        lst.set_source(a)
+        lst.set_source(b)
+        self.assertEqual((a.sorts, b.sorts), ([("ext", False, True)], []))
+
+    def test_nothing_is_asked_when_nothing_was_given(self):
+        src = BigSource(100)
+        lst = FileList(0, 0, 40, 10, source=src)
+        self.assertEqual(src.sorts, [])
+        self.assertEqual((lst.sort_key, lst.sort_desc, lst.dirs_first), ("name", False, True))
+
+    def test_a_source_without_sort(self):
+        FileList(0, 0, 40, 10, source=PlainSource(files(3)), sort="size")
+
+
+class UnsafeNames(unittest.TestCase):
+    MARKS = "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+
+    def test_safe_name(self):
+        for ch in self.MARKS + "\ud800\udcff\udfff":
+            self.assertEqual(safe_name("a%sb" % ch), "a\ufffdb", hex(ord(ch)))
+        for s in ("plain", "na\u00efve \u65e5\u672c", "\U0001f468\u200d\U0001f469", ""):
+            self.assertIs(safe_name(s), s) if s.isprintable() else self.assertEqual(safe_name(s), s)
+
+    def test_nothing_of_them_reaches_the_terminal(self):
+        names = ["bad\udcff.txt", "evil\u202etxt.exe", "x%sy" % self.MARKS]
+        src = ListSource([(n, 1, MT, 0o644, 0) for n in names])
+        app, lst = make(src, title="/tmp/\udcff\u202e/dir")
+        got = []
+        lst.on_activate = lambda name, row, a: got.append(name)
+        for path_click in (None, got.append):
+            lst.on_path_click = path_click
+            for view in sorted(VIEWS):
+                lst.set_view(view)
+                for i, n in enumerate(names):
+                    lst.set_cursor_name(n)
+                    scr = draw(app)
+                    self.assertIn("bad\ufffd.txt", row_text(scr, 2))
+                    self.assertIn("evil\ufffdtxt.exe", row_text(scr, 3))
+                    self.assertIn(safe_name(n), row_text(scr, 18))
+                    self.assertIn("/tmp/\ufffd\ufffd/dir", row_text(scr, 0))
+                    out = scr.render(app.palette, full=True)
+                    out.encode("utf-8")
+                    for ch in self.MARKS:
+                        self.assertNotIn(ch, out)
+        lst.set_cursor_name(names[0])
+        draw(app)
+        key(app, "ENTER", "INSERT")
+        self.assertEqual(got, [names[0]])               # the name itself
+        self.assertEqual(lst.selected_names(), [names[0]])
+
+    def test_display_name_is_drawn_as_it_is(self):
+        src = ListSource([("a\udcffb", 1, MT, 0o644, 0)])
+        app, lst = make(src)
+        lst.display_name = lambda n: n.replace("\udcff", "\\xff")
+        self.assertIn("a\\xffb", row_text(draw(app), 2))
+
+
+class KeypadAndBackslash(unittest.TestCase):
+    def test_the_same_commands_as_the_plain_keys(self):
+        for a, b in (("KP_PLUS", "+"), ("KP_MINUS", "-"), ("KP_STAR", "*"),
+                     ("CTRL_BACKSLASH", "\x1c")):
+            self.assertEqual(FILELIST_KEYS[a], FILELIST_KEYS[b])
+
+    def test_by_their_effect(self):
+        app, lst = make(sorted_source(10))
+        app.input_box = lambda *a, **k: "f0*"
+        roots = []
+        lst.on_root = lambda a: roots.append(1)
+        draw(app)
+        key(app, "KP_PLUS")
+        self.assertEqual(lst.selected_count(), 10)
+        key(app, "KP_STAR")
+        self.assertEqual(lst.selected_count(), 3)
+        key(app, "KP_STAR", "KP_MINUS", "CTRL_BACKSLASH")
+        self.assertEqual((lst.selected_count(), roots), (0, [1]))
+
+
+class Batch(unittest.TestCase):
+    def test_a_frame_reads_its_rows_with_one_call(self):
+        for view, per in (("full", 15), ("brief", 45)):
+            src = BatchSource(files(100))
+            app, lst = make(src, view=view)
+            scr = draw(app)
+            self.assertEqual([c for c in src.calls if c[0] in ("row", "rows")],
+                             [("rows", 0, per)])
+            self.assertIn("f00.txt", row_text(scr, 2 + 4))
+            key(app, "END")
+            del src.calls[:]
+            draw(app)
+            self.assertEqual(src.calls, [("rows", lst.top, 104)])
+
+    def test_a_short_answer_means_not_loaded(self):
+        src = BatchSource(files(100))
+        src.rows = lambda lo, hi: src.data[lo:lo + 2] + [None]
+        app, lst = make(src)
+        scr = draw(app)
+        self.assertIn("dir00", row_text(scr, 3))
+        self.assertEqual([row_text(scr, y, 1, 1) for y in (4, 5, 16)], ["…"] * 3)
+
+    def test_a_rows_attribute_that_is_no_method_is_left_alone(self):
+        src = sorted_source()
+        src.rows = src.data
+        self.assertIn("dir00", row_text(draw(make(src)[0]), 3))
+
+    def test_an_empty_source(self):
+        src = BatchSource([])
+        app, lst = make(src)
+        draw(app)
+        self.assertEqual(src.calls, [])
+
+
+class ExtraColumns(unittest.TestCase):
+    def make(self, *extra, **kw):
+        src = BatchSource(files(5))
+        for name in ("dir00", "f00.txt"):
+            src.cells.update({(name, "owner"): "root", (name, "links"): 12,
+                              (name, "disk"): 4096, (name, "ctime"): MT})
+        app, lst = make(src, w=100, **kw)
+        lst.extra_columns = extra
+        return app, lst, src
+
+    def test_they_are_off_by_default(self):
+        app, lst, src = self.make()
+        scr = draw(app)
+        self.assertNotIn("Owner", row_text(scr, 1))
+        self.assertEqual([c for c in src.calls if c[0] != "rows"], [])
+
+    def test_each_kind_is_drawn(self):
+        app, lst, src = self.make("owner", "links", "disk", "ctime", "nothing")
+        scr = draw(app)
+        head = row_text(scr, 1)
+        for title in ("Name", "Owner", "Links", "On disk", "Made"):
+            self.assertIn(title, head)
+        line = row_text(scr, find_row(scr, "f00.txt"))
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(MT))
+        for text in ("│root    │", "│   12│", "│     4096│", "│" + when):
+            self.assertIn(text, line)
+        self.assertEqual(row_text(scr, find_row(scr, "f01.txt")).count("…"), 4)
+        self.assertNotIn("…", row_text(scr, 2)[60:])        # ".." has no cells
+        self.assertNotIn(("cell", 0, "owner"), src.calls)
+        self.assertEqual([c for c in src.calls if c == ("columns",)], [("columns",)])
+
+    def test_a_view_can_name_them(self):
+        app, lst, src = self.make()
+        lst.views["who"] = {"cols": 1, "fields": ("name", "owner", "gone")}
+        lst.set_view("who")
+        scr = draw(app)
+        self.assertEqual(row_text(scr, 1).count("│"), 1)
+        self.assertIn("root", row_text(scr, find_row(scr, "f00.txt")))
+        lst.set_source(sorted_source())                     # one without columns
+        self.assertNotIn("Owner", row_text(draw(app), 1))
+
+    def test_columns_of_names_and_narrow_lists_leave_them_out(self):
+        app, lst, src = self.make("owner", "disk")
+        lst.set_view("brief")
+        self.assertNotIn("Owner", row_text(draw(app), 1))
+        lst.set_view("full")
+        lst.w = 50
+        head = row_text(draw(app), 1)
+        self.assertNotIn("On disk", head)
+        self.assertIn("Name", head)
+
+    def test_the_title_sorts_by_the_declared_key(self):
+        app, lst, src = self.make("owner", "ctime")
+        scr = draw(app)
+        x = row_text(scr, 1).index("Made")
+        key(app, ("MOUSE_DOWN", x, 1, 0), ("MOUSE_UP", x, 1, 0))
+        self.assertEqual(src.sorts, [("ctime", False, True)])
+        self.assertIn("Made▲", row_text(draw(app), 1))
+        x = row_text(scr, 1).index("Owner")
+        key(app, ("MOUSE_DOWN", x, 1, 0), ("MOUSE_UP", x, 1, 0))
+        self.assertEqual(len(src.sorts), 1)                 # no key: not sortable
+
+    def test_sort_keys(self):
+        app, lst, src = self.make()
+        self.assertEqual(lst.sort_keys(), ("name", "ctime"))
+        self.assertFalse(lst.sort("size"))                  # the source has no such order
+        self.assertEqual((src.sorts, lst.sort_key), ([], "name"))
+        lst.perform("sort", "ctime")
+        self.assertEqual(src.sorts, [("ctime", False, True)])
+        self.assertEqual(FileList(0, 0, 9, 9).sort_keys(),
+                         ("name", "ext", "mtime", "size", "unsorted"))
+
+    def test_unsafe_text_in_a_cell(self):
+        app, lst, src = self.make("owner")
+        src.cells["f00.txt", "owner"] = "a\udcff\u202eb"
+        self.assertIsNotNone(find_row(draw(app), "a\ufffd\ufffdb"))
+
+
+class Breadcrumb(unittest.TestCase):
+    def test_split_path(self):
+        for path, want in (
+                ("/", ["/"]), ("/usr/lib", ["/", "/usr", "/usr/lib"]),
+                ("/usr/", ["/", "/usr"]), ("/a\\b", ["/", "/a\\b"]),
+                ("C:\\", ["C:\\"]), ("C:\\Users\\me", ["C:\\", "C:\\Users", "C:\\Users\\me"]),
+                ("\\\\srv\\share\\d", ["\\\\srv\\share\\", "\\\\srv\\share\\d"]),
+                ("host:/etc/x", ["host:/", "host:/etc", "host:/etc/x"]),
+                ("sftp://h/etc", ["sftp://h/", "sftp://h/etc"]), ("a/b", ["a", "a/b"]), ("", [])):
+            got = split_path(path)
+            self.assertEqual([p for _t, p in got], want, path)
+            self.assertEqual("".join(t for t, _p in got), path)
+
+    def click(self, app, x, y=0, btn=0):
+        key(app, ("MOUSE_DOWN", x, y, btn), ("MOUSE_UP", x, y, btn))
+
+    def test_a_click_gives_the_path_up_to_the_segment(self):
+        app, lst = make(sorted_source(), title="/usr/local/lib")
+        got = []
+        plain = row_text(draw(app), 0)
+        self.click(app, plain.index("usr"))                 # inert until it is wanted
+        lst.on_path_click = got.append
+        scr = draw(app)
+        self.assertEqual(row_text(scr, 0), plain)           # the same text
+        at = plain.index("/usr")
+        for dx, want in ((0, "/"), (1, "/usr"), (3, "/usr"), (4, "/usr"), (5, "/usr/local"),
+                         (11, "/usr/local/lib"), (13, "/usr/local/lib")):
+            del got[:]
+            self.click(app, at + dx)
+            self.assertEqual(got, [want], dx)
+        del got[:]
+        for x in (at - 1, at + 14, 1):
+            self.click(app, x)
+        self.assertEqual((got, lst.sel), ([], 0))
+        self.assertTrue(cell(scr, at + 1, 0)[3] & BOLD)
+        self.assertFalse(cell(scr, at + 4, 0)[3] & BOLD)    # a separator
+
+    def test_a_path_that_is_cut(self):
+        app, lst = make(sorted_source(), title="/a/very/long/path/" * 6 + "leaf")
+        got = []
+        lst.on_path_click = got.append
+        top = row_text(draw(app), 0)
+        self.click(app, top.index("leaf"))
+        self.assertEqual(got, [lst.title])
+        self.click(app, top.index("…"))
+        self.assertTrue(lst.title.startswith(got[-1]) and len(got[-1]) < len(lst.title))
+        for (x0, x1, _p), (y0, _y1, _q) in zip(lst._st.crumbs, lst._st.crumbs[1:]):
+            self.assertEqual(x1, y0)
+
+    def test_wide_names(self):
+        app, lst = make(sorted_source(), title="/\u65e5\u672c/x")
+        got = []
+        lst.on_path_click = got.append
+        at = row_text(draw(app), 0).index("\u65e5")
+        self.click(app, at + 3)
+        self.click(app, at + 5)
+        self.assertEqual(got, ["/\u65e5\u672c", "/\u65e5\u672c/x"])
+
+    def test_every_column_of_wide_and_combining_names(self):
+        wide, both = "/\u65e5\u672c", "/\u65e5\u672c/e\u0301a"
+        app, lst = make(sorted_source(), title=both + "/\uff58y")
+        got = []
+        lst.on_path_click = got.append
+        at = row_text(draw(app), 0).index("/")          # one character to a column so far
+        want = ["/"] + [wide] * 5 + [both] * 3 + [both + "/\uff58y"] * 3
+        for x in range(len(want)):
+            self.click(app, at + x)
+        self.assertEqual(got, want)
+
+    def test_segments_of_the_app(self):
+        app, lst = make(sorted_source(), title="pack.zip")
+        got = []
+        lst.on_path_click = got.append
+        lst.path_segments = lambda title: [(title + ":/", 1), ("in", 2)]
+        top = row_text(draw(app), 0)
+        self.assertIn(" pack.zip:/in ", top)
+        self.click(app, top.index("in "))
+        self.assertEqual(got, [2])
+
+    def test_a_double_click_opens_no_file(self):
+        app, lst = make(sorted_source(), title="/usr")
+        opened = []
+        lst.on_activate = lambda *a: opened.append(a)
+        lst.on_path_click = lambda p: lst.set_source(sorted_source(3))
+        at = row_text(draw(app), 0).index("usr")
+        self.click(app, at)
+        draw(app)
+        self.click(app, at)
+        self.assertEqual(opened, [])
+        lst._chrome_at -= 10                                # later: Enter is Enter again
+        draw(app)
+        key(app, "ENTER")
+        self.assertEqual(len(opened), 1)
+
+
+class TabStrip(unittest.TestCase):
+    def make(self, tabs=("one", "two", "three"), **kw):
+        app, lst = make(sorted_source(), **kw)
+        self.got = []
+        lst.tabs = tabs
+        lst.on_tab = lambda i, a: self.got.append(i)
+        return app, lst
+
+    def click(self, app, x, y=1):
+        key(app, ("MOUSE_DOWN", x, y, 0), ("MOUSE_UP", x, y, 0))
+
+    def test_the_strip_takes_a_row_above_the_titles(self):
+        app, lst = self.make()
+        scr = draw(app)
+        self.assertTrue(row_text(scr, 1).startswith("║ one │ two │ three │"))
+        self.assertIn("Name", row_text(scr, 2))
+        self.assertIn("Up", row_text(scr, 3))
+        self.assertEqual(lst._per_page(), 14)
+        self.assertEqual(row_text(scr, 17)[0], "╟")
+        self.assertEqual(cell(scr, 2, 1)[1:3], ROLES["tab_on"])
+        self.assertEqual(cell(scr, 8, 1)[1], ROLES["tab"])
+        lst.tabs = ()
+        self.assertIn("Name", row_text(draw(app), 1))
+
+    def test_a_click_picks_a_tab(self):
+        app, lst = self.make()
+        x = row_text(draw(app), 1).index("two")
+        self.click(app, x)
+        self.assertEqual((self.got, lst.tab, lst.sel), ([1], 1, 0))
+        self.assertEqual(cell(draw(app), x, 1)[1:3], ROLES["tab_on"])
+        self.click(app, x)                                  # the active one: nothing
+        self.click(app, 40)                                 # beside the tabs
+        self.assertEqual(self.got, [1])
+        self.click(app, 6, 6)                               # rows are one lower now
+        self.assertEqual(lst.sel, 3)
+
+    def test_tabs_that_do_not_fit(self):
+        app, lst = self.make(["tab%02d" % i for i in range(30)])
+        line = row_text(draw(app), 1)
+        self.assertIn("tab00", line)
+        self.assertEqual(line[60], "›")
+        self.click(app, 60)
+        n = self.got[-1]
+        line = row_text(draw(app), 1)
+        self.assertIn("tab%02d" % n, line)
+        self.assertEqual((line[1], line[60]), ("‹", "›"))
+        lst.tab = 29
+        line = row_text(draw(app), 1)
+        self.assertIn("tab29", line)
+        self.assertNotIn("›", line)
+        self.click(app, 1)
+        self.assertLess(self.got[-1], 29)
+
+    def test_odd_sizes(self):
+        base = App(cols=COLS, rows=ROWS)
+        base.intro = None
+        blank = list(draw(base).ch)
+        for tabs in (["x" * 200], ["a"], ["\u65e5\u672c\u8a9e"] * 9):
+            for w in (4, 5, 6, 7, 9, 20):
+                for h in (3, 6, 7, 8, 12):
+                    for t in (0, 5, -3):
+                        app, lst = self.make(tabs, w=w, h=h, x=2, y=1)
+                        lst.tab = t
+                        scr = draw(app)
+                        for y in range(1, 1 + h):
+                            for x in (0, 1, 2 + w, 3 + w):
+                                self.assertEqual(cell(scr, x, y)[0], blank[y * COLS + x])
+                        if h > 3:
+                            self.assertEqual(cell(scr, 2, 2)[0], "║", (tabs[0], w, h))
+                            self.assertEqual(cell(scr, 1 + w, 2)[0], "║", (tabs[0], w, h))
+
+
+class PickerOptions(unittest.TestCase):
+    """``border``, ``short_sizes`` and ``dir_slash``."""
+
+    ROWS = [("..", None, None, None, PARENT | DIR),
+            ("docs", None, MT, 0o755, DIR),
+            ("a.txt", 18300, MT, 0o644, 0)]
+
+    def make(self, rows=None, w=60, h=6, x=0, y=0, on=("border", "short_sizes", "dir_slash"),
+             **kw):
+        app, lst = make(ListSource(rows or self.ROWS), w=w, h=h, x=x, y=y, **kw)
+        for name in on:
+            setattr(lst, name, name != "border")
+        return app, lst
+
+    def text(self, app, h=6):
+        scr = draw(app)
+        return "\n".join(row_text(scr, y, 0, 60) for y in range(h))
+
+    def test_the_three_options_are_off_by_default(self):
+        lst = FileList(0, 0, 40, 10)
+        self.assertEqual((lst.border, lst.short_sizes, lst.dir_slash), (True, False, False))
+        app, lst = self.make(on=(), h=8)
+        text = self.text(app, 8)
+        self.assertIn("\u2554", text)
+        self.assertIn("18300", text)
+        self.assertIn("docs ", text)
+
+    def test_without_border_uses_the_whole_rect(self):
+        app, lst = self.make(title="/some/where", on=("border",))
+        lst.tabs = ["one", "two"]
+        text = self.text(app).split("\n")
+        self.assertIn("Name", text[0])
+        self.assertTrue(text[1].startswith(".."))
+        self.assertTrue(text[2].startswith("docs "))
+        self.assertTrue(text[3].startswith("a.txt"))
+        self.assertEqual(text[1].rstrip()[-1], "\u2026")   # the last cell is the time column's
+        self.assertEqual(len(text[1].rstrip()), 60)
+        self.assertEqual(text[4].replace("\u2502", " ").strip(), "")
+        self.assertEqual(text[5].replace("\u2502", " ").strip(), "")
+        for line in text:
+            self.assertFalse(set("\u2554\u2557\u255a\u255d\u2550\u2551\u255f\u2562\u2500")
+                             & set(line))
+            for word in ("where", "one", "item"):
+                self.assertNotIn(word, line)
+
+    def test_without_border_the_last_row_shows_a_file(self):
+        app, lst = self.make(files(20), on=("border",))
+        self.assertEqual(lst._per_page(), 5)
+        key(app, "END")
+        scr = draw(app)
+        self.assertIn("f19.txt", row_text(scr, 5))
+        self.assertEqual(lst.window(), (19, 5))
+        self.assertEqual(cell(scr, 0, 5)[2], cell(scr, 59, 5)[2])       # the bar: edge to edge
+        self.assertNotEqual(cell(scr, 0, 5)[2], cell(scr, 0, 4)[2])
+
+    def test_without_border_a_click_hits_the_row_drawn_there(self):
+        app, lst = self.make()
+        draw(app)
+        lst.on_click(app, 2, 3)
+        self.assertEqual(lst.current_name(), "a.txt")
+        self.assertEqual(lst.current()[0], "a.txt")
+        lst.on_click(app, 0, 2)
+        self.assertEqual(lst.current_name(), "docs")
+        lst.on_click(app, 59, 1)
+        self.assertEqual(lst.current_name(), "..")
+        lst.on_click(app, 2, 5)                 # nothing is drawn there
+        self.assertEqual(lst.current_name(), "..")
+
+    def test_without_border_a_click_on_row_0_is_one_on_the_titles(self):
+        app, lst = self.make(title="/some/where")
+        got = []
+        lst.on_path_click = got.append
+        scr = draw(app)
+        lst.on_click(app, row_text(scr, 0).index("Size"), 0)
+        self.assertEqual((lst.sort_key, got), ("size", []))
+
+    def test_a_click_goes_by_the_frame_that_was_drawn(self):
+        app, lst = self.make(on=(), h=8)
+        draw(app)                               # row 1 has the titles, row 4 a.txt
+        lst.border = False
+        lst.on_click(app, 2, 4)
+        self.assertEqual(lst.current_name(), "a.txt")
+        draw(app)
+        lst.border = True
+        lst.on_click(app, 0, 2)
+        self.assertEqual(lst.current_name(), "docs")
+
+    def test_without_border_tiny_sizes_stay_inside_their_rectangle(self):
+        base = App(cols=COLS, rows=ROWS)
+        base.intro = None
+        ref = draw(base)
+        blank = list(zip(ref.ch, ref.fg, ref.bg, ref.at))
+        for view in ("brief", "full"):
+            for w in (0, 1, 2, 3, 5, 8, 21):
+                for h in (0, 1, 2, 3, 4, 7):
+                    app, lst = self.make(w=w, h=h, x=3, y=2, view=view)
+                    scr = draw(app)
+                    now = list(zip(scr.ch, scr.fg, scr.bg, scr.at))
+                    for yy in range(scr.rows - 2):
+                        for xx in range(scr.cols):
+                            if not (3 <= xx < 3 + w and 2 <= yy < 2 + h):
+                                i = yy * scr.cols + xx
+                                self.assertEqual(now[i], blank[i], (view, w, h, xx, yy))
+                    if w > 1 and h:
+                        self.assertIsNotNone(find_row(scr, "."), (view, w, h))
+
+    def test_short_sizes_and_dir_slash(self):
+        app, lst = self.make(on=("short_sizes", "dir_slash"), h=8)
+        text = self.text(app, 8)
+        self.assertIn("17.9 KB", text)
+        self.assertIn("docs/", text)
+        self.assertNotIn("../", text)
+        self.assertNotIn("a.txt/", text)
+        lst.on_click(app, 2, 3)                 # the name itself has no slash
+        self.assertEqual(lst.current_name(), "docs")
+        self.assertEqual(lst.current()[0], "docs")
+
+    def test_a_link_to_a_folder_has_the_slash_too(self):
+        app, lst = self.make([("to", None, MT, 0o777, DIR | LINK), ("f", 5, MT, 0o777, LINK)])
+        text = self.text(app)
+        self.assertIn("to/", text)
+        self.assertNotIn("f/", text)
+        self.assertIn("5 B", text)
+
+    def test_short_sizes_in_an_extra_column(self):
+        src = BatchSource(files(3))
+        src.columns = lambda: (("packed", "Packed", None, "size", None),)
+        src.cell = lambda i, column: 18300
+        app, lst = make(src, view="brief", w=60, h=8)
+        lst.views["packed"] = {"cols": 1, "fields": ("name", "packed")}
+        lst.view = "packed"
+        self.assertIn("18300", self.text(app, 8))
+        lst.short_sizes = True
+        self.assertIn("17.9 KB", self.text(app, 8))
+
+    def test_a_short_size_that_does_not_fit_its_column_is_digits(self):
+        for width, size, want in ((6, 183000, "183000"), (6, 18300, " 18300"),
+                                  (7, 18300, "17.9 KB"), (8, 183000, "178.7 KB")):
+            src = BatchSource([("f", 1, MT, 0o644, 0)])
+            src.columns = lambda: (("packed", "P", width, "size", None),)
+            src.cell = lambda i, column: size
+            app, lst = make(src, w=30, h=5)
+            lst.border, lst.short_sizes = False, True
+            lst.views["packed"] = {"cols": 1, "fields": ("name", "packed")}
+            lst.view = "packed"
+            self.assertEqual(row_text(draw(app), 1, 30 - width, width), want)
+
+    def test_the_slash_shows_when_the_name_is_cut(self):
+        wide = "\u65e5\u672c\u8a9e"               # six cells
+        for w, name, want in (
+                (6, "abcde", "abcde/"), (5, "abcde", "abc\u2026/"), (5, "abcd", "abcd/"),
+                (8, "a-long-folder", "a-long\u2026/"), (7, wide, wide + "/"),
+                (6, wide, wide[:2] + "\u2026/"), (5, wide, wide[0] + "\u2026/ "),
+                (2, "a", "a/"), (2, "abc", "\u2026/"), (2, wide, "\u2026/"),
+                (1, "a", "/"), (1, "abc", "/")):
+            app, lst = self.make([(name, None, MT, 0o755, DIR)], w=w, h=4, view="one",
+                                 on=("border", "dir_slash"))
+            lst.views["one"] = {"cols": 1, "fields": ("name",)}
+            self.assertEqual(row_text(draw(app), 1, 0, w), want, (w, name))
+
+
+class SizeModes(unittest.TestCase):
+    """``size_mode``, ``folder_sizes``, ``selected_size`` and ``on_header``."""
+
+    ROWS = [("..", None, None, None, DIR | PARENT), ("d1", None, MT, 0o755, DIR),
+            ("d2", None, MT, 0o755, DIR), ("big", 1556925644, MT, 0o644, 0),
+            ("small", 1234, MT, 0o644, 0)]
+
+    def make(self, mode, w=W, rows=None, **kw):
+        src = ListSource(rows or self.ROWS)
+        src.totals = lambda: (2, 2, 1556926878)
+        src.total_size = 1556926878
+        app, lst = make(src, w=w, h=12, **kw)
+        lst.size_mode = mode
+        return app, lst
+
+    def column(self, app, lst, name):
+        """The text in the size column of a row."""
+        scr = draw(app)
+        span = {kind: (x0, wd) for kind, x0, wd in lst._geo().spans[0]}
+        if "size" not in span:
+            return None
+        x0, wd = span["size"]
+        got = row_text(scr, find_row(scr, name), 1 + x0, wd)
+        self.assertEqual(got, got.strip().rjust(wd))
+        return got.strip()
+
+    def test_the_column_in_each_mode(self):
+        for mode, big, small in (
+                ("auto_binary", "1.45 GiB", "1.21 KiB"), ("auto_decimal", "1.56 GB", "1.23 KB"),
+                ("exact_bytes", "1,556,925,644", "1,234"), ("dynamic", "1.45 GiB", "1,234"),
+                (None, "1556925644", "1234")):
+            app, lst = self.make(mode)
+            self.assertEqual((self.column(app, lst, "big"), self.column(app, lst, "small")),
+                             (big, small), mode)
+
+    def test_exact_numbers_widen_the_column_and_leave_the_name_its_room(self):
+        app, lst = self.make("exact_bytes", w=40)
+        self.assertEqual(self.column(app, lst, "big"), "1,556,925,644")
+        kinds = [kind for kind, _x, _w in lst._geo().spans[0]]
+        self.assertEqual(kinds, ["name", "size", "date"])   # the time went for it
+        app, lst = self.make("exact_bytes", w=24)
+        self.assertEqual(self.column(app, lst, "big"), "1.45 GiB")
+        app, lst = self.make("exact_bytes", rows=self.ROWS[:3] + self.ROWS[4:], w=40)
+        lst.source.total_size = 1234
+        draw(app)
+        self.assertEqual(len(lst._geo().spans[0]), 4)       # nothing large: as ever
+
+    def test_a_counted_folder_stands_in_the_column(self):
+        app, lst = self.make("auto_binary")
+        self.assertEqual(self.column(app, lst, "d1"), "Folder")
+        lst.folder_sizes = {"d1": (2048, 0), "d2": (2048, 3), "big": (1, 0)}
+        self.assertEqual([self.column(app, lst, name) for name in ("d1", "d2", "big")],
+                         ["2.00 KiB", ">2.00 KiB", "1.45 GiB"])
+        lst.folder_sizes = {"d1": (None, 0)}
+        self.assertEqual(self.column(app, lst, "d1"), "\u2026")
+
+    def test_both_forms_in_the_status_row_and_the_border(self):
+        app, lst = self.make("auto_binary")
+        lst.set_cursor_name("big")
+        scr = draw(app)
+        self.assertIn("1.45 GiB (1,556,925,644 B) 20", row_text(scr, 10))
+        self.assertIn("1.45 GiB in 2 files, 2 folders", row_text(scr, 11))
+        lst.mark_names(["big"])                     # by name: the row has the size
+        self.assertIn(" 1.45 GiB (1,556,925,644 B) in 1 selected ", row_text(draw(app), 11))
+        app, lst = self.make("auto_binary", w=40)
+        lst.set_cursor_name("big")
+        line = row_text(draw(app), 10)              # the date has no room beside the name
+        self.assertTrue(line[:40].endswith("1.45 GiB (1,556,925,644 B) \u2551"), line)
+        self.assertIn("big ", line)
+
+    def test_the_size_of_a_selection_with_folders(self):
+        app, lst = self.make("auto_binary")
+        draw(app)
+        lst.mark_names(["d1", "small"])
+        self.assertEqual(lst.selected_size(), (1234, 1))
+        self.assertIn("over 1.21 KiB (1,234 B) in 2 selected", row_text(draw(app), 11))
+        lst.folder_sizes = {"d1": (766, 0)}
+        self.assertEqual(lst.selected_size(), (2000, 0))
+        lst.folder_sizes = {"d1": (766, 2)}
+        self.assertEqual(lst.selected_size(), (2000, 1))
+        lst.clear_selection()
+        lst.mark_names(["d2"])
+        self.assertEqual(lst.selected_size(), (0, 1))
+        self.assertIn(" 1 selected ", row_text(draw(app), 11))
+        lst.select_all()
+        self.assertEqual(lst.selected_size(), (1556926878 + 766, 2))
+        lst.mark_names(["d1", "big"], False)
+        self.assertEqual(lst.selected_size(), (1234, 1))
+
+    def test_a_press_on_a_title(self):
+        app, lst = self.make("auto_binary")
+        got = []
+        lst.on_header = lambda field, btn, app: got.append((field, btn)) or btn == 2
+        x = row_text(draw(app), 1).index("Size")
+        lst.on_click(app, x, 1, 2)
+        self.assertEqual((got, lst.sort_key), ([("size", 2)], "name"))
+        lst.on_click(app, x, 1, 0)
+        self.assertEqual(lst.sort_key, "size")
 
 
 if __name__ == "__main__":

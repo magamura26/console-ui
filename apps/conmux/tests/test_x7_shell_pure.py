@@ -9,6 +9,23 @@ from conmux import notify, shellint
 POSIX = os.name == "posix"
 
 
+def _shell(name):
+    """The full path of the shell ``name`` that a test may start, or None.
+
+    On Windows a ``bash`` on PATH can be the starter of WSL (in ``System32``,
+    ``SysWOW64`` or ``WindowsApps``); it would run in the user's real home
+    there, so it is no shell for a test."""
+    path = shutil.which(name)
+    if not path:
+        return None
+    if os.name == "nt":
+        low = os.path.normcase(os.path.abspath(path)).replace("/", "\\")
+        for part in ("\\system32\\", "\\syswow64\\", "\\windowsapps\\"):
+            if part in low:
+                return None
+    return path
+
+
 def marks(*spec):
     return [(l, k, a) for l, k, a in spec]
 
@@ -118,15 +135,15 @@ class Shell(unittest.TestCase):
         with self.assertRaises(ValueError):
             shellint.snippet("fish")
 
-    @unittest.skipUnless(shutil.which("bash"), "bash")
+    @unittest.skipUnless(_shell("bash"), "no bash, or only the starter of WSL")
     def test_bash_snippet_parses(self):
-        r = subprocess.run(["bash", "-n"], input=shellint.snippet("bash").encode("utf-8"),
+        r = subprocess.run([_shell("bash"), "-n"], input=shellint.snippet("bash").encode("utf-8"),
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
 
-    @unittest.skipUnless(shutil.which("zsh"), "zsh")
+    @unittest.skipUnless(_shell("zsh"), "no zsh")
     def test_zsh_snippet_parses(self):
-        r = subprocess.run(["zsh", "-n"], input=shellint.snippet("zsh").encode("utf-8"),
+        r = subprocess.run([_shell("zsh"), "-n"], input=shellint.snippet("zsh").encode("utf-8"),
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
 

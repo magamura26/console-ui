@@ -2,7 +2,8 @@
 done with the mouse alone.
 
 The menu bar (row 0; a click on a label, ``F12``, or the ``≡`` at the left
-of the taskbar opens it)::
+of the taskbar opens it). The first menu is the system menu of the library
+(``DeskApp.system_menu_items``); then::
 
     Session   New session              a session with the next free name
               New session named...     asks for the name first

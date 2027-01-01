@@ -126,6 +126,8 @@ The window is modal. The app keeps drawing and processing timers while the shell
 
 The optional first argument is an argument list, for example `["bash", "--noprofile"]`. The default is `$SHELL` or `/bin/sh` on POSIX and `%COMSPEC%` or `cmd.exe` on Windows. The Windows backend uses a pseudoconsole and pipes. Both backends use the same terminal emulator and view.
 
+ConNAV puts the same widget, `ShellTerminal` (`console_ui/widgets_shell.py`), behind its panels on Windows. On POSIX it uses `LocalTerminal`.
+
 ## LocalTerminal
 
 `LocalTerminal` (`console_ui/widgets_localterm.py`) runs one child on a PTY inside the app: `ptyproc` starts it, `Vt` keeps its screen, a `TerminalView` draws it, and `App.add_reader` wakes the loop when it prints. No thread, no polling while the child is quiet.

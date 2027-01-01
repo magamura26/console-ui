@@ -90,6 +90,7 @@ class Stepper(Widget):
     """
 
     kind = "stepper"
+    PART = "stepper"
     stretch = "w"
     min_wh = (1, 1)
 
@@ -146,18 +147,20 @@ class Stepper(Widget):
 
     # -- drawing -----------------------------------------------------------
     def draw(self, scr, t, app, focused):
-        scr.fill(self.x, self.y, self.w, 1, " ", "text", "winBg", 0)
+        p = self._part
+        row_bg, dim = p(t, "bg"), p(t, "dim")
+        scr.fill(self.x, self.y, self.w, 1, " ", "text", row_bg, 0)
         first = True
         for x0, x1, i, lab, state in self.spans():
             if not first:
-                scr.put(x0 - 1, self.y, "›", "textDim", "winBg")
+                scr.put(x0 - 1, self.y, "›", dim, row_bg)
             first = False
             if state == "current":
-                fg, bg, at = "accentFg", "accent", BOLD
+                fg, bg, at = p(t, "activeFg"), p(t, "activeBg"), BOLD
             elif state == "done":
-                fg, bg, at = "success", "winBg", 0
+                fg, bg, at = p(t, "done"), row_bg, 0
             else:
-                fg, bg, at = "textDim", "winBg", 0
+                fg, bg, at = dim, row_bg, 0
             scr.text(x0, self.y, lab, fg, bg, at, clip=x1 - x0, ellipsis=True)
 
     # -- input -------------------------------------------------------------

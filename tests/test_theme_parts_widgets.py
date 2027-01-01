@@ -245,20 +245,17 @@ TESTED = ("tableHead", "table", "list", "tree", "propertyGrid", "tabs", "panel",
           "input", "button", "scrollbar", "progress", "log", "viewer")
 
 #: Roles a scenario still paints with when every slot of its parts is set:
-#: meanings (a log level, the viewer's status warning, CheckTable's check
-#: column, a bar given role="success"), the widgets the catalogue leaves out
-#: (Label, the Stepper of a Wizard) and the cells no slot covers (a
-#: TextInput label's background, the danger button's white text).
+#: meanings (the viewer's status warning, CheckTable's check column, a bar
+#: given role="success"), the widgets that paint with a part test 2 does not
+#: set (the Stepper of a Wizard) or with none (Label) and the cells no slot
+#: covers (a TextInput label's background).
 KEPT = {
     "checktable": {"accent", "textDim"},
     "tabs_focused": {"label", "winBg"},
     "tabs": {"label", "winBg"},
     "flex": {"label", "winBg"},
-    "buttons": {"#ffffff"},
     "inputs": {"winBg"},
     "progress": {"success"},
-    "statuslog": {"success", "warning", "danger", "textDim"},
-    "logpanel": {"success", "warning", "danger", "textDim"},
     "viewer": {"warning"},
     "viewer_hex": {"warning"},
     "wizard": {"accent", "accentFg", "text", "textDim", "winBg"},
@@ -301,6 +298,12 @@ def _palette(parts, base="syard"):
     return pal
 
 
+def _bare(dump):
+    """``dump`` without the blanks at the end of its rows; the colours of
+    those cells stand in the blocks below the text."""
+    return "\n".join(row.rstrip(" ") for row in dump.split("\n"))
+
+
 # ---- 1. no parts: as before ---------------------------------------------------
 class TestAsBefore(unittest.TestCase):
     maxDiff = None
@@ -311,14 +314,14 @@ class TestAsBefore(unittest.TestCase):
             for name in SCENARIOS:
                 got = draw(name, dict(themes.THEMES["syard"]))
                 with open(_ref_path(name), "w", encoding="utf-8", newline="\n") as f:
-                    f.write(got + "\n")
+                    f.write(_bare(got) + "\n")
         for key in _bundled():
             pal = dict(themes.THEMES[key])          # the roles, without "parts"
             for name in SCENARIOS:
                 with self.subTest(theme=key, widget=name):
                     with open(_ref_path(name), encoding="utf-8") as f:
                         want = f.read()
-                    self.assertEqual(draw(name, pal) + "\n", want)
+                    self.assertEqual(_bare(draw(name, pal)) + "\n", _bare(want))
 
     def test_a_plain_dict_and_no_palette_paint_as_before(self):
         plain = dict(themes.THEMES["syard"])
@@ -326,7 +329,7 @@ class TestAsBefore(unittest.TestCase):
             with self.subTest(widget=name):
                 with open(_ref_path(name), encoding="utf-8") as f:
                     want = f.read()
-                self.assertEqual(draw(name, plain) + "\n", want)
+                self.assertEqual(_bare(draw(name, plain)) + "\n", _bare(want))
 
 
 # ---- 2. every slot set: each colour in its own widgets ------------------------

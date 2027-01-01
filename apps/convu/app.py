@@ -3,15 +3,16 @@
 import os
 from console_ui.app import App
 from console_ui.screen import display_width, Screen
-from . import commands
+from . import __version__, commands
 from .embed import DocumentHost, DocumentWorkspace
 
 
 class ViewerApp(App):
     LOGO = "CONVU"
+    LOGO_PICTURE = True
 
     def __init__(self, paths=(), diff=False, edit=False):
-        super().__init__(title="ConVU 1.2 Viewer & Editor", system_menu=False)
+        super().__init__(title=f"ConVU {__version__} Viewer & Editor", system_menu=False)
         self.groups = {}
         self.chrome = "hotkeys"
         self.show_size = False
@@ -119,6 +120,9 @@ class ViewerApp(App):
             + "  "
             + doc.view.encoding
         )
+        if mode == "image":
+            # The long part comes last, and pixels have no encoding.
+            left = "IMAGE  " + location
         if message:
             left = message + "  " + left
         width, y = scr.cols, scr.rows - 1
@@ -213,13 +217,7 @@ class ViewerApp(App):
         return commands.menus(self)
 
     def about_lines(self):
-        from console_ui import __version__
-
-        return [
-            "ConVU 1.2 Viewer & Editor",
-            f" made with console_ui v{__version__}",
-            "(c)2026 - dprezzz of DEF IT",
-        ]
+        return self.about_rows("Viewer", "ConVU", __version__) + ["(c) 2026 by dprezzz of DEF IT"]
 
     def resize_workspace(self, app):
         w = self.workspace
@@ -257,7 +255,9 @@ class ViewerApp(App):
                 self.hotkeys += [("F1", "Help")]
             elif self.ws.active.widget is self.ws.active.preview:
                 self.hotkeys += [("[ ]", "Links"), ("Enter", "Follow")]
-            elif not self.ws.active.view.hex and self.ws.active.state.mode != "image":
+            elif self.ws.active.state.mode == "image":
+                self.hotkeys += [("p", "Mode")]
+            elif not self.ws.active.view.hex:
                 self.hotkeys += [("F2", "Wrap")]
             if self.ws.active.state.mode != "editor" and not self.ws.active.can_edit:
                 self.hotkeys.insert(0, ("", "Read-only"))

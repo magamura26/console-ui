@@ -8,6 +8,10 @@ This repository ships three things that depend on each other. Start with the one
 | **CONMUX** (`conmux`) | A terminal multiplexer for Linux, built on ConsoleUI, in the class of tmux and GNU screen. A server owns the shells; clients attach and detach. | [conmux.md](conmux.md), then the [CONMUX README](../../apps/conmux/README.md) |
 | **CONMUX desk** (`conmux desk`) | A window manager inside CONMUX: every session of a server as a live, movable window on one screen. | [conmux-desk.md](conmux-desk.md) |
 
+## ConNAV
+
+**ConNAV** (`connav`) is a dual-pane file manager built on ConsoleUI, for Linux and Windows, with its own Rust file engine. Read [connav.md](connav.md), then the [ConNAV README](../../apps/connav/README.md).
+
 ## How they relate
 
 - ConsoleUI draws every screen of CONMUX, including the desk. CONMUX needs ConsoleUI and nothing else (the optional Rust accelerator for ConsoleUI is used automatically when installed).
@@ -26,6 +30,8 @@ From the repository root:
 python3 -m pip install .               # console-ui
 python3 -m pip install ./apps/conmux   # conmux, with the `conmux` command
 ```
+
+For a Linux machine without a network, make an install archive: [offline-install.md](offline-install.md).
 
 Without installing, run from the checkout: `PYTHONPATH=.:apps/conmux python3 -m conmux --help`.
 

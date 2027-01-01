@@ -81,6 +81,11 @@ class _JobLimits(C.Structure):
                 ("io", C.c_uint64 * 6), ("memory", C.c_size_t * 4)]
 
 
+class _JobIds(C.Structure):
+    # JOBOBJECT_BASIC_PROCESS_ID_LIST with room for one id.
+    _fields_ = [("assigned", W.DWORD), ("listed", W.DWORD), ("ids", C.c_size_t * 1)]
+
+
 def _kernel32():
     """kernel32 with the types of what is called here, on an instance of
     its own (``ctypes.windll`` is shared by the whole process)."""
@@ -98,6 +103,8 @@ def _kernel32():
             ("ResumeThread", W.DWORD, (W.HANDLE,)),
             ("CreateJobObjectW", W.HANDLE, (ptr, W.LPCWSTR)),
             ("SetInformationJobObject", W.BOOL, (W.HANDLE, C.c_int, ptr, W.DWORD)),
+            ("QueryInformationJobObject", W.BOOL,
+             (W.HANDLE, C.c_int, ptr, W.DWORD, C.POINTER(W.DWORD))),
             ("AssignProcessToJobObject", W.BOOL, (W.HANDLE, W.HANDLE)),
             ("TerminateJobObject", W.BOOL, (W.HANDLE, W.UINT)),
             ("CreatePseudoConsole", C.c_long,
@@ -122,21 +129,25 @@ def _end_live():
         shell._terminate()
 
 
-def _limit(job, flags):
-    info = _JobLimits(flags=flags)
+def _limit(job, flags, memory=0, processes=0):
+    info = _JobLimits(flags=flags, memory=(memory,), processes=processes)
     # 9: JobObjectExtendedLimitInformation
     return _api.SetInformationJobObject(job, 9, C.byref(info), C.sizeof(info))
 
 
-def _job(process):
+def _job(process, memory=0, processes=0):
     """A job that ends ``process`` and its descendants with its last handle;
-    None when there can be none."""
+    None when there can be none. With ``memory`` each may have that many bytes
+    at most, there are no more than ``processes`` at one time, and none can
+    leave the job."""
     job = _api.CreateJobObjectW(None, None)
     if not job:
         return None
     # KILL_ON_JOB_CLOSE | BREAKAWAY_OK: a program that asks for a child
-    # outside its job would otherwise fail to start it.
-    if _limit(job, 0x2800) and _api.AssignProcessToJobObject(job, process):
+    # outside its job would otherwise fail to start it. PROCESS_MEMORY: 0x100,
+    # ACTIVE_PROCESS: 8.
+    flags = (0x2100 if memory else 0x2800) | (8 if processes else 0)
+    if _limit(job, flags, memory, processes) and _api.AssignProcessToJobObject(job, process):
         return job
     _winapi.CloseHandle(job)
     return None
@@ -223,13 +234,29 @@ def _default_shell():
     return os.environ.get("COMSPEC") or _cmd_exe()
 
 
-def _environment(env):
+def _drives():
+    """The current directories of the drives, which Windows keeps in hidden
+    variables (``=C:``) that ``os.environ`` leaves out."""
+    out = {}
+    buf = C.create_unicode_buffer(32768)
+    for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        name = "=%s:" % letter
+        n = _api.GetEnvironmentVariableW(name, buf, len(buf))
+        if 0 < n < len(buf):
+            out[name] = (name, buf.value)
+    return out
+
+
+def _environment(env, drives=False):
     """The child's environment block: this process's variables, then
     ``env`` (None removes one). Names compare without case, as Windows does.
-    None without ``env``: the child inherits."""
+    None without ``env``: the child inherits. ``drives``: with the current
+    directories of the drives, as a child that inherits gets them."""
     if not env:
         return None
     full = {k.upper(): (k, v) for k, v in os.environ.items()}
+    if drives:
+        full.update(_drives())
     for k, v in env.items():
         k = str(k)
         if v is None:
@@ -292,7 +319,8 @@ def _spawn(argv, w, h, cwd, env):
     if not hasattr(api, "CreatePseudoConsole"):
         raise OSError("Shell windows need Windows 10 version 1809 or later (ConPTY)")
     program, cmd, directory = _command(argv, cwd, env)
-    block = _environment(env)
+    # the emulator drops sixel and kitty pictures
+    block = _environment(dict({"CONUI_GRAPHICS": "cells"}, **(env or {})), not env)
     console = W.HANDLE()
     child_in, writer = os.pipe()
     try:
@@ -546,6 +574,22 @@ class WindowsShell:
 
     def paste(self, text):
         return self.write(encode_paste(text, self.vt.modes))
+
+    def alone(self):
+        """See ``ShellTerminal.alone``."""
+        with self._lock:
+            if self._process is None or not self._job:
+                return None
+            found = _JobIds()
+            # 3: JobObjectBasicProcessIdList; 234: there are more than have room
+            if not _api.QueryInformationJobObject(self._job, 3, C.byref(found), C.sizeof(found),
+                                                  None) and C.get_last_error() != 234:
+                return None
+            return found.assigned == 1
+
+    def drain(self):
+        if self.running:
+            self._take()
 
     def resize(self, cols, rows):
         self._fit(cols, rows)

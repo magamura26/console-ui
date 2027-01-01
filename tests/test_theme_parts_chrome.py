@@ -30,12 +30,15 @@ except Exception:  # noqa: BLE001  - Windows: stub both (tty imports termios too
     sys.modules["tty"] = types.ModuleType("tty")
 
 from console_ui import dialogs
+from console_ui import filepicker
 from console_ui import themes
 from console_ui.app import App
 from console_ui.dialogs import HotkeyBar
+from console_ui.places import Place
 from console_ui.testing import Frame
 from console_ui.themes import THEMES, PARTS, Palette
 from console_ui.widgets import Widget
+from console_ui.widgets_files import DIR, PARENT
 from console_ui.widgets_overlay import LoadingOverlay
 from console_ui.widgets_window import Desk, Window
 
@@ -91,7 +94,7 @@ REFERENCE = {
     "desk_boxed": "63ba37d7e9b8a34f",
     "desk_focused": "31ce9320b459c0e0",
     "desk_unfocused": "9eff946c11f60115",
-    "file_dialog": "5c853f4ad44c1b35",
+    "file_dialog": "3e770a9693d79ccf",
     "help_popup": "fc36af85334976d7",
     "hotkeys": "af27e954aa0e675f",
     "input_box": "d687c840fcd5da0f",
@@ -120,6 +123,14 @@ class _Probe(Widget):
 
     def draw(self, scr, t, app, focused):
         pass
+
+
+class _Rows:
+    """The folder the Open dialog shows, without a disk behind it."""
+    hidden, mask, loading, error = False, None, False, None
+
+    def __init__(self, *rows):
+        self.row, self.count = rows.__getitem__, len(rows)
 
 
 class _Blank(Widget):
@@ -255,14 +266,21 @@ def screens(theme):
         app, "Choose", ["one", "two", "three", "four"], 1))
 
     app = _app(theme, "none", menus=False)
-    dlg = dialogs._FileDialog(app, "Open", REPO, "open",
-                              [("Text", "*.txt"), ("All", "*")])
-    dlg.m.cwd = "/data/files"
-    dlg.m.rows = [("..", "..", True), ("docs/", "docs", True), ("a.txt", "a.txt", False)]
-    dlg.lb.items = [r[0] for r in dlg.m.rows]
-    dlg.lb.sel = dlg.lb.top = 0
-    dlg.pi.value = "/data/files/a.txt"
-    dlg.pi.caret = len(dlg.pi.value)
+    dlg = filepicker._OpenPicker(app, "Open", REPO, [("Text", "*.txt"), ("All", "*")])
+    dlg.cwd, dlg.trail, dlg.at = "/data/files", ["/data", "/data/files"], 1
+    dlg.src = _Rows(("..", None, None, None, PARENT | DIR), ("docs", None, None, None, DIR),
+                    ("a.txt", 7580, None, None, 0))
+    dlg.lst.set_source(dlg.src)
+    dlg.lst.sel = 2
+    dlg.lst.quick_search("a")
+    dlg.col.known = [Place("home", "/home/me", "me")]
+    dlg.col.pins = ["/data"]
+    dlg.col.drives = [Place("drive", "C:", "C:", 212 * 2 ** 30),
+                      Place("drive", "Z:", "Z:", None, True)]
+    dlg.col.fill()
+    dlg.focus = "places"
+    dlg.show_path("/data/files/a.txt")
+    dlg.typed = True                    # else the first frame joins it with os.sep
     out["file_dialog"] = _modal(app, lambda: app.modal(dlg.handle, dlg.draw))
 
     app = _app(theme, "none", menus=False)

@@ -39,7 +39,7 @@ import time
 from collections import namedtuple
 
 from . import dialogs, forms, spec
-from . import widgets_data, widgets_image, widgets_input  # noqa: F401  (their kinds)
+from . import pathfield, widgets_data, widgets_image, widgets_input  # noqa: F401  (their kinds)
 from .app import App
 from .menus import theme_menu
 from .screen import REVERSE
@@ -886,9 +886,10 @@ class Preview(Widget):
             depth = len(scr._clips)
             try:
                 scr.push_clip(x0, y0, cw, ch)
-                for w in self.widgets:
-                    if not getattr(w, "hidden", False):
-                        paint(w, scr, t, app, False)
+                with pathfield._no_lookups():   # the page may be somebody else's
+                    for w in self.widgets:
+                        if not getattr(w, "hidden", False):
+                            paint(w, scr, t, app, False)
                 self._mark(scr)
             except Exception as e:  # noqa: BLE001 - a previewed widget may do anything
                 self.error = "%s while drawing: %s" % (type(e).__name__, e)
@@ -1021,7 +1022,7 @@ class Designer:
         if ask or not path:
             path = dialogs.file_dialog(self.app, "Save page as",
                                        start=os.path.dirname(path) if path else ".",
-                                       mode="save")
+                                       mode="save", ask_overwrite=True)
             if not path:
                 return False
         done = design.save(path)

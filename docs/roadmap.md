@@ -19,7 +19,15 @@ In Rust today:
 - pictures on the screen: the cells of the `Image` widget
   (`image_cells`) and the sixel encoder (`sixel`);
 - the syntax tokenizer;
+- the line diff of `DiffView` (`line_opcodes`);
 - the PTY drain (POSIX).
+
+The line diff is the one kernel that need not agree with the Python code
+line for line: where two diffs are equally right it may match other lines.
+Kernels that were added later are found by name.
+
+The ConNAV file manager (`apps/connav`) has its own engine
+(`rust/connav-core`), which is not part of this core.
 
 The candidates below are ranked by the time the Python code takes today,
 measured on 2026-12-27: Windows 11, Python 3.14.11, the Rust core loaded,
@@ -29,10 +37,9 @@ measured. Time the code before starting one, and again after.
 | # | Module | What moves to Rust | Measured in Python | Why | Benchmark |
 |---|---|---|---|---|---|
 | 1 | `markdown.py`, `markup.py` | Parse and wrap | `markdown.render` of 269 KiB at width 100: 147 ms. `markup.parse` of 129 KiB: 29 ms; `markup.wrap` of the same: 8 ms | ConVU renders the preview again while the user types. The profile is flat (443 000 calls, no function above 10% of the time), so a port moves the whole parse and wrap, not one kernel. Rendering only the changed block in Python is the cheaper first step | none yet |
-| 2 | `widgets_diff.py` | The diff itself (Myers or histogram) | 20 000 lines with 5% edits: 22 ms. 4 000 lines of 20 distinct values, no line unique: 319 ms; 1 500 such lines: 32 ms | The anchor cut makes the usual case fast. Input without unique lines goes to `difflib.SequenceMatcher` whole and grows with the square of its length | none yet |
-| 3 | `cellcodec.py` | Frame encode and decode | A full frame of 200 x 60: encode 0.73 ms, decode 0.40 ms; with a style per cell 2.69 ms and 1.48 ms. A diff of one row: 0.013 ms | The speed gain is small. The reason to port is that the decoder reads frames from a remote server. `rust/conui-core/src/wire.rs` already holds the codec; it has no Python binding yet | `tests/bench/bench_cellcodec.py` |
-| 4 | `bytesource.py`, `editbuf.py` | Regex search and replace-all | not timed | `Searcher` calls `bytes.find` and `re`, both C, so a port gains no speed. The Rust regex engine runs in linear time, so a pattern typed by the user cannot stall the editor | `tests/bench/bench_editor.py`, `bench_viewer.py` |
-| 5 | `syntax/highlight.py` | The per-line state cache around the tokenizer | not timed | The tokenizer is in Rust, the bookkeeping loop is not. Gain only on long jumps and reloads | `tests/bench/syntax_bench.py` |
+| 2 | `cellcodec.py` | Frame encode and decode | A full frame of 200 x 60: encode 0.73 ms, decode 0.40 ms; with a style per cell 2.69 ms and 1.48 ms. A diff of one row: 0.013 ms | The speed gain is small. The reason to port is that the decoder reads frames from a remote server. `rust/conui-core/src/wire.rs` already holds the codec; it has no Python binding yet | `tests/bench/bench_cellcodec.py` |
+| 3 | `bytesource.py`, `editbuf.py` | Regex search and replace-all | not timed | `Searcher` calls `bytes.find` and `re`, both C, so a port gains no speed. The Rust regex engine runs in linear time, so a pattern typed by the user cannot stall the editor | `tests/bench/bench_editor.py`, `bench_viewer.py` |
+| 4 | `syntax/highlight.py` | The per-line state cache around the tokenizer | not timed | The tokenizer is in Rust, the bookkeeping loop is not. Gain only on long jumps and reloads | `tests/bench/syntax_bench.py` |
 
 Not worth porting:
 
@@ -45,7 +52,7 @@ Not worth porting:
   frame of a `Tree` or a `DataTable` of 2 000 rows takes 2 to 3 ms
   (`tests/bench/pillars_bench.py --quick`).
 
-Security side effect of 3 and 4: parsers of untrusted bytes (frames from a
+Security side effect of 2 and 3: parsers of untrusted bytes (frames from a
 remote server, file content) move to bounds-checked code.
 
 Rules for any port:
@@ -59,6 +66,10 @@ Rules for any port:
   as it does `syntax_tokenize`, `image_cells` and `sixel`, so a wheel
   without it still loads.
 
+One open point of the line diff: cut a large input at the unique common lines
+first. Today a text of 100 000 lines or more with a repeated line inserted
+everywhere takes two to four times as long as in Python.
+
 ## Features under consideration
 
 Found missing by a search of `console_ui/` on 2026-12-27. None is designed
@@ -68,12 +79,12 @@ yet. The order inside a group is the order of preference.
 |---|---|---|
 | Editor (`EditorView`) | Bracket matching, code folding, find in files, multi-cursor, minimap | ConVU gains the most |
 | Terminal emulator (`console_ui.vt`) | Sixel and kitty graphics from the program in the pane | `TerminalView` shows nothing where such a program draws an image. The work is in the Rust emulator and its Python twin |
-| Terminal output | Kitty Unicode placeholders and tmux passthrough for images; a sixel palette chosen per picture; desktop notifications (OSC 9, 777, 99); pointer shape (OSC 22); bidirectional text | Without passthrough the kitty image mode does not reach the terminal through tmux. Sixel rounds to a fixed 6 x 7 x 6 cube today |
-| Widgets | Drag and drop between widgets; pie, scatter, heatmap and histogram charts; tag input; breadcrumb; big text | `Tree` drags only its scrollbar thumb. Big text exists only as the demo `demo/lab/bigtype.py` |
-| App | Save and restore of the window layout and the session state | |
+| Terminal output | Kitty Unicode placeholders and tmux passthrough for images; desktop notifications (OSC 9, 777, 99); pointer shape (OSC 22); bidirectional text | Without passthrough the kitty image mode does not reach the terminal through tmux. |
+| Widgets | Pie, scatter, heatmap and histogram charts; tag input; breadcrumb; big text | `Tree` drags only its scrollbar thumb. Big text exists only as the demo `demo/lab/bigtype.py` |
+| ConNAV | "Sort groups", other archive formats (7z, rar, zstd), a faster Linux copy that keeps the holes of sparse files | See the ConNAV README, "Known limits" |
 
 Order across the groups: bracket matching, folding and find in files, then
-graphics in the emulator, then drag and drop, then the charts.
+graphics in the emulator, then the charts.
 
 ## Open security work
 

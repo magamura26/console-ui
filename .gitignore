@@ -5,6 +5,8 @@ __pycache__/
 rust/target/
 *.pyd
 *.so
+apps/connav/_askpass
+apps/connav/_askpass.exe
 dist/
 build/
 *.egg-info/

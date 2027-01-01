@@ -330,7 +330,7 @@ class PicturesPage(DemoPage):
         self.speed = Segmented(0, 0, ["%gx" % s for s in SPEEDS],
                                sel=self.state.get("speed", 1), on_change=self._speed)
         self.status = Line(role="textMuted", align="right", whole=True)
-        self.status.set_text(t("demo.pictures.auto", proto=termgfx.auto_protocol()))
+        self.status.set_text(t("demo.pictures.auto", proto=self.app.graphics_protocol()))
         row1 = Flex(orientation="h", gap=1, children=[
             Label(0, 0, t("demo.pictures.cells"), role="label"), mode,
             Label(0, 0, t("demo.pictures.protocol"), role="label"), proto, self.status],

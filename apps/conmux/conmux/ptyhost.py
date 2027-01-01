@@ -459,8 +459,7 @@ class Host(object):
         """Fork and exec ``python3 -m conmux.server --adopt``: it inherits
         the lock, the listening socket and its end of a new socketpair."""
         from conmux import server as _server        # loaded already (the daemon's)
-        env = dict(os.environ)
-        env["PYTHONPATH"] = _server._pythonpath()
+        env = _server.exec_env()
         a, b = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
         argv = [sys.executable, "-m", "conmux.server", "--adopt",
                 "--daemon" if self.daemon else "--foreground", "--name", self.name,

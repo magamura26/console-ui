@@ -31,8 +31,8 @@ except Exception:  # noqa: BLE001
     sys.modules["termios"] = types.ModuleType("termios")
     sys.modules["tty"] = types.ModuleType("tty")
 
+from console_ui import keyboard  # noqa: E402  (the platform dispatcher first)
 from console_ui import keyboard_win as kw  # noqa: E402
-from console_ui import keyboard  # noqa: E402
 from console_ui.app import App  # noqa: E402
 from console_ui.transport import PipeTransport, Transport, TtyTransport  # noqa: E402
 

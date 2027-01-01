@@ -11,13 +11,20 @@ it, names the widget that changed last, and copies the values into
 ``self.state`` so a remount (a language switch) builds the widgets with
 what was typed.
 
+On entry the date field types a date by itself, one key a tick, and leaves
+it: the short text that was typed is written out in the form of the language,
+and the log says how to pick one instead. The first key or click of the
+visitor in the field ends that.
+
 Polling in ``tick`` is deliberate: ``Slider`` and ``TimePicker`` have no
 change callback, and a plain ``TextInput`` calls ``on_change`` only for a
 paste. One read per tick covers them all the same way.
 """
 import datetime
+import re
 
 from console_ui import i18n
+from console_ui.calendar_model import write_date
 from console_ui.widgets import DatePicker, Label, Slider, TextInput
 from console_ui.widgets_data import KeyValue
 from console_ui.widgets_ext import SearchInput
@@ -52,6 +59,9 @@ START = {"text": "Ada Lovelace", "password": "hunter22", "search": "", "combo": 
          "masked": "192.168.100.254", "area": "", "spin": 8089, "number": 2.5,
          "slider": 42,
          "date": "2026-12-06", "time": "09:30:00"}
+#: The date the field types on entry, and the ticks before its first key.
+TYPED = datetime.date(2027, 1, 5)
+WAIT = 6
 
 
 class InputsPage(DemoPage):
@@ -135,6 +145,42 @@ class InputsPage(DemoPage):
                                         "rows": ["auto", "1fr"],
                                         "cells": [[0, 0], [0, 1], [1, 0, 1, 2], [0, 2, 2, 1]]})])
         return [Backdrop(), root]
+
+    # ---- the date that types itself -------------------------------------------
+    _keys = None        # the keys still to come, None when there are none
+
+    def enter(self, app):
+        if app.live and not self.state.get("typed"):
+            self.state["typed"] = True
+            # as somebody types it: "5.1.2027" for 05.01.2027
+            text = re.sub(r"\b0| ", "", write_date(TYPED, i18n.t("fmt.date"))).rstrip(".")
+            self._wait, self._stands = WAIT, self.w["date"].text
+            self._keys = [None] + list(text)        # None: empty the field
+
+    def leave(self, app):
+        self._keys = None
+        return True
+
+    def type_on(self, app):
+        """The next key, unless the visitor has the field."""
+        field = self.w["date"]
+        if field.text != self._stands or app.focused() is field:
+            self._keys = None
+            return
+        if self._wait:
+            self._wait -= 1
+            return
+        if self._keys:
+            key = self._keys.pop(0)
+            if key is None:
+                field.text = ""
+            else:
+                field.on_key(key, app)
+            self._stands = field.text
+            return
+        self._keys, typed = None, field.text
+        field.commit(app)
+        self.log.append("accent", i18n.t("demo.inputs.date.typed", text=typed, date=field.text))
 
     # ---- reading the widgets ------------------------------------------------
     def read(self):
@@ -228,6 +274,8 @@ class InputsPage(DemoPage):
         return changed
 
     def tick(self, app, now):
+        if self._keys is not None:
+            self.type_on(app)
         if self.refresh() and self.app is not None:
             self.app.invalidate()
         return False            # a change is in the invalidate() above

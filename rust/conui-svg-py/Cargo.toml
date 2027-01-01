@@ -1,0 +1,15 @@
+[package]
+name = "conui-svg-py"
+description = "PyO3 binding of conui-svg: the console_ui_svg extension module."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "console_ui_svg"
+crate-type = ["cdylib"]
+
+[dependencies]
+conui-svg = { path = "../conui-svg" }
+pyo3 = { version = "0.30", features = ["extension-module"] }

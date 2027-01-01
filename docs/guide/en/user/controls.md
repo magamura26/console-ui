@@ -31,7 +31,7 @@ A check list shows a list with a check for each item. Space toggles the highligh
 
 ## Dates
 
-A date field shows a date, or a placeholder when no date is set. Enter or Space opens a calendar. Accepting a day fills the field. The calendar is described in [Keyboard](keys.md#dates).
+A date field is a text field with a `▾`. Type the date in the form the empty field shows, then press Enter or go on to the next field. A text that is no date turns red and says why. F4, Alt+Down or a click on `▾` opens a calendar, and accepting a day fills the field. The calendar is described in [Keyboard](keys.md#dates).
 
 ## Lists and tables
 

@@ -8,6 +8,7 @@ import os
 import sys
 import types
 import unittest
+from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
@@ -75,11 +76,11 @@ class SystemMenuTests(_Base):
         self.assertEqual(app.menus(), [])
         self.assertNotIn("≡", _row0(app))          # row 0 untouched, as in 2.0
 
-    def test_auto_mode_appends_after_user_menus(self):
+    def test_auto_mode_puts_it_before_user_menus(self):
         app = _app()
         app.menubar = [("&File", [{"label": "&Open", "action": lambda a: None}])]
         labels = [m[0] for m in app.menus()]
-        self.assertEqual(labels, ["&File", "≡"])
+        self.assertEqual(labels, ["≡", "&File"])
         self.assertIn("≡", _row0(app))
         self.assertEqual(len(app._menu_x), 2)
 
@@ -132,6 +133,32 @@ class SystemMenuTests(_Base):
         body = _text(app, frames[0])
         self.assertIn("console_ui v%s" % console_ui.__version__, body)
 
+    def test_the_rows_of_an_about_box(self):
+        import console_ui
+        from console_ui import _accel
+        from console_ui.syntax import _rust
+        app = _app()
+        with mock.patch.object(_accel, "core", None):
+            self.assertEqual(app.core_text(), "pure Python v%s" % console_ui.__version__)
+            self.assertEqual(app.about_rows("Viewer", "ConX", "3.4"), [
+                "The Console UI Viewer",
+                "ConX:        v3.4",
+                "Console UI:  v%s" % console_ui.__version__,
+                "Core:        pure Python v%s" % console_ui.__version__])
+            self.assertEqual(app.about_rows("Viewer", "ConX", "3.4", [("File engine", "v5")])[1:3],
+                             ["ConX:         v3.4", "File engine:  v5"])
+
+        class Core:
+            __version__ = "9.8"
+            settle_rows = segments = VtCore = image_cells = line_opcodes = None
+        with mock.patch.object(_accel, "core", Core), mock.patch.object(_rust, "ON", False):
+            self.assertEqual(app.core_text(),
+                             "Rust v9.8: screen, text, terminal, pictures, diff")
+            with mock.patch.object(_rust, "ON", True):
+                self.assertEqual(app.about_rows("Viewer", "ConX", "3.4")[3:], [
+                    "Core:        Rust v9.8: screen, text, terminal,",
+                    "             pictures, diff, syntax"])
+
     def test_pick_theme_applies_choice(self):
         from console_ui import themes
         app = _app(system_menu=True)
@@ -140,6 +167,13 @@ class SystemMenuTests(_Base):
         # opens on the current theme; DOWN once then ENTER -> the next one
         _drive(app, ["DOWN", "ENTER"], app.pick_theme)
         self.assertEqual(app.theme_key, names[1])
+
+    def test_pick_lang_lists_the_languages_of_the_app(self):
+        app = _app()
+        self.assertEqual(app.languages(), i18n.available())
+        app.languages = lambda: [("en", "English"), ("hu", "Magyar")]
+        _drive(app, ["DOWN", "ENTER"], app.pick_lang)
+        self.assertEqual(app.lang, "hu")
 
     def test_pick_lang_applies_choice(self):
         app = _app(system_menu=True)
@@ -154,8 +188,8 @@ class SystemMenuTests(_Base):
         app.menubar = [("&File", [{"label": "&Open", "action": lambda a: None}])]
         _row0(app)                                # populate _menu_x
         app._running = True
-        # open system menu (index 1), go to last item (Quit), ENTER
-        _drive(app, ["UP", "ENTER"], lambda: app._run_menubar(1))
+        # open the system menu (the first), go to its last item (Quit), ENTER
+        _drive(app, ["UP", "ENTER"], lambda: app._run_menubar(0))
         self.assertFalse(app._running)
 
 

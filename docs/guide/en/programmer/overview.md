@@ -62,7 +62,7 @@ All modules are under `console_ui/`.
 | `widgets_localterm.py` | `LocalTerminal`: a child process on a PTY drawn by a `TerminalView` (POSIX) |
 | `testing.py` | `Harness`, `Frame`, `assert_frame` and `Recorder` for headless tests |
 
-Outside the package, the repository holds `tests/` (the headless test suite), `tools/` (test and build scripts, plus Python helpers such as `i18n_check.py`, `syntax_check.py` and `webexport.py`), `rust/` (the optional accelerator), `apps/conmux/` (a terminal multiplexer built on the package), `docs/`, and the demo (`run_demo.py` and the `demo/` package).
+Outside the package, the repository holds `tests/` (the headless test suite), `tools/` (test and build scripts, plus Python helpers such as `i18n_check.py`, `syntax_check.py` and `webexport.py`), `rust/` (the optional accelerator and the ConNAV file engine), `apps/conmux/` (a terminal multiplexer built on the package), `apps/connav/` (ConNAV, a dual-pane file manager built on the package), `docs/`, and the demo (`run_demo.py` and the `demo/` package).
 
 The PTY and terminal-emulator modules are described in [Terminals inside an app](terminal.md). They load no UI module: `import console_ui` itself imports none of the table above until a name is used.
 

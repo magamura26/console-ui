@@ -434,7 +434,7 @@ class ModalsAndMenus(unittest.TestCase):
     def test_menu_action_changes_the_ring(self):
         app = self._app()
         self.assertIs(app.focused(), self.a)
-        step(app, ["F10", "ENTER"])             # File > Hide A
+        step(app, ["F10", "RIGHT", "ENTER"])    # File > Hide A
         self.assertTrue(self.a.hidden)
         self.assertIs(app.focused(), self.b)
         self.assertIs(app.focused(), fresh(app))

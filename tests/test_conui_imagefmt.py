@@ -11,8 +11,10 @@ import random
 import struct
 import sys
 import tempfile
+import time
 import unittest
 import zlib
+from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
@@ -534,6 +536,172 @@ class TestBitmap(unittest.TestCase):
         bmp = Bitmap(2, 2, bytes(16))
         self.assertEqual((bmp.scaled(0, 5).w, bmp.scaled(0, 5).h), (0, 5))
         self.assertEqual(bmp.scaled(3, 0).data, b"")
+
+
+def _fixture(name):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", name)
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def _gif(frame, extra=b"", w=1, h=1, code_size=2):
+    """A GIF of one frame with ``frame`` as its LZW data."""
+    blocks = b"".join(bytes([len(frame[i:i + 255])]) + frame[i:i + 255]
+                      for i in range(0, len(frame), 255))
+    return (b"GIF89a" + struct.pack("<HHBBB", w, h, 0x80, 0, 0) + b"\0\0\0\xff\xff\xff" + extra
+            + b"\x2c" + struct.pack("<HHHHB", 0, 0, w, h, 0) + bytes([code_size])
+            + blocks + b"\0\x3b")
+
+
+#: clear, 0, end of information (three bits each)
+ONE_PIXEL = (4 | 0 << 3 | 5 << 6).to_bytes(2, "little")
+
+
+def _slow_files():
+    """name -> a file whose size says little about the work in it."""
+    photo = _fixture("gdi_odd_33x17_q85.jpg")
+    tables = (b"\3" + b"\0" * 16) * 3854
+    huffman = b"\xff\xc4" + struct.pack(">H", 2 + len(tables)) + tables
+    tables = (b"\3" + b"\1" * 64) * 1008
+    quant = b"\xff\xdb" + struct.pack(">H", 2 + len(tables)) + tables
+    side = 3000
+    plain = zlib.compress(bytes(side * (side * 3 + 1)))
+    clear = sum(4 << 3 * i for i in range(8)).to_bytes(3, "little")
+    return {
+        "png colour key": SIG + _chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0))
+        + _chunk(b"tRNS", bytes(6)) + _chunk(b"IDAT", plain) + _chunk(b"IEND", b""),
+        "png empty chunks": encode_png(Bitmap(1, 1, b"abcd"))[:33]
+        + _chunk(b"IDAT", b"") * 1500000,
+        "gif clear codes": _gif(clear * (3 << 20)),
+        "gif extensions": _gif(ONE_PIXEL, b"\x21\xfe\0" * (4 << 20)),
+        "gif blocks": _gif(ONE_PIXEL, b"\x21\xfe" + b"\1x" * (6 << 20) + b"\0"),
+        "jpeg huffman tables": photo[:2] + huffman * 400 + photo[2:],
+        "jpeg quantisation tables": photo[:2] + quant * 600 + photo[2:],
+        "jpeg stuffing": photo[:-2] + b"\xff\0" * (8 << 20) + photo[-2:],
+        "jpeg lone markers": photo[:2] + b"\xff\1" * (4 << 20) + photo[2:],
+        "pnm wide samples": b"P6 2500 2500 65535\n" + bytes(2500 * 2500 * 6),
+    }
+
+
+class TestDeadline(unittest.TestCase):
+    SLOW = "^picture takes too long to decode$"
+
+    #: with the compiled kernels, if there are any, and without
+    CORES = [None] if imagefmt._core is None else [imagefmt._core, None]
+
+    def _good_files(self):
+        rnd = random.Random(5)
+        for ct, depth in ((0, 1), (0, 8), (2, 8), (2, 16), (3, 4), (4, 8), (6, 8), (6, 16)):
+            wide = (37 * CHANNELS[ct] * depth + 7) // 8
+            rows = [bytes(rnd.randrange(256) for _ in range(wide)) for _ in range(23)]
+            yield "png %d/%d" % (ct, depth), _png(
+                37, 23, ct, depth, rows, filters=(0, 1, 2, 3, 4),
+                plte=bytes(range(48)) if ct == 3 else None,
+                trns=rows[0][:6] if ct == 2 else None)
+        yield "gif", _gif(ONE_PIXEL)
+        yield "jpeg", _fixture("gdi_odd_33x17_q85.jpg")
+        for magic, top, size in ((b"P5", 255, 1), (b"P6", 9, 3), (b"P6", 40000, 6)):
+            yield "pnm", magic + b" 11 9 %d\n" % top + bytes(
+                rnd.randrange(10) for _ in range(99 * size))
+        yield "bmp", _bmp(3, 2, 24, [[(1, 2, 3)] * 3] * 2)
+
+    def test_the_deadline_stops_every_slow_file(self):
+        for name, data in _slow_files().items():
+            for core in self.CORES:
+                if core is not None and name == "gif clear codes":
+                    continue                # one kernel call, 0.05 s in all
+                with self.subTest(file=name, core=core), \
+                        mock.patch.object(imagefmt, "_core", core):
+                    started = time.monotonic()
+                    with self.assertRaisesRegex(ImageError, self.SLOW):
+                        imagefmt.load_frames(data, deadline=started + 0.1)
+                    # far less than the seconds they take, a busy machine allowed for
+                    self.assertLess(time.monotonic() - started, 1.5)
+
+    def test_a_far_deadline_changes_nothing(self):
+        for name, data in self._good_files():
+            for core in self.CORES:
+                with self.subTest(file=name, core=core), \
+                        mock.patch.object(imagefmt, "_core", core):
+                    want = imagefmt.load_frames(data)
+                    for band in (imagefmt._BAND, 200):
+                        with mock.patch.object(imagefmt, "_BAND", band):
+                            got = imagefmt.load_frames(data, deadline=time.monotonic() + 999)
+                        self.assertEqual([(b.w, b.h, b.data, d) for b, d in got],
+                                         [(b.w, b.h, b.data, d) for b, d in want])
+                    bitmap = want[0][0]
+                    self.assertEqual(
+                        bitmap.scaled(5, 4, deadline=time.monotonic() + 999).data,
+                        bitmap.scaled(5, 4).data)
+
+    def test_a_deadline_in_the_past(self):
+        past = time.monotonic() - 1
+        for name, data in self._good_files():
+            for fn in (load, decode, imagefmt.load_frames):
+                with self.subTest(file=name, fn=fn.__name__), \
+                        self.assertRaisesRegex(ImageError, self.SLOW):
+                    fn(data, deadline=past)
+        for fn in (decode_png, decode_bmp, decode_pnm, imagefmt.decode_gif,
+                   imagefmt.decode_gif_frames, imagefmt.decode_jpeg):
+            with self.assertRaisesRegex(ImageError, self.SLOW):
+                fn(b"", deadline=past)
+        bitmap = Bitmap.solid(9, 9, (1, 2, 3))
+        with self.assertRaisesRegex(ImageError, self.SLOW):
+            bitmap.scaled(3, 3, deadline=past)
+        self.assertIs(load(bitmap, deadline=past), bitmap)      # nothing to decode
+
+    def test_the_clock_is_read_inside_every_long_loop(self):
+        # A clock that moves by one at every look: the deadline is the number
+        # of looks, so this does not depend on the speed of the machine.
+        rnd = random.Random(3)
+        size = 400
+        rows = [bytes(rnd.randrange(256) for _ in range(size * 4)) for _ in range(size)]
+        pictures = {
+            "sub": _png(size, size, 6, 8, rows, filters=(1,)),
+            "paeth": _png(size, size, 6, 8, rows, filters=(4,)),
+            "one long row": _png(200000, 1, 6, 8, [bytes(800000)], filters=(3,)),
+            "bits": _png(8, 6000, 0, 1, [b"a"] * 6000),
+        }
+        for name, data in pictures.items():
+            with self.subTest(file=name), mock.patch.object(imagefmt, "_core", None), \
+                    mock.patch.object(imagefmt, "time") as clock:
+                ticks = iter(range(10 ** 6))
+                clock.monotonic.side_effect = lambda: next(ticks)
+                decode(data, deadline=10 ** 6)
+                looks = next(ticks)
+                self.assertGreater(looks, 9)
+                for stop in (looks // 3, looks - 1):
+                    ticks = iter(range(10 ** 6))
+                    with self.assertRaisesRegex(ImageError, self.SLOW):
+                        decode(data, deadline=stop)
+
+    def test_bands_report_the_row_of_a_bad_filter(self):
+        rows = [bytes(40)] * 30
+        data = _png(10, 30, 6, 8, rows)
+        raw = bytearray(zlib.decompress(data[data.index(b"IDAT") + 4:-16]))
+        raw[17 * 41] = 9
+        bad = data[:33] + _chunk(b"IDAT", zlib.compress(bytes(raw))) + data[-12:]
+        for core in self.CORES:
+            for deadline in (None, time.monotonic() + 999):
+                with mock.patch.object(imagefmt, "_BAND", 100), \
+                        mock.patch.object(imagefmt, "_core", core), \
+                        self.assertRaisesRegex(ImageError, "^PNG row 17 has filter type 9$"):
+                    decode_png(bad, deadline=deadline)
+
+    def test_marker_zero_outside_a_scan_is_refused(self):
+        photo = _fixture("gdi_odd_33x17_q85.jpg")
+        for at in (2, photo.index(b"\xff\xda")):
+            for marker in (b"\xff\0\0\2", b"\xff\xff\0\0\2"):
+                with self.assertRaisesRegex(ImageError, "marker 0 outside a scan"):
+                    imagefmt.decode_jpeg(photo[:at] + marker + photo[at:])
+        # Inside a scan it is a stuffed byte, as ever.
+        self.assertEqual(imagefmt.decode_jpeg(photo[:-2] + b"\xff\0" + photo[-2:]).data,
+                         imagefmt.decode_jpeg(photo).data)
+
+    def test_a_pnm_header_of_endless_digits(self):
+        for data in (b"P6 " + b"0" * 5000 + b"1 1 255\nabc", b"P6 " + b"9" * 10 ** 6 + b" 1 255\n"):
+            with self.assertRaisesRegex(ImageError, "bad PNM header"):
+                decode_pnm(data)
 
 
 if __name__ == "__main__":

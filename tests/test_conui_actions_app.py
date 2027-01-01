@@ -688,7 +688,7 @@ class Surfaces(unittest.TestCase):
         ran = []
         a._run_menubar = lambda i: ran.append(i)
         a._dispatch("ALT_x")
-        self.assertEqual((len(opened), ran), (1, [0]))
+        self.assertEqual((len(opened), ran), (1, [1]))      # after the system menu
 
     def test_help_keys_lists_actions_the_focused_widget_first(self):
         a = _app()

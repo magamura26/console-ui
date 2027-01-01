@@ -17,6 +17,7 @@ from . import _lazy
 from . import i18n
 from .actions import widget_action
 from .screen import BOLD, Screen, display_width, segments
+from .themes import PARTS, kind_part, part_origin
 from .widgets import Widget, Checkbox, Select, TextInput, _nav, paint, register
 
 
@@ -227,7 +228,9 @@ def _is_focusable(w, app):
 class StatusLog(Widget):
     """Scrolling, color-coded activity log. append(role, text) adds lines;
     the view auto-scrolls to the tail. Roles: info / ok / success / warn /
-    warning / error / danger."""
+    warning / error / danger. The theme parts ``log.info``, ``log.success``,
+    ``log.warning`` and ``log.danger`` colour the lines of a level: ``fg`` the
+    text, ``bg`` the whole row. A line of another role has the part ``log``."""
 
     kind = "statuslog"
     PART = "log"
@@ -238,8 +241,9 @@ class StatusLog(Widget):
         ("title", "str", "Activity", "Caption on the top border."),
     )
 
-    _ROLE = {
-        "info": "textDim", "ok": "success", "success": "success",
+    # The role of a line -> its kind (``themes.KINDS``).
+    _KIND = {
+        "info": "info", "ok": "success", "success": "success",
         "warn": "warning", "warning": "warning", "error": "danger",
         "danger": "danger",
     }
@@ -291,15 +295,35 @@ class StatusLog(Widget):
         self.lines = []
         self.top = 0
 
+    def _line_colours(self, t, role):
+        """``(fg, bg)`` of a line of ``role`` under the palette ``t``."""
+        name = self.part or self.PART
+        (fg, origin), (bg, _origin) = (part_origin(t, name, slot) for slot in ("fg", "bg"))
+        if role not in self._KIND:
+            return fg, bg
+        # What the theme sets for the level, then what it sets for this log's
+        # part, then the level's role on the background of the log around it.
+        # (For a log with a part of its own, that part is the template.)
+        level = kind_part("log", self._KIND[role])
+        if origin == "default":
+            fg = PARTS[level]["fg"]
+        mine, whence = part_origin(t, level, "fg")
+        if whence == "theme":
+            fg = mine
+        mine, whence = part_origin(t, level, "bg")
+        if whence == "theme":
+            bg = mine
+        return fg, bg
+
     def draw(self, scr, t, app, focused):
         p = self._part
-        bg, plain = p(t, "bg"), p(t, "fg")
+        bg = p(t, "bg")
         br = p(t, "borderFocus" if focused else "border")
         self.draw_frame(scr, self.title, br, bg, "single", p(t, "title"))
         dx, dy, cw, _ = self.frame_inset()
         vis, iw = self._vis(), max(cw, 0)
         rows = self._rows()
-        roles = self._ROLE
+        colours = {}
         for r in range(vis):
             idx = self.top + r
             if idx < 0:
@@ -307,8 +331,12 @@ class StatusLog(Widget):
             if idx >= len(rows):
                 break
             role, text = rows[idx]
-            fg = roles.get(role, plain)
-            scr.text(self.x + dx, self.y + dy + r, text, fg, bg,
+            if role not in colours:
+                colours[role] = self._line_colours(t, role)
+            fg, line_bg = colours[role]
+            if line_bg != bg:
+                scr.fill(self.x + dx, self.y + dy + r, iw, 1, " ", fg, line_bg)
+            scr.text(self.x + dx, self.y + dy + r, text, fg, line_bg,
                      clip=iw, ellipsis=True)
 
     def _scroll(self, key):

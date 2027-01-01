@@ -33,8 +33,8 @@ def test_every_key_is_in_the_readme():
         if _words(key) not in README:
             missing.append(key)
     assert not missing
-    assert "Alt+1 to Alt+5" in README
-    assert sum(1 for k in keys if k.startswith("ALT_")) == 5
+    assert "Alt+1 to Alt+6" in README
+    assert sum(1 for k in keys if k.startswith("ALT_")) == 6
     assert "Ctrl+Q" in README
 
 

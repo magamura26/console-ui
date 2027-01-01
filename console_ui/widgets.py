@@ -1444,7 +1444,7 @@ class Button(Widget):
         elif self.variant == "primary":
             bg, fg = p(t, "primaryBg"), p(t, "primaryFg")
         elif self.variant == "danger":
-            bg, fg = p(t, "dangerBg"), "#ffffff"
+            bg, fg = p(t, "dangerBg"), p(t, "dangerFg")
         else:
             bg, fg = p(t, "bg"), p(t, "fg")
         if self.style == "flat":
@@ -1485,6 +1485,7 @@ class Button(Widget):
 @register
 class Checkbox(Widget):
     kind = "checkbox"
+    PART = "checkbox"
     watched = ("checked",)
     cache_draw = True
 
@@ -1504,14 +1505,19 @@ class Checkbox(Widget):
         return self.x, self.y, self.x + 4 + display_width(self.text_), self.y + 1
 
     def draw(self, scr, t, app, focused):
+        p = self._part
+        bg = p(t, "bg")
         mk = "✗" if self.checked else " "
-        bf = "disabled" if self.disabled else ("accent" if self.checked else "textDim")
-        lf = "disabled" if self.disabled else ("accent" if focused else "text")
-        br = "accent" if focused else "border"
-        scr.text(self.x, self.y, "[", br, "winBg")
-        scr.put(self.x + 1, self.y, mk, bf, "winBg", BOLD if self.checked else 0)
-        scr.text(self.x + 2, self.y, "] ", br, "winBg")
-        draw_hot(scr, self.x + 4, self.y, self.text_, self.hi, lf, "winBg", BOLD if focused else 0)
+        if self.disabled:
+            bf = lf = p(t, "disabled")
+        else:
+            bf = p(t, "mark") if self.checked else "textDim"    # a blank cell
+            lf = p(t, "focusFg" if focused else "fg")
+        br = p(t, "borderFocus" if focused else "border")
+        scr.text(self.x, self.y, "[", br, bg)
+        scr.put(self.x + 1, self.y, mk, bf, bg, BOLD if self.checked else 0)
+        scr.text(self.x + 2, self.y, "] ", br, bg)
+        draw_hot(scr, self.x + 4, self.y, self.text_, self.hi, lf, bg, BOLD if focused else 0)
 
     @widget_action("choice.toggle", keys=(" ", "ENTER"), label="@act.choice.toggle",
                    enabled=_not_disabled)
@@ -1531,6 +1537,7 @@ class Checkbox(Widget):
 @register
 class RadioGroup(Widget):
     kind = "radio"
+    PART = "radio"
     watched = ("sel",)
 
     PROPS = Widget.PROPS + (
@@ -1544,16 +1551,18 @@ class RadioGroup(Widget):
         self.options, self.sel = options, sel
 
     def draw(self, scr, t, app, focused):
+        p = self._part
+        bg = p(t, "bg")
         for i, opt in enumerate(self.options):
             on = i == self.sel
             cur = focused and on
-            mf = "accent" if on else "textDim"
-            lf = "accent" if cur else "text"
-            br = "accent" if cur else "border"
-            scr.text(self.x, self.y + i, "(", br, "winBg")
-            scr.put(self.x + 1, self.y + i, "●" if on else " ", mf, "winBg")
-            scr.text(self.x + 2, self.y + i, ") ", br, "winBg")
-            scr.text(self.x + 4, self.y + i, opt, lf, "winBg", BOLD if cur else 0)
+            mf = p(t, "mark") if on else "textDim"      # a blank cell
+            lf = p(t, "focusFg" if cur else "fg")
+            br = p(t, "borderFocus" if cur else "border")
+            scr.text(self.x, self.y + i, "(", br, bg)
+            scr.put(self.x + 1, self.y + i, "●" if on else " ", mf, bg)
+            scr.text(self.x + 2, self.y + i, ") ", br, bg)
+            scr.text(self.x + 4, self.y + i, opt, lf, bg, BOLD if cur else 0)
 
     @widget_action("choice.next", keys=("DOWN", "RIGHT"), label="@act.choice.next")
     def act_next(self, app):
@@ -1578,6 +1587,7 @@ class RadioGroup(Widget):
 @register
 class Toggle(Widget):
     kind = "toggle"
+    PART = "toggle"
     watched = ("on",)
     cache_draw = True
 
@@ -1593,16 +1603,17 @@ class Toggle(Widget):
         return self.x, self.y, self.x + 6, self.y + 1
 
     def draw(self, scr, t, app, focused):
-        bg = "accent" if self.on else "troughBg"
-        br = "accent" if focused else "border"
-        scr.text(self.x, self.y, "◖", br, "winBg")
+        p = self._part
+        bg, fg = p(t, "onBg" if self.on else "offBg"), p(t, "onFg" if self.on else "offFg")
+        br, around = p(t, "borderFocus" if focused else "border"), p(t, "bg")
+        scr.text(self.x, self.y, "◖", br, around)
         if self.on:
-            scr.text(self.x + 1, self.y, " ON", "accentFg", bg, BOLD)
-            scr.put(self.x + 4, self.y, "●", "accentFg", bg)
+            scr.text(self.x + 1, self.y, " ON", fg, bg, BOLD)
+            scr.put(self.x + 4, self.y, "●", fg, bg)
         else:
-            scr.put(self.x + 1, self.y, "●", "textMuted", bg)
-            scr.text(self.x + 2, self.y, "OFF", "textMuted", bg)
-        scr.text(self.x + 5, self.y, "◗", br, "winBg")
+            scr.put(self.x + 1, self.y, "●", fg, bg)
+            scr.text(self.x + 2, self.y, "OFF", fg, bg)
+        scr.text(self.x + 5, self.y, "◗", br, around)
 
     @widget_action("choice.toggle", keys=(" ", "ENTER"), label="@act.choice.toggle")
     def act_toggle(self, app):
@@ -1738,10 +1749,14 @@ class TextInput(Widget):
         single-character inserts into one undo step."""
         if coalesce and self._coalesce and self._undo:
             return
-        self._undo.append((self.value, self.caret))
+        self._undo.append(self._state())
         del self._undo[:-self.UNDO_DEPTH]
         self._redo = []
         self._coalesce = coalesce
+
+    def _state(self):
+        """What one undo step brings back, for ``_restore``."""
+        return self.value, self.caret
 
     def _restore(self, state):
         self.value, self.caret = state
@@ -1751,14 +1766,14 @@ class TextInput(Widget):
     def undo(self):
         if not self._undo:
             return False
-        self._redo.append((self.value, self.caret))
+        self._redo.append(self._state())
         self._restore(self._undo.pop())
         return True
 
     def redo(self):
         if not self._redo:
             return False
-        self._undo.append((self.value, self.caret))
+        self._undo.append(self._state())
         self._restore(self._redo.pop())
         return True
 
@@ -1845,6 +1860,8 @@ class TextInput(Widget):
         if shift:
             if self.sel_anchor is None:
                 self.sel_anchor = self.caret
+            if self.sel_anchor == new:
+                self.sel_anchor = None      # nothing is selected: no end to keep
         else:
             self.sel_anchor = None
         self.caret = new
@@ -2038,23 +2055,43 @@ class Select(Widget):
 
 @register
 class DatePicker(Widget):
-    """Bordered date field with a trailing ▾ that, on Enter/Space/click, opens
-    a calendar overlay (``app.popup_calendar``) anchored just below the field —
-    the same field-plus-popup handshake ``Select`` uses.
+    """A date that is typed, or picked from a calendar: a one-line text field
+    with a ``▾`` that opens ``app.popup_calendar`` below it.
 
-    ``DatePicker(x, y, w=14, date=None, out_fmt="%Y-%m-%d", on_change=None)``
+    ``DatePicker(x, y, w=14, date=None, out_fmt="%Y-%m-%d", on_change=None,
+    fmt=None, time=None, parse=None)``
 
-    - ``date`` is a ``datetime.date`` or ``None``. While ``None`` the field
-      shows the ``out_fmt`` pattern as a muted placeholder; opening the picker
-      with no date starts the calendar on today (resolved from the real clock
-      only in the interactive path, never in the pure model).
+    The text is edited as in a ``TextInput``. It is read when the field is left
+    or Enter is pressed, and a date is then written out in the field's form. A
+    text that is no date stays as it was typed, in red, with the reason in
+    ``error`` (also in the status bar and as a toast); ``date`` is None then.
+    An empty field is a valid value. F4, Alt+Down and a click on ``▾`` open the
+    calendar; the day picked goes into the field, and a clock that stands there
+    stays.
+
+    - ``date`` is a ``datetime.date`` or ``None``, with ``time`` a
+      ``datetime.datetime`` once a clock was typed. A string is text as if it
+      were typed. Read it at any time: a text that is still being edited is
+      read as it stands. While the field is empty it shows how a date is typed.
     - ``out_fmt`` is one of ``"%Y-%m-%d"`` | ``"%m/%d/%Y"`` | ``"epoch"``.
-    - ``.value`` returns the formatted string for the two strftime formats, or
-      the int local-midnight epoch when ``out_fmt == "epoch"``. When ``date`` is
-      None it returns ``""`` for every ``out_fmt`` (including "epoch").
-    - ``.epoch(end_of_day=False)`` returns the int local-time epoch for the
-      selected date: local midnight, or local end-of-day (midnight + 86399)
-      when ``end_of_day`` is True. Returns None when no date is set.
+    - ``.value`` returns the formatted string for the two strftime formats
+      (with ``time`` and a clock, `` 14:05`` or `` 14:05:09`` behind it), or
+      the int local epoch when ``out_fmt == "epoch"``: midnight, or the clock
+      that was typed. When ``date`` is None it returns ``""`` for every
+      ``out_fmt`` (including "epoch"), or the text that ``parse`` accepted.
+    - ``.epoch(end_of_day=False)`` returns that epoch, or the local end of the
+      day (midnight + 86399) when ``end_of_day`` is True. Returns None when no
+      date is set.
+    - ``fmt`` is the strftime pattern the date is shown and typed in. None: the
+      one of the language (``fmt.date``), or ``out_fmt`` when that is
+      ``"%m/%d/%Y"``. ``calendar_model.read_date`` says what is read.
+    - ``time`` (``"minutes"`` or ``"seconds"``) allows a clock behind the day.
+      It may be left out: the value is a plain ``date`` then.
+    - ``parse(text)`` is asked about a text that is no date, at every look at
+      the value, so it is quick and changes nothing. True keeps the text as it
+      was typed (``"7d"``), a ``datetime.date`` is taken as if it were typed,
+      anything else and a ``ValueError`` refuse.
+    - ``.text`` is what stands in the field, ``.commit(app)`` reads it now.
     """
     kind = "datepicker"
     PART = "input"
@@ -2063,23 +2100,146 @@ class DatePicker(Widget):
     min_wh = (2, 1)
 
     PROPS = Widget.PROPS + (
-        ("date", "str", None, "datetime.date, or None for an empty field."),
+        ("date", "str", None, "datetime.date, a text as if typed, or None for an empty field."),
         ("out_fmt", "enum:%Y-%m-%d|%m/%d/%Y|epoch", "%Y-%m-%d", "How .value renders."),
-        ("on_change", "callable", None, "on_change(app) after a date is picked."),
+        ("on_change", "callable", None, "on_change(app) after another date was typed or picked."),
+        ("fmt", "str", None, "strftime pattern the date is typed in; None = the language's."),
+        ("time", "enum:minutes|seconds", None, "Allow a clock behind the day; None = a day only."),
+        ("parse", "callable", None, "parse(text) -> True to accept a text that is no date."),
     )
 
-    def __init__(self, x, y, w=14, date=None, out_fmt="%Y-%m-%d", on_change=None):
+    status_role = "danger"
+
+    def __init__(self, x, y, w=14, date=None, out_fmt="%Y-%m-%d", on_change=None,
+                 fmt=None, time=None, parse=None):
         super().__init__(x, y, w, 1)
-        self.date = date
-        self.out_fmt = out_fmt
+        self._input = TextInput(x, y, w=w)
+        self._typed = False             # edited since it was read last
+        self._holds = False             # commit() is at work: the text stays
+        self._had_focus = False
+        self._written = None            # the form the date was written in
+        self.out_fmt, self.fmt, self.time, self.parse = out_fmt, fmt, time, parse
         self.on_change = on_change
+        if isinstance(date, str):
+            self.date = None
+            self.text = date
+        else:
+            self.date = date
+
+    # -- the date and the text ------------------------------------------------
+    # The date that was read last is kept in the instance dict, where
+    # ``Widget.__setattr__`` compares and announces it; the property is there
+    # for a text nobody has read yet, and to write the text of a new date.
+    @property
+    def date(self):
+        return self._read()[0] if self._typed else self.__dict__["date"]
+
+    @date.setter
+    def date(self, d):
+        self.__dict__["date"] = d
+        if self._holds:
+            return
+        self._typed, self._kept, self._error = False, "", ""
+        self._write()
+
+    def _form(self):
+        if self.fmt or self.out_fmt == "%m/%d/%Y":
+            return self.fmt or self.out_fmt
+        return i18n.t("fmt.date")
+
+    def _write(self):
+        """Put the text of the date into the field. No undo leads behind it."""
+        from .calendar_model import write_date
+        d, ti = self.__dict__["date"], self._input
+        self._written = self._form()
+        ti.value = "" if d is None else write_date(d, self._written, self.time)
+        ti.caret, ti.sel_anchor = len(ti.value), None
+        ti._undo, ti._redo, ti._coalesce = [], [], False
+
+    def _sync(self):
+        """The form changed (another language): write the date again."""
+        if not self._typed and self.__dict__["date"] is not None \
+                and self._written != self._form():
+            self._write()
+
+    def _read(self):
+        """``(date or None, the text parse accepted or "", is it valid?)``."""
+        import datetime
+        from .calendar_model import read_date
+        text = self._input.value.strip()
+        if not text:
+            return None, "", True
+        d = read_date(text, self._form(), self.time)
+        if d is None and self.parse:
+            try:
+                d = self.parse(text)
+            except ValueError:
+                d = None
+            if d and not isinstance(d, datetime.date):
+                return None, text, True
+        return d or None, "", bool(d)
+
+    @property
+    def text(self):
+        """What stands in the field. Setting it is typing it and Enter,
+        without ``on_change``."""
+        self._sync()
+        return self._input.value
+
+    @text.setter
+    def text(self, text):
+        ti = self._input
+        ti.value, ti.sel_anchor = str(text), None
+        ti.caret = len(ti.value)
+        ti._undo, ti._redo, ti._coalesce = [], [], False
+        self._typed = True
+        self.commit()
+
+    @property
+    def error(self):
+        """Why the text that was read last is no date, else ``""``."""
+        return self._error
+
+    status_hint = error
+
+    def commit(self, app=None):
+        """Read the text, as leaving the field and Enter do. False when it is
+        no date: it stays, and ``error`` says so."""
+        if not self._typed:
+            return not self._error
+        before = self.__dict__["date"], self._kept
+        d, kept, fine = self._read()
+        if d is not None or fine and not kept:
+            self._take(d)
+        else:
+            self._holds = True
+            try:
+                self.date = None
+            finally:
+                self._holds = False
+            self._typed, self._kept = False, kept
+            self._error = "" if fine else i18n.t(
+                "date.wrong", form=i18n.date_letters(self._form(), self.time),
+                text=self._input.value.strip())
+        if self.on_change and app is not None and (d, kept) != before:
+            self.on_change(app)
+        return fine
+
+    def _take(self, d):
+        """Another date, by the user: Ctrl+Z leads back to the text before."""
+        ti = self._input
+        ti._snapshot()
+        undo = ti._undo
+        self.date = d
+        ti._undo = undo
 
     # -- spec ---------------------------------------------------------------
     # ``date`` is a datetime.date, which JSON cannot carry: encode it as an
-    # ISO "YYYY-MM-DD" string (None stays None).
+    # ISO "YYYY-MM-DD" string (None stays None), with a clock as
+    # "YYYY-MM-DDThh:mm:ss"; a text that parse() accepted goes as it is.
     def _spec_value(self, pname, ptype, value):
         if pname == "date":
-            return True, value.isoformat() if value is not None else None
+            return True, value.isoformat() if value is not None else self._accepted() or None
         return super()._spec_value(pname, ptype, value)
 
     @classmethod
@@ -2087,74 +2247,163 @@ class DatePicker(Widget):
         if pname == "date":
             if isinstance(value, str) and value:
                 import datetime
-                return datetime.date.fromisoformat(value)
+                try:
+                    return (datetime.datetime if "T" in value else datetime.date
+                            ).fromisoformat(value)
+                except ValueError:
+                    return value
             return value or None
         return super()._from_spec_value(pname, ptype, value, actions)
+
+    # -- values ---------------------------------------------------------------
+    def _accepted(self):
+        return self._read()[1] if self._typed else self._kept
+
+    def _clock(self, d):
+        """The ``datetime`` ``d`` when its clock counts, else None."""
+        import datetime
+        return d if self.time and isinstance(d, datetime.datetime) else None
 
     def epoch(self, end_of_day=False):
         """Int local-time epoch for the selected date, DST-safe.
 
-        Builds a ``time.struct_time`` for the date at local midnight with
-        ``isdst = -1`` so ``time.mktime`` resolves the correct UTC offset for
-        that day (mirrors the parse_day approach from the time-window helper,
-        reimplemented locally — conui stays standalone). End-of-day adds
-        86399 seconds to local midnight."""
-        if self.date is None:
+        Builds a ``time.struct_time`` for the date at local midnight (or the
+        clock that was typed) with ``isdst = -1`` so ``time.mktime`` resolves
+        the correct UTC offset for that day (mirrors the parse_day approach
+        from the time-window helper, reimplemented locally — conui stays
+        standalone). End-of-day adds 86399 seconds to local midnight."""
+        d = self.date
+        if d is None:
             return None
-        st = time.struct_time(
-            (self.date.year, self.date.month, self.date.day, 0, 0, 0, 0, 0, -1))
+        at = None if end_of_day else self._clock(d)
+        clock = (at.hour, at.minute, at.second) if at else (0, 0, 0)
+        st = time.struct_time((d.year, d.month, d.day) + clock + (0, 0, -1))
         base = int(time.mktime(st))
         return base + 86399 if end_of_day else base
 
     @property
     def value(self):
-        if self.date is None:
-            return ""
+        d = self.date
+        if d is None:
+            return self._accepted()
         if self.out_fmt == "epoch":
             return self.epoch(False)
-        return self.date.strftime(self.out_fmt)
+        from .calendar_model import write_date
+        return write_date(d, self.out_fmt, self.time)
 
-    def _display(self):
-        """Text shown in the field: the formatted value, or the out_fmt
-        pattern as a placeholder while no date is set."""
-        if self.date is None:
-            return self.out_fmt
-        return str(self.value)
+    def copy_text(self):
+        return self._input.copy_text()
+
+    # -- draw -----------------------------------------------------------------
+    def _place(self):
+        """Put the text field where the text is: all but the ``▾`` and the
+        column behind it. Returns the columns for the text."""
+        ti = self._input
+        ti.x, ti.y, ti.w, ti.part = self.x, self.y, max(2, self.w - 1), self.part
+        return max(0, self.w - 3)
+
+    # A form that hosts the widget asks these as it does of a TextInput.
+    def _inner(self):
+        return self._place()
+
+    def _shown(self):
+        return self.text
 
     def draw(self, scr, t, app, focused):
-        p = self._part
-        bg = p(t, "bg")
-        draw_field(scr, self.x, self.y, self.w, focused, right=False, t=t,
-                   part=self.part or self.PART)
-        fg = p(t, "muted") if self.date is None else p(t, "fg")
-        at = 0 if self.date is None else (BOLD if focused else 0)
-        scr.text(self.x + 1, self.y, self._display(), fg, bg, at,
-                 clip=self.w - 4, ellipsis=True)
+        if bool(focused) != self._had_focus:
+            self._had_focus = bool(focused)
+            if self._typed and not focused:
+                # left. on_change may mount another page: not while this one
+                # is drawn
+                post = getattr(app, "post", None)
+                if post is not None:
+                    post(self._leave, app)
+                else:
+                    self._leave(app)
+        self._sync()
+        p, ti, inner = self._part, self._input, self._place()
+        bg, part = p(t, "bg"), self.part or self.PART
+        wrong = bool(self._error)
+        draw_field(scr, self.x, self.y, self.w, focused, right=False, t=t, part=part)
+        x = self.x + 1
+        if not ti.value:
+            hint = i18n.date_letters(self._form(), self.time)
+            scr.text(x, self.y, hint, p(t, "muted"), bg, clip=inner, ellipsis=True)
+            if focused and inner:
+                draw_caret(scr, x, self.y, hint[:1] or " ", t=t, part=part)
+        elif focused and inner:
+            ti._draw_body(scr, x, inner, True, BOLD, t=t)
+            if wrong and not ti.selection():
+                start = ti._start(ti.value, inner)
+                scr.text(x, self.y, slice_cols(ti.value, start, inner), "danger", bg, BOLD,
+                         clip=inner)
+                draw_caret(scr, x + col_of(ti.value, ti.caret) - start, self.y,
+                           ti.value[ti.caret:ti.caret + 1] or " ", t=t, part=part)
+        else:
+            text = ti.value
+            if self.__dict__["date"] is not None and display_width(text) > inner:
+                text = text.replace(". ", ".")      # "2026. 12. 30." in 11 columns
+            scr.text(x, self.y, text, "danger" if wrong else p(t, "fg"), bg, clip=inner,
+                     ellipsis=True)
         scr.text(self.x + self.w - 2, self.y, "▾", p(t, "focus" if focused else "arrow"), bg)
+        if wrong and self.w > 3:
+            scr.put(self.x + self.w - 1, self.y, "✗", "danger", bg)
 
+    def _leave(self, app):
+        if not self.commit(app) and hasattr(app, "toast"):
+            app.toast(self._error, role="danger")
+
+    # -- keys and mouse ---------------------------------------------------------
     def open(self, app):
+        """Offer the calendar. It opens on the date, or on today."""
         # Guard so headless FakeApp tests can stub popup_calendar (or omit it).
         if not hasattr(app, "popup_calendar"):
             return
         import datetime
-        start = self.date or datetime.date.today()
-        d = app.popup_calendar(self.x, self.y + 1, start)
+        was = self.date
+        d = app.popup_calendar(self.x, self.y + 1, was or datetime.date.today())
         if d is not None:
-            self.date = d
+            at = self._clock(was)
+            self._take(datetime.datetime.combine(d, at.time()) if at else d)
             if self.on_change:
                 self.on_change(app)
 
-    @widget_action("choice.open", keys=("ENTER", " "), label="@act.choice.open")
+    @widget_action("choice.open", keys=("F4", "ALT_DOWN"), label="@act.choice.calendar")
     def act_open(self, app):
         self.open(app)
+
+    @widget_action("choice.commit", keys=("ENTER",), label="@act.choice.commit")
+    def act_commit(self, app):
+        self._leave(app)
+
+    def _edit(self, change):
+        """``change(text field)``; what it answers."""
+        self._sync()
+        self._place()
+        ti = self._input
+        before = ti.value
+        got = change(ti)
+        if ti.value != before:
+            self._typed, self._error = True, ""
+        return got
 
     def on_key(self, key, app):
         if self.run_key_action(key, app):
             return True
-        return False
+        return self._edit(lambda ti: ti.on_key(key, app))
+
+    def on_paste(self, text, app):
+        return self._edit(lambda ti: ti.on_paste(text, app))
 
     def on_click(self, app, lx, ly, btn=0):
-        self.open(app)
+        if lx < self.w - 2:
+            self._edit(lambda ti: ti.on_click(app, lx, 0))
+        elif btn in (0, None):
+            self.open(app)
+
+    def on_drag(self, app, lx, ly):
+        # never the button: a drag that passes over it selects
+        self._edit(lambda ti: ti.on_drag(app, min(lx, self.w - 3), 0))
 
 
 @register
@@ -2278,6 +2527,7 @@ class ListBox(_ListNav):
 @register
 class Slider(Widget):
     kind = "slider"
+    PART = "slider"
     watched = ("value",)
     stretch = "w"
     min_wh = (5, 1)
@@ -2301,17 +2551,19 @@ class Slider(Widget):
         return self.x, self.y, end, self.y + 1
 
     def draw(self, scr, t, app, focused):
+        p = self._part
+        bg = p(t, "bg")
         tw = self.w - 6
         span = self.hi - self.lo
         frac = 0.0 if span <= 0 else max(0.0, min(1.0, (self.value - self.lo) / span))
         knob = round(frac * (tw - 1))
         if tw > 0:
             # track left of the knob, the knob, the track right of it
-            scr.text(self.x, self.y, "━" * knob, "accent", "winBg", 0)
-            scr.text(self.x + knob, self.y, "●", "accent", "winBg", BOLD if focused else 0)
-            scr.text(self.x + knob + 1, self.y, "─" * (tw - knob - 1), "border", "winBg", 0)
+            scr.text(self.x, self.y, "━" * knob, p(t, "fill"), bg, 0)
+            scr.text(self.x + knob, self.y, "●", p(t, "knob"), bg, BOLD if focused else 0)
+            scr.text(self.x + knob + 1, self.y, "─" * (tw - knob - 1), p(t, "trough"), bg, 0)
         scr.text(self.x + tw + 1, self.y, ("%3d" % self.value) + self.unit,
-                 "accent" if focused else "textDim", "winBg", BOLD if focused else 0)
+                 p(t, "focusFg" if focused else "dim"), bg, BOLD if focused else 0)
 
     @widget_action("choice.increase", keys=("RIGHT",), label="@act.choice.increase")
     def act_increase(self, app):

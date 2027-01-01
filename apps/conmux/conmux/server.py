@@ -30,6 +30,9 @@ __all__ = ["start", "serve", "main", "read_pid", "READY_TIMEOUT"]
 
 #: seconds a starter waits for the readiness byte
 READY_TIMEOUT = 20.0
+#: hands the user's own PYTHONPATH to a server that is exec'd: ``=VALUE``, or
+#: ``-`` when there is none (``exec_env``, ``_take_user_path``)
+USER_PATH = "CONMUX_USER_PYTHONPATH"
 
 
 class StartError(paths.PathError):
@@ -99,15 +102,21 @@ def _remove_stale_socket(path):
         pass
 
 
-def _pythonpath():
-    """Directories the daemon needs on its path: this package's parent, the
-    parent of console_ui (found without importing it) and the caller's
-    PYTHONPATH."""
+def _own_dirs():
+    """This package's parent and the parent of console_ui (found without
+    importing it)."""
     import importlib.util
     dirs = [os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
     spec = importlib.util.find_spec("console_ui")
     if spec is not None and spec.origin:
         dirs.append(os.path.dirname(os.path.dirname(os.path.abspath(spec.origin))))
+    return dirs
+
+
+def _pythonpath():
+    """Directories the daemon needs on its path: its own (``_own_dirs``) and
+    the caller's PYTHONPATH."""
+    dirs = _own_dirs()
     old = os.environ.get("PYTHONPATH")
     if old:
         dirs.extend(old.split(os.pathsep))
@@ -116,6 +125,38 @@ def _pythonpath():
         if d and d not in out:
             out.append(d)
     return os.pathsep.join(out)
+
+
+def exec_env():
+    """The environment a new server process is exec'd with: PYTHONPATH names
+    the folders it needs, ``USER_PATH`` keeps what the user had."""
+    env = dict(os.environ)
+    old = env.get("PYTHONPATH")
+    env[USER_PATH] = "-" if old is None else "=" + old
+    env["PYTHONPATH"] = _pythonpath()
+    return env
+
+
+def _take_user_path(handed):
+    """Put the user's own PYTHONPATH back into this process's environment,
+    which panes and trigger commands inherit; ``sys.path`` is already made.
+    ``handed``: another conmux process exec'd this one. Without ``USER_PATH``
+    that was a version that did not record the value: it put its own folders
+    in front, so they are taken off (when the user's value held them too,
+    that cannot be told any more)."""
+    kept = os.environ.pop(USER_PATH, None)
+    if not handed:
+        return
+    if kept is None:
+        rest = os.environ.get("PYTHONPATH", "").split(os.pathsep)
+        own = _own_dirs()
+        while rest and rest[0] in own:
+            del rest[0]
+        kept = "=" + os.pathsep.join(rest) if any(rest) else "-"
+    if kept.startswith("="):
+        os.environ["PYTHONPATH"] = kept[1:]
+    else:
+        os.environ.pop("PYTHONPATH", None)
 
 
 def _open_log(name):
@@ -137,8 +178,7 @@ def _spawn_daemon(name, lock_fd, ready_w):
     """Double fork; the grandchild execs ``python -m conmux.server`` with
     the lock and the readiness pipe inherited, stdio to the log."""
     log_fd = _open_log(name)
-    env = dict(os.environ)
-    env["PYTHONPATH"] = _pythonpath()
+    env = exec_env()
     env.pop("CONMUX", None)
     env.pop("CONMUX_PANE", None)
     argv = [sys.executable, "-m", "conmux.server", "--daemon", "--name", name,
@@ -378,6 +418,7 @@ def main(argv=None):
         return _usage()
     if take and (lock_fd is None or fds["--host-fd"] is None):
         return _usage()
+    _take_user_path(take or daemon)
     try:
         if take:
             return adopt(name, foreground, lock_fd, fds["--host-fd"], fds["--host-pid"],

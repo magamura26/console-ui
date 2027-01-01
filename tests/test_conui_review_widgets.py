@@ -155,6 +155,39 @@ class TestButtonsBox(unittest.TestCase):
         line = _row(scr, top)
         self.assertEqual(line.rindex("┐") - line.index("┌") + 1, 24)
 
+    def test_the_box_is_as_wide_as_its_buttons(self):
+        buttons = ("Wait for all of them", "Cancel all of them", "Stay here")
+        app, _res, frames = self._box(["ENTER"], buttons=buttons)
+        scr = _paint_overlay(app, frames[0])
+        rows = [_row(scr, y) for y in range(scr.rows)]
+        row = next(row for row in rows if buttons[0] in row)
+        self.assertEqual([one for one in buttons if one not in row], [])
+        self.assertEqual(row.count("│"), 2)
+
+
+class FormWidth(unittest.TestCase):
+    def test_a_long_label_makes_the_form_wider(self):
+        long = "Ask before an entry goes to the trash of the system"
+        fields = [{"id": "a", "kind": "check", "label": long}, {"id": "b", "kind": "radio",
+                  "label": "Which", "choices": [("x", "every one of them"), ("y", "some")]}]
+        app = _app()
+        _res, frames = _drive(app, ["ESCAPE"], lambda: dialogs.form_dialog(app, "T", fields))
+        body = _screen_text(_paint_overlay(app, frames[0]))
+        self.assertIn(long + " [", body)
+        self.assertIn("every one of them", body)
+
+
+class DropDown(unittest.TestCase):
+    def test_a_menu_at_the_right_edge_stays_on_the_screen(self):
+        app = _app()
+        items = [{"label": "An &entry with a long name"}, {"label": "Gr&öße"}]
+        x = app.screen.cols - 10
+        res, frames = _drive(app, ["Ö"], lambda: app._menu_loop(x, 1, items, 0))
+        self.assertEqual(res, 1)                # an accented letter, in either case
+        body = _screen_text(_paint_overlay(app, frames[0]))
+        self.assertIn("An entry with a long name", body)
+        self.assertIn("┐", body)
+
 
 # --------------------------------------------------------------------------- #
 # 3. LogPanel + logging handler                                                #
@@ -326,6 +359,11 @@ class TestMovableDialogs(unittest.TestCase):
 
     def test_file_dialog_and_palette_move_and_resize(self):
         import tempfile
+        conf = tempfile.mkdtemp()           # not the user's pins
+        self.addCleanup(os.rmdir, conf)
+        env = mock.patch.dict(os.environ, {"CONUI_CONFIG": os.path.join(conf, "config.json")})
+        env.start()
+        self.addCleanup(env.stop)
         cmds = [("Save", None), ("Open", None)]
         for make in (lambda a: dialogs.file_dialog(a, "Open", tempfile.gettempdir()),
                      lambda a: dialogs.command_palette(a, cmds)):

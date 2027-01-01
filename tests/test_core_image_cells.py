@@ -22,7 +22,7 @@ try:
     import console_ui_core as core
 except ImportError:
     core = None
-if core is not None and not (hasattr(core, "image_cells") and hasattr(core, "sixel")):
+if core is not None and not hasattr(core, "image_cells"):
     core = None
 
 MODES = ("half", "quad", "braille")
@@ -77,11 +77,11 @@ def cell_rows(kernel, bmp, cw, ch, mode, plain=False, fit="contain", align="cent
         W._core = saved
 
 
-def sixel(kernel, bmp):
+def sixel(kernel, bmp, colours=256, grain=1):
     saved = termgfx._core
     termgfx._core = kernel
     try:
-        return termgfx.sixel(bmp)
+        return termgfx.sixel(bmp, colours, grain)
     finally:
         termgfx._core = saved
 
@@ -206,19 +206,56 @@ class TestImageCells(unittest.TestCase):
             self.assertIsNone(core.image_cells(*args), (at, bad))
 
 
-@unittest.skipIf(core is None, "console_ui_core is not built or has no picture kernels")
+@unittest.skipIf(not hasattr(core, "sixel_palette"),
+                 "console_ui_core is not built or has no kernel for sixel palettes")
 class TestSixel(unittest.TestCase):
-    def same(self, bmp):
-        k, p = sixel(core, bmp), sixel(None, bmp)
-        self.assertEqual(k, p, (bmp.w, bmp.h))
+    def same(self, bmp, colours=256, grain=1):
+        k, p = sixel(core, bmp, colours, grain), sixel(None, bmp, colours, grain)
+        self.assertEqual(k, p, (bmp.w, bmp.h, colours, grain))
         # the kernel itself, which termgfx.sixel would replace when it
         # answered None
-        self.assertEqual(core.sixel(bmp.data, bmp.w, bmp.h), p, (bmp.w, bmp.h))
+        self.assertEqual(core.sixel_palette(bmp.data, bmp.w, bmp.h, colours, grain), p,
+                         (bmp.w, bmp.h, colours, grain))
         return k
 
     def test_the_kernel_takes_the_usual_call(self):
         bmp = Bitmap.solid(3, 7, (255, 0, 0))
-        self.assertEqual(core.sixel(bmp.data, 3, 7), sixel(None, bmp))
+        self.assertEqual(core.sixel_palette(bmp.data, 3, 7, 256, 1), sixel(None, bmp))
+
+    def test_palettes_and_dithering(self):
+        rng = random.Random(13)
+        for colours in (16, 17, 64, 256, 1024):
+            for alpha in ("solid", "mixed"):
+                self.same(random_bitmap(rng, 60, 45, alpha=alpha), colours)
+        few = [tuple(rng.randrange(256) for _c in range(3)) for _ in range(40)]
+        for colours in (16, 39, 40, 41):
+            self.same(random_bitmap(rng, 50, 30, alpha="mixed", colours=few), colours)
+
+    def test_soft_pictures(self):
+        # what a photo has: neighbours that are nearly equal
+        rng = random.Random(14)
+        for w, h in ((97, 61), (1, 400), (400, 1)):
+            px = bytearray()
+            for y in range(h):
+                for x in range(w):
+                    n = rng.randrange(4)
+                    px += bytes((x * 250 // w + n, y * 250 // h + n, (x * y + n) % 90 + 60, 255))
+            for colours in (16, 256, 1024):
+                self.same(Bitmap(w, h, bytes(px)), colours)
+
+    def test_more_colours_than_are_counted_one_by_one(self):
+        # 50,000 and 230,400 colours: cubes of 2 and of 4 or more
+        for w, h in ((250, 200), (480, 480)):
+            px = bytearray()
+            for v in range(w * h):
+                v = v * 7919 & 0xFFFFFF
+                px += bytes((v >> 16, v >> 8 & 255, v & 255, 255))
+            self.same(Bitmap(w, h, bytes(px)))
+
+    def test_squares(self):
+        rng = random.Random(15)
+        for grain in (1, 2, 3, 5, 6, 7, 13):
+            self.same(random_bitmap(rng, 20, 11), 64, grain)
 
     def test_random_pictures(self):
         rng = random.Random(11)
@@ -265,10 +302,12 @@ class TestSixel(unittest.TestCase):
 
     def test_arguments_of_another_kind_are_left_to_python(self):
         data = bytes(4 * 3 * 4)
-        self.assertIsNotNone(core.sixel(data, 4, 3))
-        self.assertIsNone(core.sixel(bytearray(data), 4, 3))
-        self.assertIsNone(core.sixel(data, 4, 4))
-        self.assertIsNone(core.sixel(data, 0, 3))
+        self.assertIsNotNone(core.sixel_palette(data, 4, 3, 256, 1))
+        self.assertIsNone(core.sixel_palette(bytearray(data), 4, 3, 256, 1))
+        self.assertIsNone(core.sixel_palette(data, 4, 4, 256, 1))
+        self.assertIsNone(core.sixel_palette(data, 0, 3, 256, 1))
+        self.assertIsNone(core.sixel_palette(data, 4, 3, 0, 1))
+        self.assertIsNone(core.sixel_palette(data, 4, 3, 256, 0))
 
 
 if __name__ == "__main__":

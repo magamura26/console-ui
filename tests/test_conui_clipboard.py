@@ -18,6 +18,7 @@ except Exception:  # noqa: BLE001
     sys.modules["termios"] = types.ModuleType("termios")
     sys.modules["tty"] = types.ModuleType("tty")
 
+from console_ui import keyboard  # noqa: E402,F401  (the platform dispatcher first)
 from console_ui import clipboard, i18n, keyboard_win  # noqa: E402
 from console_ui.app import App  # noqa: E402
 from console_ui.transport import PipeTransport, TtyTransport  # noqa: E402
@@ -52,6 +53,8 @@ class TestClipboardModule(unittest.TestCase):
         self.assertFalse(clipboard.copy(big, write=out.append))
         self.assertEqual(out, [])
         self.assertIsNone(clipboard.sequence(big))
+        # a file name that is not Unicode
+        self.assertEqual(clipboard.sequence("a\udc80b"), clipboard.sequence("a?b"))
         self.assertIsNotNone(clipboard.sequence("a" * clipboard.MAX_BYTES))
 
 

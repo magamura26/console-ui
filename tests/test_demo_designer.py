@@ -164,7 +164,10 @@ class PageTests(_Case):
 
     def test_escape_f10_and_the_alt_keys_are_the_designers(self):
         app = self.app
-        _send(app, "F10")
+        # the menu F10 opens reads on by itself: its Esc comes from the same script
+        frames = Harness(app, size=(100, 30)).run([["F10"], ["ESCAPE"], []])
+        self.assertTrue([f for f in frames if "About" in _text(f)])     # the designer's menu
+        self.assertNotIn("About", _text(frames[-1]))
         self.assertEqual(app.nav.current_id(), "designer")
         _send(app, "ESCAPE")
         self.assertEqual(app.nav.current_id(), "designer")  # Esc did not go back
@@ -319,6 +322,7 @@ class FilesTests(_Case):
             _send(self.app, "CTRL_S")
             self.assertEqual(dlg.call_count, 1)
             self.assertEqual(dlg.call_args[1].get("mode"), "save")
+            self.assertIs(dlg.call_args[1].get("ask_overwrite"), True)
             _send(self.app, "CTRL_O")
             self.assertEqual(dlg.call_count, 2)
             self.assertEqual(dlg.call_args[1].get("mode"), "open")

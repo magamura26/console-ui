@@ -20,7 +20,7 @@ With no server running, the desk opens empty. **New session** starts the server,
 
 | Part | Content |
 |---|---|
-| Row 0 | The menu bar: **Session**, **Window**, **Desk**. The desk key (F12), a click on a menu label, or a click on the `≡` at the left of the taskbar opens it |
+| Row 0 | The menu bar: the `≡` system menu, **Session**, **Window**, **Desk**. The desk key (F12), a click on a menu label, or a click on the `≡` at the left of the taskbar opens it |
 | Desktop | The windows, one per open session |
 | Taskbar (bottom) | One entry per open window, then a dim entry `·` for each session that has no window (a click opens it). The bottom row also holds the `≡` |
 

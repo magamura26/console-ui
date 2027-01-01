@@ -163,7 +163,9 @@ labels = [i.get("label") for i in app.menus()[0][1]]
 assert labels[0].startswith("&Save  ")
 ```
 
-**Hotkey bar.** `app.hotkeys = ["app.save", "app.quit"]` (action ids, or `(key, label)` pairs) draws the bar for every frame, so a rebound key shows at once; `HotkeyBar.from_actions(app, ids)` builds one. An action without a key is left out.
+**Hotkey bar.** `app.hotkeys = ["app.save", "app.quit"]` (action ids, or `(key, label)` pairs) draws the bar for every frame, so a rebound key shows at once; `HotkeyBar.from_actions(app, ids)` builds one. An action without a key is left out. With `App.chrome = "hotkeys"` a left press on an entry runs it: the action of an entry made from an action id (`run_action`, so a disabled action does nothing), or the key of a `(key, label)` entry. The key text of such an entry is read back into the name the keyboard reports, and only such a name is sent: a key name (`F5`, `SHIFT_F6`), the text `key_text` gives for one (`Ctrl+K`, `Shift+F6`, `Num+`, `Backtab`), the short forms `Esc`, `Del` and `Ins`, and the caret form of a control key (`^O` is `CTRL_O`). An entry whose text is a chord, a single character, `Space` or a word that names no key is drawn and not pressed. A `HotkeyBar` of your own can name an action per entry in `action_ids`.
+
+`app.hotkeys_status`, a text or a `callable(app)` that returns one, is drawn at the right end of the bar; the entries end before it. None or an empty text, also from the callable, draws no status. On a `HotkeyBar` of your own the app puts its status in `bar.status` and puts back what the bar had when `hotkeys_status` is None again. While the focused widget is in a keyboard mode of its own (`mode_hint`, see [Input](input.md#how-app-routes-a-key)) the bar shows that hint in the status place.
 
 **Command palette.** `app.command_palette()` with no argument lists every enabled action the focus path and the app can run (label, group, keys). `Ctrl+Shift+P` and `Alt+X` open it. `command_palette(commands, title)` with `[(label, callback(app), keys_text)]` still works.
 

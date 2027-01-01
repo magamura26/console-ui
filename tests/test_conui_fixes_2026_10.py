@@ -148,7 +148,9 @@ class TestReplyStringSink(unittest.TestCase):
     def test_rawmode_enter_clears_pushback(self):
         keyboard._PUSHBACK.extend(b"junk")
         rm = keyboard._PosixRawMode(fd=0)
-        with mock.patch("termios.tcgetattr", return_value=None), \
+        # _raw_on: entered and never left, which the tests after this one must not see
+        with mock.patch.object(keyboard, "_raw_on", [None]), \
+                mock.patch("termios.tcgetattr", return_value=None), \
                 mock.patch("tty.setraw"), \
                 contextlib.redirect_stdout(io.StringIO()):
             rm.__enter__()

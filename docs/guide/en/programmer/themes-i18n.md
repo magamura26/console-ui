@@ -74,7 +74,8 @@ The status roles colour badges, toasts, message-box icons and the lines of a `Li
 - a role is missing;
 - a key is not one of the 35 roles, with two exceptions: the optional `"syntax"` object, which maps syntax token names to colours and is kept outside the 35 roles ([Syntax highlighting](syntax.md#user-theme-syntax-colours)), and the optional `"parts"` object ([Theme parts](#theme-parts));
 - a value is not a string in `#rgb` or `#rrggbb` form.
-- a value of `"parts"` is neither a role name nor a hex colour, or names a slot that a known part does not have (the message names the file, the part and the slot).
+- a value of `"parts"` is neither a role name nor a hex colour, or names a slot that a known part does not have (the message names the file, the part and the slot);
+- a part name is not a valid name, or is a name below a part of the catalogue that the catalogue does not hold (`dialog.dangr`); the message names the part.
 
 Every theme is loaded when `console_ui.themes` is imported, so a malformed file fails at import, not later as a colour error in the middle of a render.
 
@@ -92,19 +93,44 @@ The 35 roles give every widget of one kind the same colours. A **part** lets a t
 
 A value is a role name of the same theme or `#rgb` / `#rrggbb` (kept as `#rrggbb`). Nothing else changes: `"parts"` is read like `"syntax"`, kept on the palette (`Palette.parts`, None when the file has none) and the 35 roles stay required. Only the slots a theme names are replaced. A theme without `"parts"` paints every cell as it did before parts existed, and the bundled themes carry parts for the menu bar, the status bar, the hotkey row and the table heads.
 
-**What does not have a part.** The desktop (`desktopBg`, `desktopFg`) is outside the parts. Colours that carry a meaning (`success`, `warning`, `danger`, `info`: toast and log levels, status badges, the danger button) have no slot and keep their role in every part. A colour an application passes to a widget (`role=`, `accent=`, a table column's `role`) still wins over the part, with one rule: a `ProgressBar` `role` and a `Panel` `accent` that hold the constructor default `"accent"` count as "not given" and follow the part (`fill`, `accent`).
+#### One part for each kind of message
 
-Widgets that are not in the catalogue keep painting with roles: the popup calendar, `HexView`, `TextArea`, `MaskedInput`, `SpinBox`, `CheckList`, `TimePicker`, `EditorView`, the file panels, `Stepper`, `Segmented`, `Collapsible`, `SplitPane`, `Checkbox`, `Radio`, `Toggle`, `Slider`, `Label`, `Badge` and the charts.
+A message box, a toast and a log line come in four kinds: `info`, `success`, `warning` and `danger` (`themes.KINDS`). Each kind is a part of its own, named with a dot: `dialog.danger`, `toast.info`, `log.warning`. It has every slot of the part before the dot, its **template**, so a theme sets the template for all four kinds and then writes only the difference:
+
+```json
+"parts": {
+  "dialog.info":   {"bg": "#1d4f91", "border": "#ffffff", "dim": "#ffffff", "icon": "#ffffff"},
+  "dialog.danger": {"bg": "#e04848", "border": "#ffffff", "dim": "#000000", "icon": "#000000"},
+  "toast":         {"fg": "text"},
+  "log.danger":    {"bg": "#e04848", "fg": "#000000"}
+}
+```
+
+| Part | Painted by | Slots with an effect |
+|---|---|---|
+| `dialog.<kind>` | `App.message_box(kind, ...)`, `dialogs.buttons_box` with that `role`, and `confirm`, which is a warning | `bg`, `border`, `titleBg`, `titleFg`, `dim` (the lines), `icon`, and `fg` on blank cells |
+| `toast.<kind>` | `App.toast(text, role)`; the role `error` is `danger` | `bg`, `border`, `icon`, `fg` (the text) |
+| `log.<kind>` | A line of `StatusLog` and `LogPanel` with that level | `fg` (the text) and `bg`, which fills the whole row |
+
+The other slots of the template are valid in a theme file and have no effect in a kind. The buttons of a coloured box keep the part `button`. The About box and a `buttons_box` without a `role` have no kind: they are the plain part `dialog`. A toast or a box with a role outside the four kinds takes the background of `toast` or `dialog` and keeps its role (a toast: frame, icon and text; a box: the icon). A theme that sets `log.fg` sets the text of all four levels too, until it names `log.<kind>`.
+
+The choice widgets work the same way: `choice` is the template of `checkbox`, `radio` and `toggle`; no widget paints with `choice` itself. `checkList` follows `list` and `spinBox` follows `input`.
+
+A console_ui from before these parts refuses a theme file that holds a part name with a dot.
+
+**What does not have a part.** The desktop (`desktopBg`, `desktopFg`) is outside the parts. A colour an application passes to a widget (`role=`, `accent=`, a table column's `role`) still wins over the part, with one rule: a `ProgressBar` `role` and a `Panel` `accent` that hold the constructor default `"accent"` count as "not given" and follow the part (`fill`, `accent`).
+
+Widgets that are not in the catalogue keep painting with roles: the popup calendar, `HexView`, `TextArea`, `MaskedInput`, `TimePicker`, `EditorView`, the file panels, `Collapsible`, `SplitPane`, `Label`, `Badge` and the charts.
 
 #### Resolution
 
 `themes.part(palette, name, slot)` returns the colour of one slot: a role name or a `#rrggbb`, which `Screen` then resolves against the palette. It looks in three places, in this order:
 
 1. the palette's own `parts[name][slot]`;
-2. for a part registered with `like=`, the palette's `parts[like][slot]`;
-3. the default of the catalogue (`themes.PARTS`), which is the role the paint site used before parts existed.
+2. for a part with a template (`dialog.danger`) or registered with `like=`, the palette's `parts[like][slot]`;
+3. the default of the catalogue (`themes.PARTS`): the part's own, else its template's. It is the colour the paint site used before the part existed: a role, with one exception (`button.dangerFg` is `#ffffff`).
 
-A palette without parts (a plain dict) gives the default. An unknown part or slot raises `KeyError`: it is a mistake in the code that asks. `themes.part_names()` lists the catalogue's parts and then the registered ones; `themes.slots_of(name)` lists the slots of one.
+There is one level: a template has no template. A palette without parts (a plain dict) gives the default. An unknown part or slot raises `KeyError`: it is a mistake in the code that asks. `themes.part_names()` lists the catalogue's parts and then the registered ones; `themes.slots_of(name)` lists the slots of one; `themes.like_of(name)` is the part it follows, or None; `themes.kind_part("dialog", kind)` is the name `"dialog.<kind>"` for one of the four kinds and `"dialog"` for anything else.
 
 #### Your own part
 
@@ -119,15 +145,15 @@ nav = ListBox(0, 0, ["Home", "Files"])
 nav.part = "sidebar"
 ```
 
-A theme file may then colour the sidebar apart: `"parts": {"sidebar": {"bg": "winBg"}}`. A slot the theme does not set for `sidebar` follows `list`, and then the catalogue. `register_part(name, slots=None, *, like=None)` takes `slots={slot: default}` for new slots or other defaults, and `like=` names a part of the catalogue whose slots it shares. A name of the catalogue, an unknown `like` or a part with neither slots nor `like` raises `ValueError`. Registering the same name with the same content again is not an error. An application registers its parts after the theme files are listed, so a theme file may name a part the catalogue does not hold: it is kept and its slots are not checked. A slot that is wrong for a known part is an error.
+A theme file may then colour the sidebar apart: `"parts": {"sidebar": {"bg": "winBg"}}`. A slot the theme does not set for `sidebar` follows `list`, and then the catalogue. `register_part(name, slots=None, *, like=None)` takes `slots={slot: default}` for new slots or other defaults, and `like=` names a part of the catalogue whose slots it shares. A part name is a lower-case letter followed by letters and digits, or two such names with one dot between them (`sidebar.info`); a slot name has no dot. The names below a part of the catalogue (`dialog.x`, `button.x`) belong to the catalogue. A name of the catalogue, an unknown `like`, a `like` part that follows a template itself (`checkbox`: use `choice`) or a part with neither slots nor `like` raises `ValueError`. Registering the same name with the same content again is not an error. An application registers its parts after the theme files are listed, so a theme file may name a part the catalogue does not hold: it is kept and its slots are not checked. A slot that is wrong for a known part is an error.
 
-The classes that carry a part: `Button` (`button`), `TextInput`, `Select` and `DatePicker` (`input`), `ListBox` and `HListBox` (`list`), `Table`, `DataTable`, `CheckTable` and `TreeTable` (`table`, with the title row as `tableHead`), `Tree` (`tree`), `PropertyGrid` (`propertyGrid`), `Tabs` (`tabs`), `ProgressBar` (`progress`), `StatusLog` and `LogPanel` (`log`), `FileViewer` (`viewer`), `LoadingOverlay` (`loading`), and `Panel`, `Flex`, `Grid` and `Wizard` (`panel`). The scrollbar (`scrollbar`) and the frame helpers take the part of the widget that draws them. The chrome parts are drawn by the app itself: `menubar`, `menu`, `statusbar`, `hotkeybar`, `dialog`, `tooltip`, `toast`, `window` and `taskbar`.
+The classes that carry a part: `Button` (`button`), `Checkbox` (`checkbox`), `RadioGroup` (`radio`), `Toggle` (`toggle`), `CheckList` (`checkList`), `Segmented` (`segmented`), `Slider` (`slider`), `SpinBox` (`spinBox`), `Stepper` (`stepper`), `TextInput`, `Select` and `DatePicker` (`input`), `ListBox` and `HListBox` (`list`), `Table`, `DataTable`, `CheckTable` and `TreeTable` (`table`, with the title row as `tableHead`), `Tree` (`tree`), `PropertyGrid` (`propertyGrid`), `Tabs` (`tabs`), `ProgressBar` (`progress`), `StatusLog` and `LogPanel` (`log`), `FileViewer` (`viewer`), `LoadingOverlay` (`loading`), and `Panel`, `Flex`, `Grid` and `Wizard` (`panel`). The scrollbar (`scrollbar`) and the frame helpers take the part of the widget that draws them. The chrome parts are drawn by the app itself: `menubar`, `menu`, `statusbar`, `hotkeybar`, `dialog`, `tooltip`, `toast`, `window` and `taskbar`.
 
-The demo page `themeparts` draws the same widgets with and without parts, and a list with a registered part.
+The demo page `themeparts` shows the four kinds of box, toast and log line side by side and the choice widgets in their states, and in a second view the same widgets with and without parts, and a list with a registered part.
 
 #### The catalogue
 
-Every slot, with the role that paints it when a theme says nothing. The table is generated from `themes.PARTS` by `tools/theme_parts_table.py`, and a test fails when it differs from the catalogue.
+Every slot, with the role that paints it when a theme says nothing. A part that is "like" another has every slot of that one; only what differs is listed. The table is generated from `themes.PARTS` by `tools/theme_parts_table.py`, and a test fails when it differs from the catalogue.
 
 <!-- parts-table:begin -->
 | Part | Slots (default role) |
@@ -136,9 +162,17 @@ Every slot, with the role that paints it when a theme says nothing. The table is
 | `menu` | `bg` (`winBg2`), `fg` (`text`), `border` (`accent`), `divider` (`accent`), `selBg` (`selBg`), `selFg` (`selFg`), `disabled` (`disabled`), `muted` (`textMuted`) |
 | `statusbar` | `bg` (`winBg2`), `fg` (`label`), `accent` (`accent`), `hint` (`textDim`), `muted` (`textMuted`) |
 | `hotkeybar` | `bg` (`winBg2`), `fg` (`text`), `key` (`hotkey`) |
-| `dialog` | `bg` (`winBg`), `fg` (`text`), `border` (`accent`), `titleBg` (`accent`), `titleFg` (`titleBarActiveFg`), `dim` (`textDim`), `muted` (`textMuted`), `label` (`label`), `accent` (`accent`), `hotkey` (`hotkey`), `divider` (`accent`), `listBg` (`winBg2`), `selBg` (`selBg`), `selFg` (`selFg`) |
+| `dialog` | `bg` (`winBg`), `fg` (`text`), `border` (`accent`), `titleBg` (`accent`), `titleFg` (`titleBarActiveFg`), `dim` (`textDim`), `muted` (`textMuted`), `label` (`label`), `accent` (`accent`), `hotkey` (`hotkey`), `divider` (`accent`), `listBg` (`winBg2`), `selBg` (`selBg`), `selFg` (`selFg`), `icon` (`info`) |
+| `dialog.info` | like `dialog` |
+| `dialog.success` | like `dialog`, `icon` (`success`) |
+| `dialog.warning` | like `dialog`, `icon` (`warning`) |
+| `dialog.danger` | like `dialog`, `icon` (`danger`) |
 | `tooltip` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`) |
-| `toast` | `bg` (`winBg2`) |
+| `toast` | `bg` (`winBg2`), `border` (`info`), `icon` (`info`), `fg` (`info`) |
+| `toast.info` | like `toast` |
+| `toast.success` | like `toast`, `border` (`success`), `icon` (`success`), `fg` (`success`) |
+| `toast.warning` | like `toast`, `border` (`warning`), `icon` (`warning`), `fg` (`warning`) |
+| `toast.danger` | like `toast`, `border` (`danger`), `icon` (`danger`), `fg` (`danger`) |
 | `loading` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `accent` (`accent`), `dim` (`textDim`) |
 | `window` | `bg` (`winBg`), `fg` (`text`), `border` (`border`), `borderFocus` (`borderFocus`), `title` (`title`), `titleDim` (`textDim`), `barBg` (`accent`), `barFg` (`accentFg`), `barDimBg` (`winBg2`) |
 | `taskbar` | `bg` (`winBg2`), `fg` (`textDim`), `accent` (`accent`), `item` (`text`), `muted` (`textMuted`), `active` (`accent`), `activeBg` (`winBg`), `selBg` (`selBg`), `selFg` (`selFg`) |
@@ -146,14 +180,27 @@ Every slot, with the role that paints it when a theme says nothing. The table is
 | `tableHead` | `bg` (`winBg`), `fg` (`label`), `sort` (`accent`), `sep` (`border`), `title` (`title`) |
 | `table` | `bg` (`winBg2`), `fg` (`text`), `rowBg` (`winBg`), `altBg` (`winBg2`), `border` (`border`), `borderFocus` (`accent`), `sep` (`border`), `selBg` (`selBg`), `selFg` (`selFg`), `dim` (`textDim`) |
 | `list` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `borderFocus` (`accent`), `selBg` (`selBg`), `selFg` (`selFg`), `match` (`hotkey`) |
+| `checkList` | like `list`, `mark` (`accent`) |
 | `tree` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `borderFocus` (`accent`), `selBg` (`selBg`), `selFg` (`selFg`) |
 | `propertyGrid` | `bg` (`winBg2`), `fg` (`text`), `key` (`label`), `border` (`border`), `borderFocus` (`accent`), `selBg` (`selBg`), `selFg` (`selFg`) |
 | `tabs` | `bg` (`winBg`), `border` (`border`), `borderFocus` (`borderFocus`), `title` (`title`), `dim` (`textDim`), `focusBg` (`btnFocusBg`), `focusFg` (`btnFocusFg`) |
 | `input` | `bg` (`inputBg`), `fg` (`inputFg`), `border` (`border`), `focus` (`accent`), `caret` (`accent`), `muted` (`textMuted`), `selBg` (`selBg`), `selFg` (`selFg`), `label` (`label`), `arrow` (`textDim`) |
-| `button` | `bg` (`btnBg`), `fg` (`btnFg`), `focusBg` (`btnFocusBg`), `focusFg` (`btnFocusFg`), `primaryBg` (`accent`), `primaryFg` (`accentFg`), `dangerBg` (`danger`), `disabledBg` (`winBg2`), `disabledFg` (`disabled`) |
+| `spinBox` | like `input` |
+| `button` | `bg` (`btnBg`), `fg` (`btnFg`), `focusBg` (`btnFocusBg`), `focusFg` (`btnFocusFg`), `primaryBg` (`accent`), `primaryFg` (`accentFg`), `dangerBg` (`danger`), `dangerFg` (`#ffffff`), `disabledBg` (`winBg2`), `disabledFg` (`disabled`) |
+| `choice` | `bg` (`winBg`), `fg` (`text`), `focusFg` (`accent`), `border` (`border`), `borderFocus` (`accent`), `mark` (`accent`), `disabled` (`disabled`) |
+| `checkbox` | like `choice` |
+| `radio` | like `choice` |
+| `toggle` | like `choice`, `onBg` (`accent`), `onFg` (`accentFg`), `offBg` (`troughBg`), `offFg` (`textMuted`) |
+| `segmented` | `bg` (`winBg`), `border` (`border`), `borderFocus` (`borderFocus`), `dim` (`textDim`), `selBg` (`selBg`), `selFg` (`selFg`), `focusBg` (`btnFocusBg`), `focusFg` (`btnFocusFg`), `disabled` (`disabled`) |
+| `slider` | `bg` (`winBg`), `fill` (`accent`), `knob` (`accent`), `trough` (`border`), `dim` (`textDim`), `focusFg` (`accent`) |
+| `stepper` | `bg` (`winBg`), `dim` (`textDim`), `done` (`success`), `activeBg` (`accent`), `activeFg` (`accentFg`) |
 | `scrollbar` | `bg` (`troughBg`), `arrow` (`textDim`), `track` (`thumb`), `thumb` (`thumb`), `thumbFocus` (`thumbFocus`) |
 | `progress` | `bg` (`winBg`), `fill` (`accent`), `trough` (`border`), `dim` (`textDim`) |
 | `log` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `borderFocus` (`accent`), `title` (`title`) |
+| `log.info` | like `log`, `fg` (`textDim`) |
+| `log.success` | like `log`, `fg` (`success`) |
+| `log.warning` | like `log`, `fg` (`warning`) |
+| `log.danger` | like `log`, `fg` (`danger`) |
 | `viewer` | `bg` (`winBg2`), `fg` (`text`), `border` (`border`), `borderFocus` (`accent`), `title` (`title`), `gutter` (`textMuted`), `dim` (`textDim`), `selBg` (`selBg`), `selFg` (`selFg`), `statusBg` (`winBg`), `statusFg` (`textMuted`) |
 <!-- parts-table:end -->
 
@@ -178,7 +225,7 @@ Add a theme by dropping a JSON file into `console_ui/themes/`, or keep your own 
 | `themes.dump_theme(palette, *, name=None)` | The JSON object of a theme file for a palette: the name, the roles in the order of the bundled files, then `parts` and `syntax` when the palette has them. Empty parts are left out. Checks nothing |
 | `themes.save_theme(path, palette, *, name=None)` | Writes the file, reads it back with `load_theme`, and only then replaces the old file. A `ValueError` leaves the old file as it was. Creates the folder; does not register the theme |
 | `themes.refresh()` | Lists the bundled and the user's folder again (`THEMES.rescan()`). A palette already in use stays the same object |
-| `themes.part_origin(palette, name, slot)` | `(value, origin)`: what `themes.part` returns for the slot and where it comes from: `"theme"`, `"like"` or `"default"` |
+| `themes.part_origin(palette, name, slot)` | `(value, origin)`: what `themes.part` returns for the slot and where it comes from: `"theme"`, `"like"` (the part's template) or `"default"` |
 
 ### Build a theme on screen
 
@@ -270,8 +317,21 @@ A `lang` value of `"auto"` in the config file is ignored. Pass `lang="auto"` to 
 | `i18n.fmt_date(d)`, `fmt_time(tm, seconds=False)`, `fmt_datetime(dt)` | Dates and times from the table's `fmt.*` patterns |
 | `i18n.fmt_number(x, digits=None)` | Grouping and decimal mark from `_meta.group` and `_meta.decimal` |
 | `i18n.fmt_bytes(n)` | `1536` gives `"1.5 KB"` in English, unit words from `units.bytes` |
+| `i18n.fmt_size(n, mode="auto_binary", width=None, unit=False)` | A number of bytes in one of the four modes of `i18n.SIZE_MODES`, see below |
+| `i18n.fmt_size_both(n, mode="auto_binary")` | The scaled and the exact number, `1.45 GiB (1,556,925,644 B)`; one of them alone for a number below the first unit |
 
-`app.set_lang(code)` calls `i18n.set`. `App` listens through `on_change` and forces a full repaint; `PageManager` rebuilds the mounted page, so `@key` text and a `SpecPage` title resolve again. `app.lang` is the active code.
+The modes of `fmt_size` are:
+
+| Mode | What it writes |
+|---|---|
+| `auto_binary` | `12.4 MiB`, counted by 1024 (`units.binary`) |
+| `auto_decimal` | `13.0 MB`, counted by 1000 (`units.decimal`) |
+| `exact_bytes` | All digits, grouped: `13,002,342` |
+| `dynamic` | All digits where they fit into `width`, else as `auto_binary`. Without a `width` as `auto_binary` |
+
+A scaled number has two decimals below 10, one below 100 and none from 100 on. A `width` that is too small takes decimals away. `unit=True` puts `B` behind an exact number. An unknown mode raises `ValueError`.
+
+`app.set_lang(code)` calls `i18n.set`. `App` listens through `on_change` and forces a full repaint; `PageManager` rebuilds the mounted page, so `@key` text and a `SpecPage` title resolve again. `app.lang` is the active code. `app.languages()` returns the pairs the Language item of the system menu lists, by default those of `i18n.available()`; override it in an application whose own texts exist in fewer languages.
 
 A placeholder that is not passed stays as written. Attribute and index access in a placeholder (`{n.__class__}`, `{n[0]}`) is never evaluated, so a translated string cannot reach into the objects passed to it.
 

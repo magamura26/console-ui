@@ -18,8 +18,12 @@ def sniff(source):
     """Return (sample, binary, picture) from the first bytes of a source.
 
     One place decides how a file opens, for DocumentModel and describe().
-    sample is None while the first bytes are still on their way.
+    sample is None while the first bytes are still on their way. So it is for
+    a source that opens its file on a thread of its own and says so with
+    "opened" False: its size is not known then, and 0 is not that of the file.
     """
+    if not getattr(source, "opened", True):
+        return None, False, None
     sample = source.read(0, min(SAMPLE, source.size, source.max_read))
     if sample is PENDING:
         return None, False, None
@@ -114,6 +118,11 @@ class SuppliedSource(ByteSource):
         except Exception as exc:  # noqa: BLE001
             self.failed(exc)
         return self.last_size
+
+    @property
+    def opened(self):
+        """False while the inner source has yet to open its file."""
+        return getattr(self.inner, "opened", True)
 
     @property
     def error(self):

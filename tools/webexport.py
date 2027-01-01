@@ -24,8 +24,11 @@ import os
 import re
 import shutil
 import sys
+import tempfile
+import time
 import types
 import unicodedata
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -37,7 +40,7 @@ except Exception:  # noqa: BLE001 - Windows
     sys.modules["termios"] = types.ModuleType("termios")
     sys.modules["tty"] = types.ModuleType("tty")
 
-from console_ui import App, i18n, keyboard  # noqa: E402
+from console_ui import App, filepicker, i18n, keyboard, places  # noqa: E402
 from console_ui import widgets_ext, widgets_input, widgets_data, widgets_layout  # noqa: E402,F401
 from console_ui.menus import theme_menu  # noqa: E402
 from console_ui.pages import PageManager  # noqa: E402
@@ -103,15 +106,26 @@ def grab(app):
     return {"cols": scr.cols, "rows": scr.rows, "cells": cells}
 
 
-def grab_modal(app, fn, keys=()):
-    """Run a modal ``fn``, grab the frame it shows, then dismiss it."""
+def grab_modal(app, fn, keys=(), ready=None, limit=10.0):
+    """Run a modal ``fn``, grab the frame it shows, then dismiss it. With
+    ``ready(frame)`` the first frame for which it is true is grabbed, for a
+    dialog that fills in as the disk answers; ``RuntimeError`` when none came
+    within ``limit`` seconds."""
+    until = time.monotonic() + limit
     box, pending, orig = {}, list(keys), keyboard.pump_input
 
     def pump(*a, **k):
         if pending:
             return [pending.pop(0)]
         if "f" not in box:
-            box["f"] = grab(app)
+            frame = grab(app)
+            if ready is not None and not ready(frame):
+                if time.monotonic() > until:
+                    raise RuntimeError("webexport: the dialog was not filled in %g s" % limit)
+                time.sleep(0.01)
+                # not an empty batch: the app would take those for a closed input
+                return ["FOCUS_IN"]
+            box["f"] = frame
         return ["ESCAPE"]
 
     keyboard.pump_input = pump
@@ -348,9 +362,100 @@ def to_svg(frame, title):
 
 
 # --------------------------------------------------------------------------- #
+# a made-up machine for the file dialogs                                       #
+# --------------------------------------------------------------------------- #
+# The file picker shows the places, drives, pins, recent folders and paths of
+# the machine it runs on. None of that belongs in a published picture.
+
+#: What the pictures call the folder the file dialog shows.
+SHOWN_ROOT = "C:\\Projects\\website" if os.name == "nt" else "/home/demo/website"
+#: The folders and files of that folder: a name with a separator is a folder.
+_TREE = ("assets/", "docs/", "src/", "tests/", "app.py", "build.py", "server.py", "setup.py")
+
+
+def _made_up_places():
+    home = os.path.dirname(os.path.dirname(SHOWN_ROOT))
+    home = os.path.join(home, "Users", "demo") if os.name == "nt" else os.path.dirname(SHOWN_ROOT)
+    known = [places.Place("home", home, "demo")]
+    known += [places.Place(kind, os.path.join(home, name), name) for kind, name in
+              (("desktop", "Desktop"), ("documents", "Documents"), ("downloads", "Downloads"))]
+    if os.name == "nt":
+        drives = [places.Place("drive", "C:\\", "C:", 212 * 2 ** 30),
+                  places.Place("drive", "D:\\", "D:", 1340 * 2 ** 30),
+                  places.Place("drive", "Z:\\", "Z:", None, True)]
+    else:
+        drives = [places.Place("drive", "/", "/", 212 * 2 ** 30),
+                  places.Place("drive", "/media/backup", "backup")]
+    up = os.path.dirname(SHOWN_ROOT)
+    return (known, drives, [os.path.join(up, "handbook")],
+            [os.path.join(up, "reports"), os.path.join(up, "scripts")])
+
+
+def _make_tree(root):
+    stamp = datetime.datetime(2026, 9, 29, 14, 30).timestamp()
+    os.mkdir(root)
+    for i, name in enumerate(_TREE):
+        path = os.path.join(root, name.rstrip("/"))
+        if name.endswith("/"):
+            os.mkdir(path)
+        else:
+            with open(path, "wb") as fh:
+                fh.write(b"#" * (900 * i))
+        os.utime(path, (stamp - 7200 * i, stamp - 7200 * i))
+
+
+@contextlib.contextmanager
+def private_machine():
+    """While this is entered the file dialogs know a made-up machine only:
+    its home folders, drives, pins and recent folders, and ``SHOWN_ROOT`` as
+    the path of the folder yielded, a small tree in a temporary place. The
+    user's config and ``places.json`` are neither read nor written."""
+    known, drives, pins, recent = _made_up_places()
+    with tempfile.TemporaryDirectory(prefix="conui-export-") as folder:
+        root = os.path.join(os.path.realpath(folder), "website")
+        _make_tree(root)
+
+        def shown(path):
+            return SHOWN_ROOT + path[len(root):] if path.startswith(root) else path
+
+        split, show = filepicker.split_path, filepicker._Picker.show_path
+        with mock.patch.dict(os.environ,
+                             {"CONUI_CONFIG": os.path.join(folder, "config.json")}), \
+                mock.patch.object(places, "known_folders", lambda: list(known)), \
+                mock.patch.object(places, "drives", lambda: list(drives)), \
+                mock.patch.object(places, "pins", lambda: list(pins)), \
+                mock.patch.object(places, "recent", lambda app_name=None: list(recent)), \
+                mock.patch.object(filepicker, "split_path",
+                                  lambda path: split(shown(path))), \
+                mock.patch.object(filepicker._Picker, "show_path",
+                                  lambda self, path, folder=False:
+                                  show(self, shown(path), folder)):
+            yield root
+
+
+def file_shot(app, title, start, limit=10.0):
+    """The Open dialog over ``app``, in the folder ``private_machine`` gave."""
+    def filled(frame):
+        text = "\n".join("".join(cell[0] for cell in row) for row in frame["cells"])
+        # every row of the listing (the filter leaves all of them), and the
+        # two groups of places that are asked for on a worker
+        return (all(name in text for name in _TREE)
+                and i18n.t("places.downloads") in text and i18n.t("places.drives") in text)
+
+    return grab_modal(app, lambda: app.file_dialog(title, start=start, mode="open",
+                                                   filters=[("Python", "*.py")]),
+                      ready=filled, limit=limit)
+
+
+# --------------------------------------------------------------------------- #
 # the frames                                                                   #
 # --------------------------------------------------------------------------- #
 def build_frames():
+    with private_machine() as folder:
+        return _frames(folder)
+
+
+def _frames(folder):
     sys.path.insert(0, os.path.join(REPO, "tests"))
     import fixture_app as demo     # the single-screen kitchen sink (was demo.py)
     sys.path.insert(0, REPO)
@@ -397,10 +502,9 @@ def build_frames():
     app = kitchen()
     with _quiet():
         app.repaint()
-    last = len(app.menus()) - 1
     add("sysmenu", "Overlays", "System menu",
         "The built-in ≡ menu: help, theme, language, about and quit.",
-        grab_modal(app, lambda: app._run_menubar(last)))
+        grab_modal(app, lambda: app._run_menubar(0)))
     app = kitchen()
     app.focused().help = ["Deploy pushes the selected cluster template.", "",
                           "Enter or Space activates it.", "Alt+D works from anywhere on the page."]
@@ -423,9 +527,8 @@ def build_frames():
         grab_modal(app, lambda: app.popup_calendar(30, 6, datetime.date(2026, 9, 29))))
     app = kitchen()
     add("file", "Overlays", "File dialog",
-        "Open, save or directory picker with filters.",
-        grab_modal(app, lambda: app.file_dialog("Open", start=REPO, mode="open",
-                                                filters=[("Python", "*.py"), ("All files", "*")])))
+        "Places and drives, a file list with size and date, a path field and a type filter.",
+        file_shot(app, "Open", folder))
 
     # -- languages
     for code, name, confirm_t, confirm_x, open_t in (
@@ -442,10 +545,9 @@ def build_frames():
         app.set_lang(code)
         with _quiet():
             app.repaint()
-        last = len(app.menus()) - 1
         add("%s-menu" % code, "Languages", "%s: menu" % name,
             "The system menu, translated, with its own accelerators.",
-            grab_modal(app, lambda: app._run_menubar(last)))
+            grab_modal(app, lambda: app._run_menubar(0)))
         app = kitchen()
         app.set_lang(code)
         add("%s-calendar" % code, "Languages", "%s: calendar" % name,
@@ -454,10 +556,8 @@ def build_frames():
         app = kitchen()
         app.set_lang(code)
         add("%s-file" % code, "Languages", "%s: file dialog" % name,
-            "Path label, hints and the All files filter are translated.",
-            grab_modal(app, lambda: app.file_dialog(
-                open_t, start=REPO, mode="open",
-                filters=[("Python", "*.py")])))
+            "Places, column titles, labels and buttons are translated.",
+            file_shot(app, open_t, folder))
     i18n.set("en")
     return shots
 

@@ -189,5 +189,40 @@ class TestTheWholeStackInAnApp(unittest.TestCase):
         self.assertEqual((self.a.value, self.b.value), ("x", "y"))
 
 
+class TestTheWheelInNestedContainers(unittest.TestCase):
+    """The wheel goes to the list under the pointer, however deep it is."""
+
+    def setUp(self):
+        self.app = _app()
+        self.left = ListBox(0, 0, ["a%d" % i for i in range(30)], w=10, h=5)
+        self.right = ListBox(0, 0, ["b%d" % i for i in range(30)], w=10, h=5)
+        self.label = Label(0, 0, "no wheel here")
+        inner = Flex(orientation="v", children=[self.label, self.left], sizes=[1, "1fr"])
+        row = Flex(orientation="h", children=[inner, self.right], sizes=["1fr", "1fr"])
+        self.app.add(Flex(orientation="v", fill=True, children=[row], sizes=["1fr"]))
+        self.h = Harness(self.app, size=(60, 20))
+        self.h.frame()
+
+    def wheel(self, w, kind="MOUSE_WHEEL_DOWN", dx=2, dy=2):
+        self.h.run([[(kind, w.x + dx, w.y + dy)]])
+
+    def test_the_focused_list_two_containers_deep(self):
+        self.assertIs(self.app.focused(), self.left)
+        self.wheel(self.left)
+        self.wheel(self.left)
+        self.assertEqual((self.left.sel, self.right.sel), (2, 0))
+        self.wheel(self.left, "MOUSE_WHEEL_UP")
+        self.assertEqual(self.left.sel, 1)
+
+    def test_the_list_under_the_pointer_not_the_focused_one(self):
+        self.wheel(self.right)
+        self.assertEqual((self.left.sel, self.right.sel), (0, 1))
+        self.assertIs(self.app.focused(), self.left)      # the wheel moves no focus
+
+    def test_over_a_child_without_a_wheel_the_focused_sibling_takes_it(self):
+        self.wheel(self.label, dx=1, dy=0)
+        self.assertEqual((self.left.sel, self.right.sel), (1, 0))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -24,8 +24,9 @@ MAX_BYTES = 100 * 1024
 
 def sequence(text):
     """The OSC 52 string that puts ``text`` on the clipboard, or None when
-    the UTF-8 payload exceeds ``MAX_BYTES``."""
-    data = str(text).encode("utf-8")
+    the UTF-8 payload exceeds ``MAX_BYTES``. What UTF-8 cannot hold (a part of
+    a file name that is not Unicode) becomes ``?``."""
+    data = str(text).encode("utf-8", "replace")
     if len(data) > MAX_BYTES:
         return None
     import base64

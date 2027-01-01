@@ -231,7 +231,7 @@ A boxed pane that shows help for the focused widget. It is not focusable. On eve
 StatusLog(x, y, w, h, title="Activity", focusable=False)
 ```
 
-A scrolling, colour-coded activity log. `append(role, text)` adds lines and scrolls to the tail; text with newlines becomes several lines. `clear()` empties the log. The roles are `info`, `ok`, `success`, `warn`, `warning`, `error` and `danger`. Long lines wrap, and scrolling counts wrapped rows. When `focusable=True`, Up, Down, Home and End scroll the log.
+A scrolling, colour-coded activity log. `append(role, text)` adds lines and scrolls to the tail; text with newlines becomes several lines. `clear()` empties the log. The roles are `info`, `ok`, `success`, `warn`, `warning`, `error` and `danger`. A theme colours the lines of each level with the parts `log.info`, `log.success`, `log.warning` and `log.danger`: `fg` is the text, `bg` the whole row. A line with another role is painted as the part `log`. Long lines wrap, and scrolling counts wrapped rows. When `focusable=True`, Up, Down, Home and End scroll the log.
 
 ### LogPanel
 

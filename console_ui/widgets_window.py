@@ -36,12 +36,26 @@ A ``raw`` window is for a terminal: while it is the top one, every key goes
 to its child (none of the keys above), a paste reaches the child whole, and
 the wheel over it goes to the child's ``sink`` though the child never has
 the focus. ``Desk.capture`` as ``App.key_capture`` hands it the keys the app
-would take first (Tab, Ctrl+C, F10). ``add`` / ``remove`` change the
+would take first (Tab, Ctrl+C, F10): the child's own ``capture`` is asked
+first when it has one, then its ``on_key``. ``add`` / ``remove`` change the
 windows at run time, ``tile`` / ``cascade`` arrange them.
+
+The action ``window.move_size`` (no key of its own) starts a mode in which
+the arrows move the top window and Shift+arrows size it, until Enter (keep)
+or Escape (put it back). It works for a raw window too, so a terminal can be
+placed without the mouse. ``snapshot()`` gives the layout of the windows as
+plain data and ``apply()`` takes one back; the desk reads and writes no file.
+
+A drag between widgets (``App.start_drag``) goes through the desk to the
+child of the window under the pointer (``child_at``); held over a taskbar
+entry for ``TASK_HOLD`` seconds it raises that window.
 
 ``Desk.wallpaper`` paints the plain desktop; a subclass overrides it to
 decorate.
 """
+import time
+
+from . import i18n
 from .actions import widget_action
 from .screen import BOLD
 from .themes import part as _tpart
@@ -73,13 +87,19 @@ class Window:
     ``raw`` True is for a child that wants the keyboard to itself, such as
     a ``TerminalView``: while the window is the active one every key goes
     to the child (no taskbar digits, no ``window.*`` keys, no arrow moves),
-    and the wheel over it goes to the child's ``sink`` (see ``Desk``)."""
+    and the wheel over it goes to the child's ``sink`` (see ``Desk``).
+
+    ``badge`` is a marker drawn in front of the title in the title bar: a
+    short text, or a ``callable(window)`` that returns one for every frame
+    ("" or None: no marker). The taskbar entry shows the title alone, and a
+    window without a title row ("edge", "none") shows no marker."""
 
     FRAMES = ("classic", "box", "rule", "edge", "none")
 
     def __init__(self, key, title, child, spot=(0.5, 0.5, 0.4, 0.5), min_size=(14, 5),
-                 closable=True, resizable=True, raw=False, frame="classic"):
+                 closable=True, resizable=True, raw=False, frame="classic", badge=""):
         self.key, self.title, self.child = key, title, child
+        self.badge = badge
         self.spot = tuple(spot)
         self.min_w, self.min_h = min_size
         self.closable, self.resizable = bool(closable), bool(resizable)
@@ -99,6 +119,13 @@ class Window:
             raise ValueError("unknown window frame %r" % (value,))
         self._frame = value
 
+    def badge_text(self):
+        """``badge`` as the text the title bar shows ("" for none)."""
+        badge = self.badge
+        if callable(badge):
+            badge = badge(self)
+        return "" if badge is None else str(badge)
+
     def content_rect(self, x, y, w, h):
         """Child geometry for an already clamped outer rectangle."""
         if self.frame in ("edge", "none"):
@@ -113,6 +140,30 @@ class Window:
 
 def _active(desk, app):
     return desk.active() is not None
+
+
+def _placeable(desk, app):
+    win = desk.active()
+    return win is not None and not win.maxed
+
+
+def _mouse(app, w, name, *args):
+    """Pass a press, a drag or a release on to the child ``w``: through the
+    app when it is one that gives a hook its ``mods`` (``App._mouse_call``),
+    else called as it always was."""
+    call = getattr(app, "_mouse_call", None)
+    if call is not None:
+        return call(w, name, *args)
+    return getattr(w, name)(app, *args)
+
+
+def _int_or_none(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        return int(value)
+    except (ValueError, OverflowError):     # nan, inf
+        return None
 
 
 @register
@@ -137,6 +188,9 @@ class Desk(Widget):
     ``tile`` and ``cascade`` arrange the open ones. A double click on a
     title bar maximises or restores the window (no Enter reaches a child).
     ``capture`` is an ``App.key_capture`` for a desk with ``raw`` windows.
+    ``snapshot`` / ``apply`` give and take the layout as plain data;
+    ``begin_move_size`` (the action ``window.move_size``) starts the mode
+    that places the top window with the keys.
     """
 
     kind = "desk"
@@ -151,6 +205,13 @@ class Desk(Widget):
     TILE_ASPECT = 3.0
     #: Keys ``capture`` leaves to the app even while a raw window is active.
     pass_keys = ()
+    #: Seconds a drag between widgets rests on a taskbar entry before the
+    #: entry's window is raised.
+    TASK_HOLD = 0.5
+    #: The clock ``TASK_HOLD`` is measured with: ``callable() -> seconds``.
+    clock = staticmethod(time.monotonic)
+    #: What ``snapshot`` writes into "version".
+    SNAPSHOT_VERSION = 1
 
     PROPS = Widget.PROPS + (
         ("wins", "widgets", (), "The windows, bottom first: key, title, child widget, spot, "
@@ -177,6 +238,9 @@ class Desk(Widget):
         self._tasks = []                    # [(x0, x1, window)] of the taskbar
         self._pressed = None                # (part, window, previous) until release / key
         self._last_press = None             # (part, window) of the last press
+        self._hold = None                   # (window, since) of a drag over its taskbar entry
+        self._placing = None                # (window, x, y, w, h) while the keys place it
+        self._app = None                    # the app of the last press
         for win in self.wins:
             win.child.focusable = False     # the desk is the one focus stop
         self._recall()
@@ -273,7 +337,23 @@ class Desk(Widget):
 
     @property
     def status_hint(self):
-        return self.status_text
+        return self.mode_hint or self.status_text
+
+    @property
+    def mode_hint(self):
+        """The hint of the move/size mode while it is on, else "". A
+        widget that has a ``mode_hint`` is in a keyboard mode of its own:
+        ``App`` gives it every key first (``mode_key``), and the key bar
+        shows the text where the status row is missing."""
+        if self.move_size is not None:
+            return i18n.t("desk.move_size.hint")
+        return ""
+
+    def mode_key(self, key, app):
+        """A key while the move/size mode is on, ahead of the app's own
+        keys (Escape, Tab) and of any ``key_capture``: True when the mode
+        took it."""
+        return self._placing is not None and self._place_key(key)
 
     # ---- the window list ----------------------------------------------------
     def active(self):
@@ -311,7 +391,9 @@ class Desk(Widget):
     def close(self, win):
         """Hide ``win`` (its taskbar entry stays and reopens it)."""
         win.open = False
-        self._grab = None
+        self._let_go(win)               # a press on another window goes on
+        if self._placing is not None and self._placing[0] is win:
+            self._placing = None
         self.layout()
         self.remember()
 
@@ -344,14 +426,31 @@ class Desk(Widget):
         self.wins.remove(win)
         if win in self.order:
             self.order.remove(win)
-        if self._grab is not None and self._grab[1] is win:
-            self._grab = None
+        self._let_go(win)
         self._pressed = None
         if self._last_press is not None and self._last_press[1] is win:
             self._last_press = None
+        if self._hold is not None and self._hold[0] is win:
+            self._hold = None
+        if self._placing is not None and self._placing[0] is win:
+            self._placing = None
         object.__setattr__(self, "_tasks", [t for t in self._tasks if t[2] is not win])
         self.layout()
         self.remember()
+
+    def _let_go(self, win):
+        """``win`` goes away: a press that it has ends here (its child gets
+        no release), and a drag between widgets that began with that press
+        is cancelled, so its source is told (``drag_ended``)."""
+        grab = self._grab
+        if grab is None or grab[1] is not win:
+            return
+        self._grab = None
+        app = self._app
+        if (grab[0] == "child" and app is not None
+                and getattr(app, "drag", None) is not None
+                and getattr(app, "_drag", self) is self):
+            app.cancel_drag()
 
     def request_close(self, win, app=None):
         """What the close glyph and ``window.close`` do: with no
@@ -416,6 +515,177 @@ class Desk(Widget):
         win.h = min(max(win.h + dh, min(win.min_h, wh)), max(1, wh - win.y))
         self.layout()
         self.remember()
+
+    # ---- the layout as plain data -------------------------------------------
+    def snapshot(self):
+        """The layout of the windows as plain data (dicts, lists, numbers,
+        truth values and the window keys), for the application to store::
+
+            {"version": 1,
+             "windows": [{"key": key, "x": 2, "y": 1, "w": 40, "h": 12,
+                          "open": True, "maxed": False}, ...]}
+
+        ``windows`` is in z-order, the bottom window first. ``x``, ``y``,
+        ``w``, ``h`` are what ``Window`` keeps: cells inside the work area,
+        the rectangle a maximised window goes back to, None for a window
+        that was never laid out. Nothing is read or written here."""
+        return {"version": self.SNAPSHOT_VERSION,
+                "windows": [{"key": win.key, "x": win.x, "y": win.y, "w": win.w,
+                             "h": win.h, "open": bool(win.open), "maxed": bool(win.maxed)}
+                            for win in self.wins]}
+
+    def apply(self, snapshot):
+        """Take a ``snapshot()`` back: every window it names gets the
+        rectangle, the maximised state and the open state it had, and the
+        named windows are stacked in the snapshot's order. Windows it does
+        not name keep what they have and lie above the named ones, in the
+        order they were in. A window that is not ``closable`` stays open
+        whatever the snapshot says. A window being moved or sized with the
+        mouse is let go, and the move/size mode ends; a press on a window's
+        child goes on while that window is open, and ends as in ``close``
+        when the snapshot closes it.
+
+        Returns the keys the snapshot names that are not on the desk, in
+        its order (the application may open those windows and apply again).
+        An entry that is not a dict with a "key" is skipped, a missing or
+        wrong value leaves that part of the window as it is (a truth value
+        is no number), and a snapshot that is not a dict with a list under
+        "windows" changes nothing: a stored layout that was edited by hand
+        cannot break the desk. "version" is not looked at: a later version
+        may add fields, which are not read here, and never gives a field of
+        this one another meaning, so a snapshot of any version is applied
+        as far as it is known."""
+        missing = []
+        entries = snapshot.get("windows") if isinstance(snapshot, dict) else None
+        if not isinstance(entries, (list, tuple)):
+            return missing
+        by_key = {}
+        for win in self.wins:
+            try:
+                by_key.setdefault(win.key, win)
+            except TypeError:               # a key that cannot be hashed
+                pass
+        named = []
+        for entry in entries:
+            if not isinstance(entry, dict) or "key" not in entry:
+                continue
+            key = entry["key"]
+            try:
+                win = by_key.get(key)
+            except TypeError:
+                win = None
+            if win is None:
+                missing.append(key)
+                continue
+            if win in named:
+                continue
+            named.append(win)
+            box = [_int_or_none(entry.get(n)) for n in ("x", "y", "w", "h")]
+            if None not in box and box[2] > 0 and box[3] > 0:
+                win.x, win.y, win.w, win.h = box
+            if isinstance(entry.get("open"), bool):
+                win.open = entry["open"] or not win.closable
+            if isinstance(entry.get("maxed"), bool):
+                win.maxed = entry["maxed"] and win.resizable
+        if named:
+            rest = [win for win in self.wins if win not in named]
+            self.wins[:] = named + rest
+        grab = self._grab
+        if grab is not None:
+            if grab[0] != "child":
+                self._grab = None
+            elif not grab[1].open:
+                self._let_go(grab[1])   # its window was closed: see close()
+        self._pressed = None
+        self._last_press = None
+        self._placing = None
+        self.layout()
+        self.remember()
+        self.invalidate()
+        return missing
+
+    # ---- placing a window with the keys ---------------------------------------
+    @property
+    def move_size(self):
+        """The window the keys move and size now (``begin_move_size``), or
+        None."""
+        placing = self._placing
+        if placing is None:
+            return None
+        win = placing[0]
+        if win not in self.wins or not win.open or win is not self.active() or win.maxed:
+            return None
+        return win
+
+    def begin_move_size(self, win=None):
+        """Start the move/size mode for ``win`` (default: the top window),
+        raising it. Until it ends the arrows move the window by ``STEP``,
+        Shift+arrows size it (a window that is not ``resizable`` is only
+        moved), Enter ends the mode and Escape ends it and puts the window
+        back where it was. Any other key and a mouse press end it too, and
+        are then handled as always. The keys go to the mode before the
+        app's own keys and before a raw window's child, so it places a
+        terminal, and Escape is the mode's whatever ``App.on_escape`` does.
+        The mode also ends, the window staying where it is, when the desk
+        loses the focus and when a dialog or a menu opens. False (and no
+        mode) for a maximised window, when there is no window and for a
+        desk that has no room to lay its windows out."""
+        if win is None:
+            win = self.active()
+        if win is None or win not in self.wins or win.maxed:
+            return False
+        if not win.open or win is not self.active():
+            self.lift(win)
+        else:
+            self.layout()
+        self._settle(win)
+        if None in (win.x, win.y, win.w, win.h):
+            return False                # never laid out: nothing to move yet
+        self._placing = (win, win.x, win.y, win.w, win.h)
+        self.invalidate()
+        return True
+
+    def end_move_size(self, keep=True):
+        """End the move/size mode; ``keep`` False puts the window back
+        where it was when the mode began. True when the mode was on."""
+        placing, self._placing = self._placing, None
+        if placing is None:
+            return False
+        win = placing[0]
+        if not keep and win in self.wins:
+            win.x, win.y, win.w, win.h = placing[1:]
+            self.layout()
+        self.remember()
+        self.invalidate()
+        return True
+
+    _SIZES = {"SHIFT_LEFT": (-1, 0), "SHIFT_RIGHT": (1, 0), "SHIFT_UP": (0, -1),
+              "SHIFT_DOWN": (0, 1)}
+
+    def _place_key(self, key):
+        """A key while the move/size mode may be on: True when the mode
+        took it."""
+        if self._placing is None:
+            return False
+        win = self.move_size
+        if win is None:                     # the window went away, or another is on top
+            self._placing = None
+            return False
+        step = self._MOVES.get(key)
+        if step is not None:
+            self.move(win, step[0] * self.STEP[0], step[1] * self.STEP[1])
+        elif key in self._SIZES:
+            step = self._SIZES[key]
+            self.resize(win, step[0] * self.STEP[0], step[1] * self.STEP[1])
+        elif key in ("ENTER", "KP_ENTER"):
+            self.end_move_size()
+        elif key == "ESCAPE":
+            self.end_move_size(keep=False)
+        else:
+            self.end_move_size()
+            return False
+        self.invalidate()
+        return True
 
     # ---- arranging ----------------------------------------------------------
     def tile(self):
@@ -516,9 +786,56 @@ class Desk(Widget):
         child = win.child
         return child.x <= ax < child.x + child.w and child.y <= ay < child.y + child.h
 
+    def child_at(self, lx, ly):
+        """The child of the top window under the desk's cell ``(lx, ly)``
+        when the cell is inside that child; None on a title bar, a frame,
+        the bare desk and the taskbar. A drag between widgets finds the
+        widget to drop on through this."""
+        ax, ay = self.x + lx, self.y + ly
+        win = self.window_at(ax, ay)        # never on the taskbar row: no window is
+        if win is None or not self._in_child(win, ax, ay):
+            return None
+        return win.child
+
+    def drop_accepts(self, payload, lx, ly, mods):
+        """A drag between widgets is over the desk and over no child that
+        takes drops. The desk takes none itself (None), but a drag that
+        rests on a taskbar entry for ``TASK_HOLD`` seconds raises that
+        entry's window (and opens a hidden one), so the drag can go on into
+        it. A subclass that takes drops on its windows overrides this and
+        ``on_drop`` (``window_at`` gives the window) and calls this for the
+        taskbar."""
+        ax, ay = self.x + lx, self.y + ly
+        win = None
+        if self.bar_rows() and ay == self.y + self.h - 1:
+            win = self._task_at(ax)
+        hold = self._hold
+        if win is None:
+            if hold is not None:
+                self._hold = None
+            return None
+        now = self.clock()
+        if hold is None or hold[0] is not win:
+            self._hold = (win, now)
+        elif hold[1] is not None and now - hold[1] >= self.TASK_HOLD:
+            self._hold = (win, None)        # raised: once per stay
+            if not win.open or win is not self.active():
+                self.lift(win)
+                self.invalidate()
+        return None
+
+    def drop_leave(self, app=None):
+        """The drag left the desk, or ended."""
+        if self._hold is not None:
+            self._hold = None
+
     def on_click(self, app, lx, ly, btn=0):
         ax, ay = self.x + lx, self.y + ly
         self._grab = None
+        if self._app is not app:
+            self._app = app             # for a window closed during a press
+        if self._placing is not None:
+            self.end_move_size()
         part, win = self._click(app, ax, ay, btn)
         # what the press hit, for the Enter the app adds to a double click
         prev, self._last_press = self._last_press, (part, win)
@@ -558,9 +875,9 @@ class Desk(Widget):
         if self._in_child(win, ax, ay) and not child.disabled:
             self._grab = ("child", win, 0, 0)
             if btn:
-                child.on_click(app, ax - child.x, ay - child.y, btn)
+                _mouse(app, child, "on_click", ax - child.x, ay - child.y, btn)
             else:
-                child.on_click(app, ax - child.x, ay - child.y)
+                _mouse(app, child, "on_click", ax - child.x, ay - child.y)
             return "child", win
         return "frame", win
 
@@ -612,7 +929,7 @@ class Desk(Widget):
             self.layout()
         else:
             child = win.child
-            child.on_drag(app, ax - child.x, ay - child.y)
+            _mouse(app, child, "on_drag", ax - child.x, ay - child.y)
 
     def on_release(self, app, lx, ly):
         super().on_release(app, lx, ly)
@@ -622,7 +939,7 @@ class Desk(Widget):
             return
         if grab[0] == "child":
             child = grab[1].child
-            child.on_release(app, self.x + lx - child.x, self.y + ly - child.y)
+            _mouse(app, child, "on_release", self.x + lx - child.x, self.y + ly - child.y)
         else:
             self.remember()
 
@@ -736,9 +1053,15 @@ class Desk(Widget):
     def act_resize_down(self, app):
         return self._resize_by(0, 1)
 
+    @widget_action("window.move_size", label="@act.window.move_size", enabled=_placeable)
+    def act_move_size(self, app):
+        return self.begin_move_size()
+
     _MOVES = {"LEFT": (-1, 0), "RIGHT": (1, 0), "UP": (0, -1), "DOWN": (0, 1)}
 
     def on_key(self, key, app):
+        if self._placing is not None and self._place_key(key):
+            return True
         pressed, self._pressed = self._pressed, None
         if key == "ENTER" and pressed is not None and self._double_click(pressed):
             return True
@@ -766,14 +1089,27 @@ class Desk(Widget):
         """An ``App.key_capture`` (``app.key_capture = desk.capture``): while
         the desk has the focus and its active window is raw, every key goes
         to that window before the app's own keys (Tab, F10, Ctrl+C, Alt
-        letters and the rest). Keys in ``pass_keys``, keys the child does
-        not take and every key while the active window is not raw go on to
-        the app, and so does every key while a modal dialog or menu is up
-        (``App.capture_modals`` offers those keys here too)."""
-        win = self.active()
-        if (win is None or not win.raw or self.hidden or app.focused() is not self
-                or key in self.pass_keys or getattr(app, "overlay", None) is not None):
+        letters and the rest). The child's own ``capture(app, key)`` is
+        asked first when it has one (``FilePanels``, an editor: what it
+        returns is the key that goes on, None when it took it), then the
+        child's ``on_key``. Keys in ``pass_keys``, keys the child does not
+        take and every key while the active window is not raw go on to the
+        app, and so does every key while a modal dialog or menu is up
+        (``App.capture_modals`` offers those keys here too). The keys of
+        the move/size mode come before all of that, for any window."""
+        if (self.hidden or app.focused() is not self
+                or getattr(app, "overlay", None) is not None):
             return key
+        if self._placing is not None and self._place_key(key):
+            return None
+        win = self.active()
+        if win is None or not win.raw or key in self.pass_keys:
+            return key
+        own = getattr(win.child, "capture", None)
+        if own is not None:
+            key = own(app, key)
+            if key is None:
+                return None
         return None if self.on_key(key, app) else key
 
     # ---- drawing ------------------------------------------------------------
@@ -820,12 +1156,15 @@ class Desk(Widget):
                 scr.rule(x, y, w, fg=border, bg=bg)
         shut, grow = self._buttons(x, w, win)
         room = w - 4 - (3 if shut is not None else 0) - (3 if grow is not None else 0)
+        # the marker of the move/size mode, then the window's own, then the title
+        marks = [m for m in ("↔" if self.move_size is win else "", win.badge_text()) if m]
+        text = " ".join(marks + [win.title])
         if room > 2 and win.frame != "classic":
-            title = scr.fit(win.title, room - 2)
+            title = scr.fit(text, room - 2)
             scr.text(x + 2, y, " " + title + " ", fg, bg, BOLD if on else 0)
         elif room > 2:
             scr.put(x + 1, y, "■" if on else "□", fg, bg)
-            scr.text(x + 3, y, win.title, fg, bg, BOLD if on else 0, clip=room - 1,
+            scr.text(x + 3, y, text, fg, bg, BOLD if on else 0, clip=room - 1,
                      ellipsis=True)
         if grow is not None:
             scr.put(grow, y, "▣" if win.maxed else "□", fg, bg)
@@ -871,6 +1210,10 @@ class Desk(Widget):
         if w < 1 or h < 1:
             return
         self.layout()
+        if self._placing is not None and (
+                not focused or getattr(app, "overlay", None) is not None):
+            # The keys go elsewhere now: the mode is over, the window stays.
+            self.end_move_size()
         active = self.active()
         with scr.clip(x, y, w, h):
             self.wallpaper(scr, t)

@@ -20,7 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Terminals",
 ]
-dependencies = ["console-ui>=1.1.0"]
+dependencies = ["console-ui>1.1.2"]
 dynamic = ["version"]
 
 [project.urls]

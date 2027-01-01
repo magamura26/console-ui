@@ -20,6 +20,7 @@ except Exception:  # noqa: BLE001  - Windows: stub both (tty imports termios too
 from console_ui import intro, themes, widgets           # noqa: E402
 
 NAME_OK = __import__("re").compile(r"^[a-z][A-Za-z0-9]*$")
+PART_OK = __import__("re").compile(r"^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)?$")
 
 
 def _write_theme(directory, name, base="syard", **extra):
@@ -53,15 +54,17 @@ class _Registered(unittest.TestCase):
 
 
 class TestCatalogue(unittest.TestCase):
-    def test_every_default_is_a_role_name(self):
+    def test_every_default_is_a_role_name_but_one(self):
+        literal = {}
         for name, slot in _every_slot():
-            with self.subTest(part=name, slot=slot):
-                self.assertIn(themes.PARTS[name][slot], themes.ROLE_KEYS)
+            if themes.PARTS[name][slot] not in themes.ROLE_KEYS:
+                literal[name, slot] = themes.PARTS[name][slot]
+        self.assertEqual(literal, {("button", "dangerFg"): "#ffffff"})
 
     def test_names_follow_the_name_rule(self):
         for name, slot in _every_slot():
             with self.subTest(part=name, slot=slot):
-                self.assertRegex(name, NAME_OK)
+                self.assertRegex(name, PART_OK)
                 self.assertRegex(slot, NAME_OK)
 
     def test_no_part_for_the_desktop(self):

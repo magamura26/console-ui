@@ -35,37 +35,37 @@ Exit codes of the program: 0 after a normal run, 1 when there is no console wind
 ## The screen
 
 ```text
-  Theme   Edit   View   ≡                                                                                       120×36
-▏type to filter                        ▕ ┌ Page ┬ Form ┬ Windows ┬ Text ┬ Dialog ──────────────────────────────────────┐
+  ≡   Theme   Edit   View                                                                                       120×36
+▏type to filter                        ▕ ┌ Page ┬ Form ┬ Windows ┬ Text ┬ Dialog ┬ Choices ────────────────────────────┐
 ┌──────────────────────────────────────▲ │ Sidebar (part sidebar)   ┌────────────────────────────────────────────────┐ │
 │ Main theme                           █ │ ┌──────────────────────▲ │Node    │Role ▲        │CPU  │State             │ │
-│   surfaces                           █ │ │ Overview             █ ├────────┼──────────────┼─────┼──────────────────▲ │
+│   surfaces                           ░ │ │ Overview             █ ├────────┼──────────────┼─────┼──────────────────▲ │
 │   ██ desktopBg        #1e1f29        ░ │ │ Nodes                █ │idx01   │indexer       │   41│running           █ │
 │   ██ desktopFg        #282a36        ░ │ │ Search heads         █ │idx02   │indexer       │   38│running           █ │
 │   ██ winBg            #282a36        ░ │ │ Indexers             █ │sh01     search head       22 running           █ │
 │   ██ winBg2           #343746        ░ │ │ Forwarders           █ │sh02    │search head   │   19│stopped           █ │
 │   ██ shadow           #14151a        ░ │ │ Licences             █ │cm01    │manager       │    3│running           █ │
-│   borders and titles                 ░ │ │ Certificates         █ │lb01    │load balancer │    2│running           █ │
-│   ██ border           #44475a        ░ │ │ Ports                █ │lb02    │load balancer │    1│standby           █ │
+│   borders and titles                 ░ │ │ Certificates         ░ │lb01    │load balancer │    2│running           █ │
+│   ██ border           #44475a        ░ │ │ Ports                ░ │lb02    │load balancer │    1│standby           █ │
 │   ██ borderStrong     #6272a4        ░ │ │ Firewall             ░ │hf01    │forwarder     │   15│running           █ │
-│   ██ borderFocus      #bd93f9        ░ │ │ Backups              ░ │hf02    │forwarder     │   14│running           █ │
-│   ██ title            #f8f8f2        ░ │ └──────────────────────▼ │ds01    │deployment    │    4│running           █ │
-│   ██ titleBarActiveFg #282a36        ░ │ List (part list)         │mc01    │monitoring    │    6│running           ░ │
-│   text                               ░ │ ┌──────────────────────▲ └────────────────────────────────────────────────▼ │
-│   ██ text             #f8f8f2        ░ │ │ Overview             █ ┌────────────────────────────────────────────────▲ │
-│   ██ textDim          #bfbfbf        ░ │ │ Nodes                █ │▾ site-a                                        ▓ │
-│   ██ textMuted        #6272a4        ░ │ │ Search heads         █ │  ▸ rack 1                                      ▓ │
-│   ██ label            #8be9fd        ░ │ │ Indexers             █ │  ▸ rack 2                                      ▓ │
-│   ██ link             #8be9fd        ░ │ │ Forwarders           █ │  ▸ rack 3                                      ▓ │
-│   ██ disabled         #44475a        ░ │ │ Licences             █ │▸ site-b                                        ▓ │
-│   accent and selection               ░ │ │ Certificates         ░ │                                                ▓ │
-│   ██ accent           #bd93f9        ░ │ │ Ports                ░ │                                                ▓ │
-└──────────────────────────────────────▼ │ │ Firewall             ░ │                                                ▓ │
-┌─ Colour ─────────────────────────────┐ │ └──────────────────────▼ └────────────────────────────────────────────────▼ │
-│ winBg  (main theme)                  │ │ ┌─ Log ───────────────────────────────────────────────────────────────────┐ │
-│ Hex ▏#282a36              ▕          │ │ │sh02: stopped.                                                           │ │
-│ R ━━━━●───────────────────────  40   │ │ │lb02: no answer on 443.                                                  │ │
-│ G ━━━━●───────────────────────  42   │ │ │Check done.                                                              │ │
+│   ██ borderFocus      #bd93f9        ░ │ └──────────────────────▼ │hf02    │forwarder     │   14│running           ░ │
+│   ██ title            #f8f8f2        ░ │ List (part list)         │ds01    │deployment    │    4│running           ░ │
+│   ██ titleBarActiveFg #282a36        ░ │ ┌──────────────────────▲ └────────────────────────────────────────────────▼ │
+│   text                               ░ │ │ Overview             █ ┌────────────────────────────────────────────────▲ │
+│   ██ text             #f8f8f2        ░ │ │ Nodes                █ │▾ site-a                                        ▓ │
+│   ██ textDim          #bfbfbf        ░ │ │ Search heads         █ │  ▸ rack 1                                      ▓ │
+│   ██ textMuted        #6272a4        ░ │ │ Indexers             █ │  ▸ rack 2                                      ▓ │
+│   ██ label            #8be9fd        ░ │ │ Forwarders           █ │  ▸ rack 3                                      ▓ │
+│   ██ link             #8be9fd        ░ │ │ Licences             ░ │▸ site-b                                        ▓ │
+│   ██ disabled         #44475a        ░ │ │ Certificates         ░ │                                                ▓ │
+│   accent and selection               ░ │ │ Ports                ░ │                                                ▓ │
+│   ██ accent           #bd93f9        ░ │ └──────────────────────▼ └────────────────────────────────────────────────▼ │
+└──────────────────────────────────────▼ │ ┌─ Log ───────────────────────────────────────────────────────────────────┐ │
+┌─ Colour ─────────────────────────────┐ │ │log.info: checking 12 nodes.                                             │ │
+│ winBg  (main theme)                  │ │ │log.success: idx01, all ports open.                                      │ │
+│ Hex ▏#282a36              ▕          │ │ │log.warning: sh02 is stopped.                                            │ │
+│ R ━━━━●───────────────────────  40   │ │ │log.danger: lb02, no answer on 443.                                      │ │
+│ G ━━━━●───────────────────────  42   │ │ │log: a line without a level.                                             │ │
 │ B ━━━━━━●─────────────────────  54   │ │ └─────────────────────────────────────────────────────────────────────────┘ │
 │ [ Same as role… ] [ Inherit ]        │ │ ███████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░  62%  │
 └──────────────────────────────────────┘ └─────────────────────────────────────────────────────────────────────────────┘
@@ -73,9 +73,21 @@ Exit codes of the program: 0 after a normal run, 1 when there is no console wind
  HLISTBOX winBg = #282a36 (main theme)                                                          dracula.json (bundled)
 ```
 
-Left: every colour a theme holds, in a list with a colour editor under it. The list starts with the main theme (the 35 roles, in groups), then the parts. Right: five example tabs (Page, Form, Windows, Text, Dialog) made of real widgets. The status line names the row under the cursor and the file with its place: bundled, my themes, or a folder. An asterisk marks unsaved changes.
+Left: every colour a theme holds, in a list with a colour editor under it. The list starts with the main theme (the 35 roles, in groups), then the parts. Right: six example tabs (Page, Form, Windows, Text, Dialog, Choices). The status line names the row under the cursor and the file with its place: bundled, my themes, or a folder; a long folder path is cut in the middle. An asterisk marks unsaved changes.
 
 A click on an example selects its part in the list. So does Enter on a focused example. A click on the menu bar selects `menubar.bg`, a click on the status line selects `statusbar.bg`. The Page tab shows a sidebar next to a plain list: `sidebar` is a part that the program registers like `list`, to show how an application's own part is coloured.
+
+## The samples of messages and choices
+
+| Tab | What is on it | Parts |
+| --- | --- | --- |
+| Page | A log with one line of each level, and one line without a level | `log.info`, `log.success`, `log.warning`, `log.danger`, `log` |
+| Dialog | A message box of each kind and one without a kind, and a toast of each kind, all drawn in place | `dialog.info` to `dialog.danger`, `dialog`, `toast.info` to `toast.danger` |
+| Choices | Check box, radio, toggle, segmented, slider and spin box: off, on, focused, and disabled where there is such a state; a stepper; two check lists | `checkbox`, `radio`, `toggle`, `segmented`, `slider`, `spinBox`, `stepper`, `checkList`, and their template `choice` |
+
+The boxes and toasts follow the colours while you change them: nothing is open, nothing has to be closed. The buttons under them open a real message box of each kind, a confirm, an input box, a toast, a tooltip and a dropdown menu.
+
+When you pick one of these parts in the list, the tab with its sample opens. A tab that shows the part already stays open.
 
 The program registers the draft as the theme `_draft` and switches to it after every change. Its own menu bar, key row and dialogs are the preview too.
 
@@ -85,7 +97,24 @@ The main theme is the 35 roles, and they are always all set. Parts are sparse: a
 
 Example: set only `menubar.bg` to `#202040`. The file gets `"parts": {"menubar": {"bg": "#202040"}}`. Every other slot of every part inherits, and the menu bar text, selection and hint colours still follow `text`, `selBg` and `textDim`. Inherit (F8) on `menubar.bg` removes the slot again.
 
-The list shows an inherited slot as "inherited" and a part with its count of own slots.
+A message box, a toast and a log line have a part for each kind, such as `dialog.danger`; `checkbox`, `radio` and `toggle` follow `choice`; `checkList` follows `list` and `spinBox` follows `input`. The part that another follows is its template: the list names it beside the part ("like dialog"). A colour is looked for in this order: the theme's value for the part, the theme's value for the template, the part's own default, the template's default.
+
+The list shows an inherited slot as "inherited" with the role, or as "from" with the template when the theme sets the slot there, and a part with its count of own slots.
+
+### Slots that paint nothing
+
+A part has every slot of its template, also the ones its widget never paints. They can be set, and the list marks them with `×`:
+
+| Part | Slots |
+| --- | --- |
+| `dialog.info` to `dialog.danger` | `muted`, `label`, `accent`, `hotkey`, `divider`, `listBg`, `selBg`, `selFg` |
+| `log.info` to `log.danger` | `border`, `borderFocus`, `title` |
+| `radio` | `disabled` |
+| `toggle` | `fg`, `focusFg`, `mark`, `disabled` |
+| `checkList` | `match` |
+| `spinBox` | `caret`, `muted`, `selBg`, `selFg`, `label` |
+
+The `fg` of `dialog.info` to `dialog.danger` colours blank cells only; the text of a box is `dim`.
 
 ## Keys and menus
 
@@ -105,12 +134,12 @@ The list shows an inherited slot as "inherited" and a part with its count of own
 | Ctrl+N | New theme from another |
 | Ctrl+O | Open a theme or a theme file |
 | Ctrl+F | Filter the list |
-| Alt+1 to Alt+5 | The tabs Page, Form, Windows, Text, Dialog |
+| Alt+1 to Alt+6 | The tabs Page, Form, Windows, Text, Dialog, Choices |
 | Ctrl+Q or Ctrl+C | Quit; unsaved changes ask Save, Discard or Cancel |
 
 In the colour editor type a hex value (`#rgb`, `#rrggbb`) or a role name and press Enter, or move the R, G and B sliders (arrows: 1, Page Up and Page Down: 16).
 
-Menu Theme: New from, Open, Save, Save as, Use as default, Check, Remove all parts, Quit. Menu Edit: Undo, Redo, Edit colour, Same as role, Inherit, Copy colour, Paste colour. Menu View: Start theme / draft, Filter the list, and the five example tabs.
+Menu ≡: Help, Theme (opens another theme, as Open does), Language, FPS counter, Uncapped frame rate, About, Quit. Menu Theme: New from, Open, Save, Save as, Use as default, Check, Remove all parts, Quit. Menu Edit: Undo, Redo, Edit colour, Same as role, Inherit, Copy colour, Paste colour. Menu View: Start theme / draft, Filter the list, and the six example tabs.
 
 F9 is a view only: the start theme can be shown at any time, because a draft can become unreadable. Any edit shows the draft again.
 
@@ -143,14 +172,15 @@ Theme > Use as default writes the key `theme` of the config file (`$CONUI_CONFIG
 | --- | --- |
 | ERROR: the key is not valid | The key is not `[a-z0-9][a-z0-9_-]*`, or is longer than 40 characters. |
 | ERROR: the name is empty | The name that the theme pickers show is missing. |
-| WARN: text A on B has a contrast of N (under 3.0) | A pair of colours that carries text is under a WCAG contrast of 3.0. The finding lists every place that paints the pair: role pairs such as `text` on `winBg`, the dialog title, the window bar, and the `fg` on `bg` of each part. |
+| WARN: text A on B has a contrast of N (under 3.0) | A pair of colours that carries text is under a WCAG contrast of 3.0. The finding lists every place that paints the pair: role pairs such as `text` on `winBg`, the dialog title, the window bar, and the `fg` on `bg` of each part that paints both. For a message box of a kind the pairs are `dim` on `bg` (its text) and `titleFg` on `titleBg`. |
 | WARN: X and Y do not differ | Two surfaces that should differ are under a contrast of 1.15: the menu bar and the window background, the table head and the table rows. |
 | WARN: the part P is not in the catalogue; it is kept | The file holds a part that the framework does not list. It is saved as it is. |
 
 ## Limits
 
 - The keys F6, F8 and F9 of the program are not passed to the Windows example.
-- Widgets outside the catalogue (check boxes, radio buttons, sliders, labels) follow the 35 roles only.
+- Widgets outside the catalogue (labels, badges) follow the 35 roles only.
+- The input box, the list to choose from and the dropdown menu have no sample in place: open them with the buttons on the Dialog tab (the list to choose from: F4 or Theme > Open). The slots `muted`, `label`, `accent`, `hotkey`, `divider`, `listBg`, `selBg` and `selFg` of `dialog` paint in such boxes only.
 - The system theme picker of the framework is not in this program.
 - The look in 256-colour terminals and the mouse on a real terminal were not tested.
 - The text is English only.

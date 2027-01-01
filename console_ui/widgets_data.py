@@ -162,7 +162,9 @@ class Tree(_ListNav):
       the provider before expansion is that an unvisited node is drawn with
       ``▸`` even if it turns out to be a leaf — expanding it once resolves the
       marker to blank. With ``lazy=False`` the provider is called on every
-      relayout, so the markers are always exact and live data is picked up.
+      relayout, so the markers are always exact and live data is picked up;
+      that is slow for a large tree. ``reload(node)`` tells a lazy one that
+      the children of a node are others now.
 
     Keys: ``↑/↓`` move the selection (fires ``on_select(node, app)``),
     ``←`` collapses (or steps to the parent when already collapsed), ``→``
@@ -245,11 +247,20 @@ class Tree(_ListNav):
         self._rows_ver += 1
         super().invalidate(app)
 
+    def reload(self, node, app=None):
+        """The children of ``node`` are others now. ``lazy`` keeps those it
+        got before: an open node is asked for them again, a closed one is as
+        if it had never been opened. Nothing else is asked for."""
+        k = id(node)
+        if self._kids.pop(k, None) is not None and self._expanded.get(k):
+            self._kids[k] = self._raw_children(node)
+        self.invalidate(app)
+
     def rows(self):
         """Flattened visible rows: list of ``(node, depth, marker)``.
 
         With ``lazy`` on, the flattening is cached until an expand/collapse,
-        ``invalidate()`` or a change to the ``roots`` list; with ``lazy`` off
+        ``reload()``, ``invalidate()`` or a change to the ``roots`` list; with ``lazy`` off
         the provider is consulted on every call, as documented."""
         if self.lazy:
             key = (self._rows_ver, len(self.roots), tuple(map(id, self.roots)))

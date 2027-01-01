@@ -4,6 +4,8 @@ import re
 import struct
 from collections import namedtuple
 
+from console_ui.imagefmt import is_svg
+
 #: Width and height are 0 while the first bytes do not tell them.
 PictureInfo = namedtuple("PictureInfo", "format width height")
 
@@ -18,13 +20,19 @@ _AFTER_SCAN = re.compile(rb"\xff[^\0\xff\xd0-\xd7]")
 
 
 def _jpeg_segments(data):
-    """Yield (marker, offset of its length, length) as the decoder walks."""
+    """Yield (marker, offset of its length, length) as the decoder walks.
+
+    Marker 0 is the last one: outside a scan the decoder refuses it.
+    """
     pos = 2
     while True:
         found = _MARKER.match(data, pos)
         if not found or found[1] == b"\xd9":
             return
         marker, pos = found[1][0], found.end()
+        if marker == 0:
+            yield marker, pos, 0
+            return
         if marker == 0x01 or 0xD0 <= marker <= 0xD7:
             yield marker, pos, 0
             continue
@@ -83,6 +91,8 @@ def probe(sample, size):
         need = width * height * (3 if color else 1) * (2 if top > 255 else 1)
         if 0 < top < 65536 and 0 < need == size - found.end():
             return PictureInfo("PPM" if color else "PGM", width, height)
+    if is_svg(sample):
+        return PictureInfo("SVG", 0, 0)
     return None
 
 
@@ -106,6 +116,9 @@ _KEY_COST = 0.35
 _CODE_COST = 0.25, 0.003
 _FF_COST = 0.2
 _TABLE_COST = 0.12
+#: An SVG has no size here, and what its elements cost only its module can tell.
+#: This is reading them, per MiB. The module stops at the time it is given.
+_SVG_COST = 0.2
 _PNG_CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
 
 
@@ -167,7 +180,12 @@ def _jpeg_extra(data):
     marks = data.count(b"\xff")
     if marks - data.count(b"\xff\0") > MAX_BLOCKS:
         return float("inf")
-    tables = sum(n for marker, _, n in _jpeg_segments(data) if marker in (0xC4, 0xDB))
+    tables = 0
+    for count, (marker, _, length) in enumerate(_jpeg_segments(data)):
+        if marker == 0 or count > MAX_BLOCKS:
+            return float("inf")
+        if marker in (0xC4, 0xDB):
+            tables += length
     return marks * _FF_COST / 1e6 + tables * _TABLE_COST / 1048576
 
 
@@ -181,6 +199,10 @@ def decode_seconds(data, size, compiled):
         # The whole file is no picture, although its beginning was one.
         return 0 if len(data) < size else float("inf")
     kind, width, height = info
+    if kind == "SVG":
+        return size / 1048576 * _SVG_COST
+    if len(data) >= size and not (width and height):
+        return float("inf")  # No size, so nothing here bounds the work.
 
     def cost(name, pixels, rows=0, weight=0):
         per_pixel, per_row, per_mib = _COSTS[name][bool(compiled)]

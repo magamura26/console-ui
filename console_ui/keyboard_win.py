@@ -42,6 +42,9 @@ from .keyboard import PUMP_MAX, _coalesce_append
 from .keyboard import inline_layout, inline_reanchor, inline_restore, inline_rows
 from .keyboard import MOD_ALT, MOD_CTRL, MOD_SHIFT, _with_mods
 from .keyboard import _extended, _keypad, _mod_events, _mods_held   # the opt-in switches
+from .keyboard import ANSWER_HOLD, ANSWER_WAIT, _ANSWER, _BROKEN, _attributes, _esc_grace, _is_part
+from .keyboard import _note_answer, _noted, _open
+from .keyboard import _outstanding, _sink, _start_sink, _sunk, _too_long
 from .keynames import BACKSLASH_BYTE, CTRL_BACKSLASH, control_key, modified
 from . import termsize
 from . import _lazy
@@ -740,6 +743,8 @@ class ConsoleRawMode(_ScreenModes):
         _eof[0] = False
         if not self.plain:
             _pending.clear()
+            _held.clear()
+            _sink[0] = ""
         try:
             self._enter_output(vt)
         except BaseException:
@@ -747,8 +752,15 @@ class ConsoleRawMode(_ScreenModes):
             raise
         return self
 
+    #: An answer of the terminal still outstanding at exit is waited for this
+    #: long after the question, so that it does not end up at the prompt.
+    LATE_ANSWER_WAIT = 0.3
+
     def __exit__(self, *exc):
         try:
+            while (_attributes[0] is not None and _outstanding()
+                   and time.monotonic() < _attributes[0] + self.LATE_ANSWER_WAIT):
+                console_read_key(timeout=0.02)
             self._exit_output()
         finally:
             self._restore()          # SetConsoleMode runs even if the write fails
@@ -812,6 +824,109 @@ def _mods_event(rec):
         return None
     _mods_held[0] = bits
     return ("MODS", bits)
+
+
+# ---------------------------------------------------------------------------
+# The answers of the terminal (see keyboard.py). The console puts one into the
+# input buffer as key records, one character each. While an answer is
+# outstanding (and only then) the characters that may be the beginning of one
+# are held back in ``_held``; a whole answer is kept by ``_note_answer`` and
+# reported to nobody, and when another character shows that it was none, the
+# events held back are handed on in their order. What is broken or broke off
+# is dropped. An ESC, ESC [ or ESC _ that nothing follows is released after
+# ``_esc_grace()`` seconds, an ESC as the Escape key; the entries left in its
+# place keep the rest of an answer from being read as typed text.
+#
+# A console between the program and the terminal (ConPTY) takes a kitty answer
+# apart itself: its text is lost, and the ESC \ at its end arrives as the key
+# Alt+\, or as the keys the layout needs for that character with the left Alt.
+# For KITTY_END_WAIT seconds after the question that key is not typed text.
+# ---------------------------------------------------------------------------
+KITTY_END_WAIT = 10.0
+_held = []                      # [(character, event or None), ...]
+_held_at = [0.0, 0.0]           # when the last one came, and the first
+
+
+def _kitty_end(ch, state):
+    """Whether the character ``ch`` of a key press with the control key state
+    ``state`` is all that is left of a kitty answer. Then it has come."""
+    if (ch != "\\" or not state & _LEFT_ALT or "kitty" not in _open
+            or time.monotonic() - _attributes[0] > KITTY_END_WAIT):
+        return False
+    _open.discard("kitty")
+    return True
+
+
+def _sift(ch, ev):
+    """The events to report for the character ``ch`` of a key press that
+    decodes to ``ev``, while an answer is outstanding."""
+    if _sink[0] and _sunk(ch):
+        return []
+    text = "".join(c for c, _e in _held) + ch
+    if text[0] != "\x1b":
+        return [ev] if ev is not None else []
+    m = _ANSWER.match(text)
+    if m:
+        _held.clear()
+        _note_answer(m)
+        return []
+    now = time.monotonic()
+    reported = bool(_held) and _held[0][1] is None
+    paused = len(_held) > 2 and (now - _held_at[0] > ANSWER_WAIT
+                                 or now - _held_at[1] > ANSWER_HOLD)
+    out = []
+    if not paused and _BROKEN.match(text):
+        _held.clear()
+        _start_sink(text)
+        return out
+    if not _is_part(text, reported or paused):
+        if len(_held) > 2 and not reported and (paused or text[1] == "_"):
+            # An answer that broke off: never typed text. An ESC at its end
+            # begins something new.
+            last = _held[-1]
+            _held.clear()
+            if last[0] == "\x1b":
+                _held.append(last)
+                _held_at[:] = [now, now]
+            return _sift(ch, ev)
+        out = _release()
+        if ch != "\x1b":
+            return out + ([ev] if ev is not None else [])
+    elif _too_long(text):
+        _held.clear()
+        _start_sink(text)
+        return out
+    if not _held:
+        _held_at[1] = now
+    _held.append((ch, ev))
+    _held_at[0] = now
+    return out
+
+
+def _release():
+    """The events held back, which are no answer."""
+    out = [e for _c, e in _held if e is not None]
+    _held.clear()
+    return out
+
+
+def _held_left():
+    """Seconds until what is held back has to be released, or None when
+    nothing is (an ESC already reported is no event any more), or when it is
+    certain to be of an answer: nobody types ESC [ ? at that speed."""
+    fresh = sum(e is not None for _c, e in _held)
+    if not fresh or len(_held) > 2 and fresh > 1:
+        return None
+    return max(0.0, _held_at[0] + _esc_grace() - time.monotonic())
+
+
+def _expire():
+    """Release what is held back: nothing followed it in time."""
+    said = "".join(c for c, _e in _held)
+    first = all(e is not None for _c, e in _held)
+    _pending.extend(_release())
+    if first and _outstanding():
+        _held.extend((c, None) for c in said)
 
 
 # Records per ReadConsoleInputW call. One array of this many INPUT_RECORDs
@@ -1046,6 +1161,21 @@ def console_read_key(fd=None, timeout=None):
     deadline = None if timeout is None else (time.monotonic() + timeout)
     arr, ptr, n = _records(b)
     while True:
+        # Characters held back (see _sift) shorten the wait to their release.
+        held = _held_left() if _held else None
+        if held == 0.0:
+            _expire()
+            if _pending:
+                return _pending.popleft()
+            continue
+        if held is not None and timeout != 0:
+            end = time.monotonic() + held
+            if deadline is None or end < deadline:
+                got = wait_input(h, int(held * 1000) + 1)
+                if got == WAIT_WOKEN:
+                    return None
+                if got == WAIT_TIMEOUT:
+                    continue
         if _wake_state["armed"] and timeout != 0:
             # Wait on the console and the wake event together: wake() (from
             # App.post in another thread) returns the read empty at once.
@@ -1072,16 +1202,27 @@ def console_read_key(fd=None, timeout=None):
         count = n.value
         if count == 0:
             return None
+        due, noted = _attributes[0] is not None and _outstanding(), _noted[0]
         for i in range(min(count, READ_BATCH)):
             if _mod_events[0]:
                 ev = _mods_event(arr[i])         # before the key it belongs to
                 if ev is not None:
                     _pending.append(ev)
             ev = _decode_record(arr[i])
+            if due and arr[i].EventType == _KEY_EVENT:
+                key = arr[i].Event.KeyEvent
+                if key.bKeyDown and key.UnicodeChar not in ("", "\0"):
+                    if _kitty_end(key.UnicodeChar, key.dwControlKeyState):
+                        continue
+                    _pending.extend(_sift(key.UnicodeChar, ev))
+                    due = _outstanding() or bool(_held)
+                    continue
             if ev is not None:
                 _pending.append(ev)
         if _pending:
             return _pending.popleft()
+        if _noted[0] != noted:
+            return None                 # an answer came: the app looks at it
         # else: nothing reportable in that batch — read the next one
 
 

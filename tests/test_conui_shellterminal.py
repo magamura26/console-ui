@@ -57,6 +57,12 @@ def _py(code):
     return [sys.executable, "-u", "-c", code]
 
 
+def _one_py(code):
+    """As ``_py``, but one process. On Windows the ``python.exe`` of a virtual
+    environment only starts the real one and waits for it: that makes two."""
+    return [getattr(sys, "_base_executable", None) or sys.executable, "-u", "-c", code]
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         patch = mock.patch.object(keyboard, "RawMode", _RawStub)
@@ -151,6 +157,51 @@ class Shell(Base):
         self.assertFalse(term.running)
         self.assertIsNone(term.error)
         self.assertIsInstance(term.view, TerminalView)
+
+    def test_drain_reads_what_came_without_the_loop(self):
+        term = self.start([sys.executable, "-c", "print('he' + 're', flush=True); input()"])
+        vt = term.view.source.vt
+        end = time.monotonic() + LIMIT
+        while "here" not in vt.text_range(0, 0, ROWS, COLS) and time.monotonic() < end:
+            time.sleep(0.01)            # the loop of the app does not run
+            term.drain()
+        self.assertIn("here", vt.text_range(0, 0, ROWS, COLS))
+        term.close()
+        term.drain()                    # nothing to read any more
+
+    def test_whether_the_program_has_started_another(self):
+        code = ("import subprocess, sys\n"
+                "def one(): return subprocess.Popen([sys.executable, '-c', 'input()'], "
+                "stdin=subprocess.PIPE)\n"
+                "input(); kids = [one() for _ in range(3)]; print('three', flush=True)\n"
+                "input(); [k.communicate() for k in kids]; print('none', flush=True); input()")
+        term = self.start(_one_py(code))
+        if not WINDOWS:
+            self.assertIsNone(term.alone())
+            return
+        self.assertIs(term.alone(), True)
+
+        def script():
+            for word, alone in (("three", False), ("none", True)):
+                term.send_key("ENTER")
+                yield lambda word=word: word in self.text(term.view)
+                self.assertIs(term.alone(), alone)
+            term.send_key("ENTER")
+            yield lambda: self.exits
+        self.drive(script())
+        self.assertIsNone(term.alone())
+
+    @unittest.skipUnless(WINDOWS, "a job object")
+    def test_what_cannot_be_told_is_none(self):
+        from console_ui import _conpty
+        with mock.patch.object(_conpty, "_job", lambda process: None):
+            term = self.start(_py("input()"))
+        self.assertIsNone(term.alone())
+        term = self.start(_one_py("input()"))
+        with mock.patch.object(_conpty._api, "QueryInformationJobObject", return_value=0), \
+                mock.patch.object(_conpty.C, "get_last_error", return_value=5):
+            self.assertIsNone(term.alone())
+        self.assertIs(term.alone(), True)
 
     def test_the_last_output_is_shown_before_the_exit_is_reported(self):
         for i in range(5):

@@ -259,15 +259,33 @@ class _Panel:
 
 class _PopupMenu:
     """The modal behind ``popup_menu``. ``hot=False`` takes labels as plain
-    text and ``min_w`` widens the box: what a form's drop-down list needs."""
+    text and ``min_w`` widens the box: what a form's drop-down list needs.
 
-    def __init__(self, app, x, y, items, hot=True, min_w=14, max_rows=None, above=None):
+    ``typed(ev)`` (off by default) is for a list that belongs to a text field:
+    it gets every key that is no list key, every printable character and every
+    paste, and returns what ``handle`` returns. It may change the rows with
+    ``set_items``; a list without rows stays open until ``over`` is set."""
+
+    def __init__(self, app, x, y, items, hot=True, min_w=14, max_rows=None, above=None,
+                 typed=None):
         self.app, self.x, self.y = app, x, y
         self.min_w = min_w
         self.max_rows, self.above = max_rows, above
         self.hot = hot
+        self.typed, self.over = typed, False
         self.main = _Panel(self._items(items, 0), hot)
         self.sub = None
+
+    def set_items(self, items):
+        """Other rows. The highlight stays on its item, if that is still one
+        of them."""
+        old = self.main
+        item = old.items[old.sel] if old.sel >= 0 else None
+        self.main, self.sub = _Panel(self._items(items, 0), self.hot), None
+        for i, it in enumerate(self.main.items):
+            if it == item and self.main.pickable(i):
+                self.main.sel = i
+                break
 
     def _items(self, items, depth):
         items = [{"sep": True} if it is None or it == "-" else it for it in items]
@@ -324,17 +342,25 @@ class _PopupMenu:
             if self.sub is not None:
                 self.sub.draw(scr, pal, True)
 
+        if self.typed is not None:
+            return self.app.modal(self.handle, draw, finished=lambda: self.over)
         return self.app.modal(self.handle, draw)
 
     def handle(self, ev):
         app = self.app
         cont = app._CONTINUE
         self.place(app.screen)
-        if isinstance(ev, tuple):
+        if isinstance(ev, tuple) and (self.typed is None or ev[0] != "PASTE"):
             return self.mouse(ev)
         from .dialogs import list_id
         panel = self.sub if self.sub is not None else self.main
         aid = list_id(app, ev)
+        if self.typed is not None:
+            if isinstance(ev, tuple) or len(ev) == 1 or (
+                    aid is None and ev not in ("HOME", "END", "ESCAPE", "CTRL_Q", "CTRL_C")):
+                return self.typed(ev)
+            if not panel.items and ev not in ("ESCAPE", "CTRL_Q", "CTRL_C"):
+                return cont
         if aid == "list.down":
             panel.step(1)
         elif aid == "list.up":

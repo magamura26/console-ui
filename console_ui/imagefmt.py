@@ -16,7 +16,17 @@ JPEG        baseline (and extended sequential) Huffman, 8 bit, greyscale
             refused with a message that says so.
 BMP         uncompressed 24- and 32-bit, either row order.
 PNM         binary PGM (``P5``) and PPM (``P6``).
+SVG         only with the optional compiled module ``console_ui_svg``
+            (distribution ``console-ui-svg``), else ``ImageError("SVG
+            needs the module console-ui-svg")``. Not ``.svgz``.
 ==========  ==========================================================
+
+An SVG has no pixels of its own. It is drawn at the size it names, or with
+``size=(w, h)`` as large as goes into that box, and comes as a ``Drawing``: a
+``Bitmap`` that ``at(w, h)`` draws anew at another size. Nothing the file
+names is opened: no other file, no address, no font. The drawing runs in a
+helper process, which starts with the first SVG and ends after five minutes
+without one, or with the app (see ``_svg``). A file that breaks it is refused.
 
 ``load()`` gives the first frame of a GIF; ``load_frames()`` gives every
 frame as ``(Bitmap, delay_seconds)``, each already composed on the canvas.
@@ -26,15 +36,23 @@ raises ``ImageError`` for a file it cannot use, whatever is wrong with it,
 and refuses a picture of more than ``MAX_PIXELS`` pixels before it
 allocates anything for it.
 
-Everything here is plain Python. Decoding a megapixel PNG takes from a few
-hundredths of a second (rows filtered "none" or "up") to about 0.7 s (every
-row "Paeth"), a megapixel JPEG one to two seconds; scaling one to a
+A file can still be slow to read, on purpose or not. ``deadline=``, a
+``time.monotonic()`` value, bounds that: once it is past, the decoder
+raises ``ImageError("picture takes too long to decode")``. It looks at the
+clock between steps, so it may run over by one step, the longest being one
+call of the compiled JPEG scan (about half a second at ``MAX_PIXELS``).
+
+Everything here but the SVG is plain Python. Decoding a megapixel PNG takes
+from a few hundredths of a second (rows filtered "none" or "up") to about
+0.7 s (every row "Paeth"), a megapixel JPEG one to two seconds; scaling one to a
 screenful takes about 0.05 s and is done once per target size (see
 ``Bitmap.scaled``). For a large picture, load it off the UI thread
 (``App.run_worker``) and hand the ``Bitmap`` over.
 """
 import os
+import re
 import struct
+import time
 import zlib
 
 from . import _accel
@@ -44,7 +62,8 @@ from . import _accel
 #: Python".
 _core = _accel.core
 
-__all__ = ["Bitmap", "ImageError", "MAX_PIXELS", "MAX_FRAMES", "load", "load_frames", "decode",
+__all__ = ["Bitmap", "Drawing", "ImageError", "MAX_PIXELS", "MAX_FRAMES", "load", "load_frames",
+           "decode", "decode_svg", "is_svg",
            "decode_png", "decode_gif", "decode_gif_frames", "decode_jpeg",
            "decode_bmp", "decode_pnm", "encode_png"]
 
@@ -65,9 +84,26 @@ class ImageError(ValueError):
     file's own bytes (a chunk name, a path) and it gets drawn on a
     terminal, where a stray escape sequence would be executed."""
 
+    #: Is it only that the helper process for SVG has not come up yet? Then
+    #: nothing is wrong with the file, and the same call can be made again.
+    starting = False
+
     def __init__(self, message=""):
         super().__init__("".join(c if 32 <= ord(c) < 127 else "?"
                                  for c in str(message)))
+
+
+def _check_time(deadline):
+    """Raise when ``deadline`` (``time.monotonic()``, or None) is past."""
+    if deadline is not None and time.monotonic() >= deadline:
+        raise ImageError("picture takes too long to decode")
+
+
+def _bands(n, deadline, step=65536):
+    """``(lo, hi)`` pieces of ``range(n)``, the clock checked before each."""
+    for lo in range(0, n, step):
+        _check_time(deadline)
+        yield lo, min(n, lo + step)
 
 
 def _check_size(w, h):
@@ -121,18 +157,31 @@ class Bitmap:
                       b"".join(d[(yy * sw + x0) * 4:(yy * sw + x1) * 4]
                                for yy in range(y0, y1)))
 
-    def _premultiplied(self):
+    #: What of the file is not in the picture, and whether drawing it anew takes
+    #: too long; only a ``Drawing`` says more than this. What keeps something it
+    #: made of ``at()`` makes it anew when ``turn`` is another number.
+    note, slow, turn = "", False, 0
+
+    def at(self, w, h, *, deadline=None):
+        """The bitmap to make a picture of ``w`` x ``h`` pixels from: this
+        one. A ``Drawing`` has more to give."""
+        return self
+
+    def _premultiplied(self, deadline=None):
         """``data`` with colour multiplied by alpha, computed once."""
         if self._pm is None:
             d = self.data
             a = d[3::4]
             pm = bytearray(d)
-            for c in (0, 1, 2):
-                pm[c::4] = bytes((v * al + 127) // 255 for v, al in zip(d[c::4], a))
+            for lo, hi in _bands(len(a), deadline):
+                part = d[lo * 4:hi * 4]
+                for c in (0, 1, 2):
+                    pm[lo * 4 + c:hi * 4:4] = bytes(
+                        (v * al + 127) // 255 for v, al in zip(part[c::4], a[lo:hi]))
             self._pm = bytes(pm)
         return self._pm
 
-    def scaled(self, tw, th):
+    def scaled(self, tw, th, *, deadline=None):
         """This picture at ``tw`` x ``th`` pixels.
 
         Shrinking averages: target pixel ``i`` covers source pixels
@@ -142,26 +191,30 @@ class Bitmap:
 
         Cost is about ``4 * min(tw * h, w * th)`` slice sums, not one step
         per source pixel, but it is still Python: keep the result (the
-        ``Image`` widget does) rather than scaling every frame."""
+        ``Image`` widget does) rather than scaling every frame.
+        ``deadline`` as for ``load``."""
         tw, th = max(0, int(tw)), max(0, int(th))
         sw, sh = self.w, self.h
         if (tw, th) == (sw, sh):
             return self
         if not tw or not th or not sw or not sh:
             return Bitmap(tw, th, bytes(tw * th * 4))
+        _check_time(deadline)
         solid = self.opaque()
         if _core is not None:
             return Bitmap(tw, th, _core.scale_rgba(self.data, sw, sh, tw, th, solid))
-        src = self.data if solid else self._premultiplied()
+        src = self.data if solid else self._premultiplied(deadline)
         if tw * sh <= sw * th:
-            mid, nx = _squeeze_x(src, sw, sh, tw)
-            sums, ny = _squeeze_y(mid, tw, sh, th)
+            mid, nx = _squeeze_x(src, sw, sh, tw, deadline)
+            sums, ny = _squeeze_y(mid, tw, sh, th, deadline)
         else:
-            mid, ny = _squeeze_y(src, sw, sh, th)
-            sums, nx = _squeeze_x(mid, sw, th, tw)
+            mid, ny = _squeeze_y(src, sw, sh, th, deadline)
+            sums, nx = _squeeze_x(mid, sw, th, tw, deadline)
         out = bytearray(tw * th * 4)
         i = 0
         for y in range(th):
+            if deadline is not None:
+                _check_time(deadline)
             rows = ny[y]
             for x in range(tw):
                 n = nx[x] * rows
@@ -186,7 +239,7 @@ def _spans(src, dst):
             for i in range(dst)]
 
 
-def _squeeze_x(buf, w, h, tw):
+def _squeeze_x(buf, w, h, tw, deadline=None):
     """Sum ``buf`` (``w`` x ``h`` pixels of 4 values) across each target
     column's span. Returns the ``tw`` x ``h`` sums and the span widths."""
     spans = _spans(w, tw)
@@ -194,6 +247,8 @@ def _squeeze_x(buf, w, h, tw):
     add, extend = out.append, out.extend
     row = w * 4
     for y in range(h):
+        if deadline is not None:
+            _check_time(deadline)
         base = y * row
         for lo, hi in spans:
             a, b = base + lo * 4, base + hi * 4
@@ -207,7 +262,7 @@ def _squeeze_x(buf, w, h, tw):
     return out, [hi - lo for lo, hi in spans]
 
 
-def _squeeze_y(buf, w, h, th):
+def _squeeze_y(buf, w, h, th, deadline=None):
     """Sum ``buf`` down each target row's span. Returns the ``w`` x ``th``
     sums and the span heights."""
     spans = _spans(h, th)
@@ -219,8 +274,9 @@ def _squeeze_y(buf, w, h, th):
         if hi - lo == 1:
             extend(buf[a:b])
         else:
-            for k in range(row):
-                add(sum(buf[a + k:b:row]))
+            for start, stop in _bands(row, deadline, 1024):
+                for k in range(start, stop):
+                    add(sum(buf[a + k:b:row]))
     return out, [hi - lo for lo, hi in spans]
 
 
@@ -243,10 +299,38 @@ def _unpack_table(depth, scale):
     return table
 
 
-def _unfilter(raw, h, rowbytes, bpp):
+#: With a deadline the compiled kernel gets the rows in bands of this many
+#: bytes. One call for a whole picture can take more than a second.
+_BAND = 16 << 20
+
+
+def _unfilter_bands(raw, h, rowbytes, bpp, deadline):
+    """``_unfilter`` by the compiled kernel, band after band, or None. The
+    last row of a band goes in front of the next one as an unfiltered row."""
+    step = rowbytes + 1
+    count = max(1, _BAND // step)
+    out = bytearray()
+    for y, end in _bands(h, deadline, count):
+        above = b"\0" + bytes(out[-rowbytes:]) if y else b""
+        r = _core.png_unfilter(above + raw[y * step:end * step], end - y + bool(y),
+                               rowbytes, bpp)
+        if type(r) is not bytearray:
+            return None                     # Python says what is wrong, and where
+        out += r[rowbytes:] if y else r
+    return out
+
+
+def _unfilter(raw, h, rowbytes, bpp, deadline=None):
     """Undo the per-row PNG filters. ``raw`` is ``h`` rows of one filter
     byte plus ``rowbytes``; returns the rows joined, filter bytes gone."""
-    if _core is not None:
+    if _core is not None and deadline is not None and h * rowbytes > _BAND:
+        r = _unfilter_bands(raw, h, rowbytes, bpp, deadline)
+        if r is not None:
+            return r
+        for y, ft in enumerate(raw[:h * (rowbytes + 1):rowbytes + 1]):
+            if ft > 4:
+                raise ImageError("PNG row %d has filter type %d" % (y, ft))
+    elif _core is not None:
         r = _core.png_unfilter(raw, h, rowbytes, bpp)
         if type(r) is bytearray:
             return r
@@ -258,16 +342,23 @@ def _unfilter(raw, h, rowbytes, bpp):
     # even and the odd bytes separately keeps a carry out of its neighbour.
     even = int.from_bytes(bytes([0, 255] * ((rowbytes + 1) // 2))[-rowbytes:], "big")
     odd = int.from_bytes(bytes([255, 0] * ((rowbytes + 1) // 2))[-rowbytes:], "big")
+    # A row is one range, unless it is so long that the clock would wait.
+    parts = [range(lo, min(rowbytes, lo + 65536)) for lo in range(bpp, rowbytes, 65536)]
     pos = 0
     for y in range(h):
+        if deadline is not None and not y & 63:
+            _check_time(deadline)
         ft = raw[pos]
         line = bytearray(raw[pos + 1:pos + 1 + rowbytes])
         pos += 1 + rowbytes
         if ft == 0:
             pass
         elif ft == 1:
-            for i in range(bpp, rowbytes):
-                line[i] = (line[i] + line[i - bpp]) & 255
+            for part in parts:
+                if deadline is not None:
+                    _check_time(deadline)
+                for i in part:
+                    line[i] = (line[i] + line[i - bpp]) & 255
         elif ft == 2:
             a, b = int.from_bytes(line, "big"), int.from_bytes(prev, "big")
             line = bytearray(((((a & even) + (b & even)) & even)
@@ -276,22 +367,28 @@ def _unfilter(raw, h, rowbytes, bpp):
         elif ft == 3:
             for i in range(min(bpp, rowbytes)):
                 line[i] = (line[i] + (prev[i] >> 1)) & 255
-            for i in range(bpp, rowbytes):
-                line[i] = (line[i] + ((line[i - bpp] + prev[i]) >> 1)) & 255
+            for part in parts:
+                if deadline is not None:
+                    _check_time(deadline)
+                for i in part:
+                    line[i] = (line[i] + ((line[i - bpp] + prev[i]) >> 1)) & 255
         elif ft == 4:
             for i in range(min(bpp, rowbytes)):
                 line[i] = (line[i] + prev[i]) & 255
-            for i in range(bpp, rowbytes):
-                a, b, c = line[i - bpp], prev[i], prev[i - bpp]
-                p = a + b - c
-                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-                if pa <= pb and pa <= pc:
-                    pred = a
-                elif pb <= pc:
-                    pred = b
-                else:
-                    pred = c
-                line[i] = (line[i] + pred) & 255
+            for part in parts:
+                if deadline is not None:
+                    _check_time(deadline)
+                for i in part:
+                    a, b, c = line[i - bpp], prev[i], prev[i - bpp]
+                    p = a + b - c
+                    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                    if pa <= pb and pa <= pc:
+                        pred = a
+                    elif pb <= pc:
+                        pred = b
+                    else:
+                        pred = c
+                    line[i] = (line[i] + pred) & 255
         else:
             raise ImageError("PNG row %d has filter type %d" % (y, ft))
         out[y * rowbytes:(y + 1) * rowbytes] = line
@@ -302,9 +399,10 @@ def _unfilter(raw, h, rowbytes, bpp):
 def _guarded(fn):
     """Decoders walk untrusted bytes: whatever goes wrong inside one comes
     out as ``ImageError``."""
-    def decoder(data):
+    def decoder(data, *, deadline=None):
         try:
-            return fn(data)
+            _check_time(deadline)
+            return fn(data, deadline)
         except ImageError:
             raise
         except (struct.error, IndexError, ValueError, KeyError, zlib.error,
@@ -316,7 +414,7 @@ def _guarded(fn):
 
 
 @_guarded
-def decode_png(data):
+def decode_png(data, deadline):
     """A ``Bitmap`` from the bytes of a PNG file."""
     if data[:8] != _PNG_SIG:
         raise ImageError("not a PNG file")
@@ -324,6 +422,8 @@ def decode_png(data):
     idat = []
     pos, size = 8, len(data)
     while pos < size:
+        if deadline is not None:
+            _check_time(deadline)
         if pos + 12 > size:
             raise ImageError("truncated PNG file")
         length, kind = struct.unpack_from(">I4s", data, pos)
@@ -376,17 +476,21 @@ def decode_png(data):
     raw = zlib.decompressobj().decompress(b"".join(idat), need)
     if len(raw) < need:
         raise ImageError("PNG image data is truncated")
+    _check_time(deadline)
     if not interlace:
-        buf = _unfilter(raw, h, (w * channels * depth + 7) // 8, bpp)
-        return Bitmap(w, h, _png_rgba(buf, w, h, depth, ct, palette, trns))
+        buf = _unfilter(raw, h, (w * channels * depth + 7) // 8, bpp, deadline)
+        return Bitmap(w, h, _png_rgba(buf, w, h, depth, ct, palette, trns, deadline))
     out = bytearray(w * h * 4)
     pos = 0
     for (x0, y0, dx, dy, pw, ph), size in zip(passes, sizes):
-        buf = _unfilter(raw[pos:pos + size], ph, (pw * channels * depth + 7) // 8, bpp)
+        buf = _unfilter(raw[pos:pos + size], ph, (pw * channels * depth + 7) // 8, bpp,
+                        deadline)
         pos += size
-        part = _png_rgba(buf, pw, ph, depth, ct, palette, trns)
+        part = _png_rgba(buf, pw, ph, depth, ct, palette, trns, deadline)
         step, last = dx * 4, (pw - 1) * dx * 4 + 1
         for r in range(ph):
+            if deadline is not None and not r & 63:
+                _check_time(deadline)
             src = part[r * pw * 4:(r + 1) * pw * 4]
             base = ((y0 + r * dy) * w + x0) * 4
             for k in (0, 1, 2, 3):
@@ -398,8 +502,9 @@ _ADAM7 = ((0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4),
           (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2))
 
 
-def _png_rgba(buf, w, h, depth, ct, palette, trns):
+def _png_rgba(buf, w, h, depth, ct, palette, trns, deadline=None):
     """Unfiltered PNG scanlines (``w`` x ``h``) as RGBA bytes."""
+    _check_time(deadline)
     if depth == 16:
         buf, depth = buf[0::2], 8                # keep the high byte
         if trns and ct in (0, 2):
@@ -414,11 +519,12 @@ def _png_rgba(buf, w, h, depth, ct, palette, trns):
         out[0::4], out[1::4], out[2::4] = buf[0::3], buf[1::3], buf[2::3]
         if trns and len(trns) >= 3:
             key = bytes(trns[:3])
-            at = buf.find(key)
-            while at >= 0:
-                if at % 3 == 0:
-                    out[at // 3 * 4 + 3] = 0
-                at = buf.find(key, at + 1)
+            for lo, hi in _bands(n * 3, deadline, 3 * 32768):
+                at = buf.find(key, lo, hi)
+                while at >= 0:
+                    if at % 3 == 0:
+                        out[at // 3 * 4 + 3] = 0
+                    at = buf.find(key, at + 1, hi)
     elif ct == 4:
         g = buf[0::2]
         out[0::4] = out[1::4] = out[2::4] = g
@@ -429,7 +535,8 @@ def _png_rgba(buf, w, h, depth, ct, palette, trns):
             per_row = (w * depth + 7) // 8
             buf = b"".join(b"".join(map(table.__getitem__,
                                         buf[y * per_row:(y + 1) * per_row]))[:w]
-                           for y in range(h))
+                           for lo, hi in _bands(h, deadline, 256)
+                           for y in range(lo, hi))
         if ct == 0:
             out[0::4] = out[1::4] = out[2::4] = buf
             if trns:
@@ -455,7 +562,7 @@ def _png_rgba(buf, w, h, depth, ct, palette, trns):
 # --------------------------------------------------------------------------- #
 # GIF
 # --------------------------------------------------------------------------- #
-def _gif_lzw(data, min_code, count):
+def _gif_lzw(data, min_code, count, deadline=None):
     """``count`` colour indices from GIF LZW ``data``."""
     if _core is not None:
         r = _core.gif_lzw(data, min_code, count)
@@ -472,43 +579,46 @@ def _gif_lzw(data, min_code, count):
     out = bytearray()
     acc = bits = 0
     prev = None
-    for byte in data:
-        acc |= byte << bits
-        bits += 8
-        while bits >= size:
-            code = acc & mask
-            acc >>= size
-            bits -= size
-            if code == clear:
-                del table[clear + 2:]
-                size = min_code + 1
-                mask = (1 << size) - 1
-                prev = None
-                continue
-            if code == eoi:
-                bits = -1               # stop both loops
-                break
-            n = len(table)
-            if prev is None:
-                if code >= clear:
+    for lo, hi in _bands(len(data), deadline, 1024):
+        for byte in data[lo:hi]:
+            acc |= byte << bits
+            bits += 8
+            while bits >= size:
+                code = acc & mask
+                acc >>= size
+                bits -= size
+                if code == clear:
+                    del table[clear + 2:]
+                    size = min_code + 1
+                    mask = (1 << size) - 1
+                    prev = None
+                    continue
+                if code == eoi:
+                    bits = -1               # stop both loops
+                    break
+                n = len(table)
+                if prev is None:
+                    if code >= clear:
+                        raise ImageError("corrupt GIF image data")
+                    entry = table[code]
+                elif code < n:
+                    entry = table[code]
+                    if n < 4096:
+                        table.append(prev + entry[:1])
+                elif code == n and n < 4096:
+                    entry = prev + prev[:1]
+                    table.append(entry)
+                else:
                     raise ImageError("corrupt GIF image data")
-                entry = table[code]
-            elif code < n:
-                entry = table[code]
-                if n < 4096:
-                    table.append(prev + entry[:1])
-            elif code == n and n < 4096:
-                entry = prev + prev[:1]
-                table.append(entry)
-            else:
-                raise ImageError("corrupt GIF image data")
-            out += entry
-            prev = entry
-            if len(table) == mask + 1 and size < 12:
-                size += 1
-                mask = (1 << size) - 1
-            if len(out) >= count:
-                bits = -1
+                out += entry
+                prev = entry
+                if len(table) == mask + 1 and size < 12:
+                    size += 1
+                    mask = (1 << size) - 1
+                if len(out) >= count:
+                    bits = -1
+                    break
+            if bits < 0:
                 break
         if bits < 0:
             break
@@ -526,7 +636,25 @@ def _gif_table(data, pos, flags):
     return table, pos + size
 
 
-def _gif_frames(data, limit=None):
+def _gif_blocks(data, pos, chunks, deadline):
+    """The position behind the sub-blocks that start at ``pos``. Their
+    contents go to ``chunks`` unless that is None."""
+    size = len(data)
+    while True:
+        _check_time(deadline)
+        for _ in range(4096):
+            if pos >= size:
+                raise ImageError("truncated GIF file")
+            n = data[pos]
+            pos += 1
+            if n == 0:
+                return pos
+            if chunks is not None:
+                chunks.append(data[pos:pos + n])
+            pos += n
+
+
+def _gif_frames(data, limit=None, deadline=None):
     if data[:6] not in (b"GIF87a", b"GIF89a"):
         raise ImageError("not a GIF file")
     if len(data) < 13:
@@ -542,16 +670,9 @@ def _gif_frames(data, limit=None):
     delay, transparent, disposal = 0.0, None, 0
     size = len(data)
 
-    def skip_blocks(at):
-        while True:
-            if at >= size:
-                raise ImageError("truncated GIF file")
-            n = data[at]
-            at += 1 + n
-            if n == 0:
-                return at
-
     while True:
+        if deadline is not None:
+            _check_time(deadline)
         if pos >= size:
             raise ImageError("truncated GIF file")
         block = data[pos]
@@ -568,7 +689,7 @@ def _gif_frames(data, limit=None):
                 disposal = (packed >> 2) & 7
                 delay = hundredths / 100.0
                 transparent = index if packed & 1 else None
-            pos = skip_blocks(pos)
+            pos = _gif_blocks(data, pos, None, deadline)
             continue
         if block != 0x2C:
             raise ImageError("bad GIF block 0x%02x" % block)
@@ -584,17 +705,7 @@ def _gif_frames(data, limit=None):
         min_code = data[pos]
         pos += 1
         chunks = []
-        while True:
-            if pos >= size:
-                raise ImageError("truncated GIF file")
-            n = data[pos]
-            pos += 1
-            if n == 0:
-                break
-            if pos + n > size:
-                raise ImageError("truncated GIF file")
-            chunks.append(data[pos:pos + n])
-            pos += n
+        pos = _gif_blocks(data, pos, chunks, deadline)
         if fw == 0 or fh == 0:
             raise ImageError("GIF image has no pixels")
         if fw * fh > MAX_PIXELS:
@@ -607,7 +718,7 @@ def _gif_frames(data, limit=None):
                              % (4 * MAX_PIXELS))
         if len(frames) >= MAX_FRAMES:
             raise ImageError("GIF animation has more than %d frames" % MAX_FRAMES)
-        indices = _gif_lzw(b"".join(chunks), min_code, fw * fh)
+        indices = _gif_lzw(b"".join(chunks), min_code, fw * fh, deadline)
         if fflags & 0x40:                   # interlaced rows: 8/0, 8/4, 4/2, 2/1
             order = (list(range(0, fh, 8)) + list(range(4, fh, 8))
                      + list(range(2, fh, 4)) + list(range(1, fh, 2)))
@@ -620,9 +731,12 @@ def _gif_frames(data, limit=None):
         entries = len(table) // 3
         maps = [bytes(table[c:entries * 3:3]).ljust(256, b"\0") for c in (0, 1, 2)]
         vis_w = min(fw, w - left)           # the part that lands on the canvas
+        rest = 0 if vis_w > 4096 else 15    # rows between two looks at the clock
         for y in range(min(fh, h - top)):
             if vis_w <= 0:
                 break
+            if deadline is not None and not y & rest:
+                _check_time(deadline)
             row = rows[y][:vis_w]
             base = ((top + y) * w + left) * 4
             end = base + vis_w * 4
@@ -656,17 +770,17 @@ def _gif_frames(data, limit=None):
 
 
 @_guarded
-def decode_gif_frames(data):
+def decode_gif_frames(data, deadline):
     """Every frame of a GIF as ``[(Bitmap, delay_seconds), ...]``. Each
     bitmap is the whole canvas as it looks while that frame shows (earlier
     frames, transparency and disposal applied)."""
-    return _gif_frames(data)
+    return _gif_frames(data, deadline=deadline)
 
 
 @_guarded
-def decode_gif(data):
+def decode_gif(data, deadline):
     """A ``Bitmap`` of the first frame of a GIF file."""
-    return _gif_frames(data, limit=1)[0][0]
+    return _gif_frames(data, limit=1, deadline=deadline)[0][0]
 
 
 def encode_png(bitmap, level=6):
@@ -689,7 +803,7 @@ def encode_png(bitmap, level=6):
 # BMP
 # --------------------------------------------------------------------------- #
 @_guarded
-def decode_bmp(data):
+def decode_bmp(data, deadline):
     """A ``Bitmap`` from the bytes of a BMP file (uncompressed 24 / 32 bit)."""
     if data[:2] != b"BM" or len(data) < 54:
         raise ImageError("not a BMP file")
@@ -713,7 +827,9 @@ def decode_bmp(data):
     if offset < 14 + hsize or offset + stride * (h - 1) + used > len(data):
         raise ImageError("truncated BMP file")
     order = range(h) if top_down else range(h - 1, -1, -1)
-    buf = b"".join(data[offset + y * stride:offset + y * stride + used] for y in order)
+    buf = b"".join(data[offset + y * stride:offset + y * stride + used]
+                   for lo, hi in _bands(h, deadline) for y in order[lo:hi])
+    _check_time(deadline)
     out = bytearray(b"\xff") * (w * h * 4)
     out[0::4], out[1::4], out[2::4] = buf[2::step], buf[1::step], buf[0::step]
     if step == 4 and max(buf[3::4]):             # all zero: the byte is unused
@@ -724,24 +840,28 @@ def decode_bmp(data):
 # --------------------------------------------------------------------------- #
 # PNM
 # --------------------------------------------------------------------------- #
+_PNM_SPACE = re.compile(rb"\s*")
+_PNM_COMMENT = re.compile(rb"[^\r\n]*")
+_PNM_DIGITS = re.compile(rb"[0-9]*")
+
+
 @_guarded
-def decode_pnm(data):
+def decode_pnm(data, deadline):
     """A ``Bitmap`` from a binary PGM (``P5``) or PPM (``P6``) file."""
     magic = data[:2]
     if magic not in (b"P5", b"P6"):
         raise ImageError("not a binary PGM/PPM file")
     pos, fields = 2, []
     while len(fields) < 3:
-        while pos < len(data) and data[pos:pos + 1].isspace():
-            pos += 1
+        if deadline is not None:
+            _check_time(deadline)
+        pos = _PNM_SPACE.match(data, pos).end()
         if data[pos:pos + 1] == b"#":
-            while pos < len(data) and data[pos:pos + 1] not in (b"\n", b"\r"):
-                pos += 1
+            pos = _PNM_COMMENT.match(data, pos).end()
             continue
         start = pos
-        while pos < len(data) and data[pos:pos + 1].isdigit():
-            pos += 1
-        if pos == start:
+        pos = _PNM_DIGITS.match(data, pos).end()
+        if not 0 < pos - start <= 4300:         # Python's own limit for int()
             raise ImageError("bad PNM header")
         fields.append(int(data[start:pos]))
     w, h, maxval = fields
@@ -756,8 +876,9 @@ def decode_pnm(data):
     if len(raster) < count * (2 if wide else 1):
         raise ImageError("truncated PNM file")
     if wide:
-        raster = bytes((raster[i] << 8 | raster[i + 1]) * 255 // maxval
-                       for i in range(0, len(raster), 2))
+        raster = b"".join(bytes((raster[i] << 8 | raster[i + 1]) * 255 // maxval
+                                for i in range(lo * 2, hi * 2, 2))
+                          for lo, hi in _bands(count, deadline))
     elif maxval != 255:
         raster = raster.translate(bytes(min(255, v * 255 // maxval) for v in range(256)))
     out = bytearray(b"\xff") * (w * h * 4)
@@ -765,6 +886,7 @@ def decode_pnm(data):
         out[0::4], out[1::4], out[2::4] = raster[0::3], raster[1::3], raster[2::3]
     else:
         out[0::4] = out[1::4] = out[2::4] = raster
+    _check_time(deadline)
     return Bitmap(w, h, out)
 
 
@@ -862,12 +984,20 @@ def _idct(c):
     return out
 
 
-def _jpeg_segments(data, pos):
+_JPEG_FILL = re.compile(rb"\xff*")
+
+
+def _jpeg_segments(data, pos, deadline=None):
     """The entropy-coded data of a scan starting at ``pos``: the pieces
     between restart markers, byte stuffing removed, and where the scan
     ends (at the next real marker, or the end of the file)."""
     pieces, start, at, size = [], pos, pos, len(data)
+    turns = 0
     while True:
+        if deadline is not None:
+            turns += 1
+            if not turns & 4095:
+                _check_time(deadline)
         at = data.find(b"\xff", at)
         if at < 0 or at + 1 >= size:
             end = size
@@ -888,7 +1018,8 @@ def _jpeg_segments(data, pos):
     return pieces, end
 
 
-def _jpeg_scan(pieces, shape, across, total, restart, comps, zz=_ZIGZAG, idct=_idct):
+def _jpeg_scan(pieces, shape, across, total, restart, comps, zz=_ZIGZAG, idct=_idct,
+               deadline=None):
     """Decode the scan's ``total`` MCUs, ``across`` to a row. ``shape`` lists
     the data units of one MCU as ``(component, h, v, hx, vy)``: the unit sits
     at block ``(mx * h + hx, my * v + vy)`` of its component. ``comps`` is
@@ -909,6 +1040,8 @@ def _jpeg_scan(pieces, shape, across, total, restart, comps, zz=_ZIGZAG, idct=_i
         acc = nbits = starved = 0
         pred = [0] * len(comps)
         for m in range(done, min(total, done + per_piece)):
+            if deadline is not None and not m & 15:
+                _check_time(deadline)
             my, mx = divmod(m, across)
             for ci, uh, uv, hx, vy in shape:
                 bx, by = mx * uh + hx, my * uv + vy
@@ -1009,7 +1142,7 @@ _CR_G = [int(round(-0.714136 * (i - 128))) for i in range(256)]
 
 
 @_guarded
-def decode_jpeg(data):
+def decode_jpeg(data, deadline):
     """A ``Bitmap`` from the bytes of a baseline JPEG file: 8-bit, greyscale
     or YCbCr, any sampling with whole-number ratios, restart markers,
     interleaved or one scan per component. Progressive, lossless,
@@ -1030,14 +1163,17 @@ def decode_jpeg(data):
         return built[raw]
     restart, adobe, scanned = 0, None, set()
     while pos < size:
+        if deadline is not None:
+            _check_time(deadline)
         if data[pos] != 0xFF:
             raise ImageError("JPEG file is damaged (no marker where one is due)")
-        while pos < size and data[pos] == 0xFF:
-            pos += 1
+        pos = _JPEG_FILL.match(data, pos).end()
         if pos >= size:
             break
         marker = data[pos]
         pos += 1
+        if marker == 0:
+            raise ImageError("JPEG file is damaged (marker 0 outside a scan)")
         if marker == 0xD9:
             break
         if marker == 0x01 or 0xD0 <= marker <= 0xD7:
@@ -1051,6 +1187,8 @@ def decode_jpeg(data):
         pos += length
         if marker == 0xDB:
             while seg:
+                if deadline is not None:
+                    _check_time(deadline)
                 wide, tq = seg[0] >> 4, seg[0] & 15
                 need = 129 if wide else 65
                 if len(seg) < need:
@@ -1098,6 +1236,8 @@ def decode_jpeg(data):
                              "hierarchical coding) is not supported")
         elif marker == 0xC4:
             while seg:
+                if deadline is not None:
+                    _check_time(deadline)
                 if len(seg) < 17:
                     raise ImageError("truncated JPEG Huffman table")
                 kind, tid = seg[0] >> 4, seg[0] & 15
@@ -1148,13 +1288,15 @@ def decode_jpeg(data):
                          for k, index in enumerate(chosen)
                          for vy in range(comps[index]["v"])
                          for hx in range(comps[index]["h"])]
-            pieces, pos = _jpeg_segments(data, pos)
-            _jpeg_scan(pieces, shape, across, total, restart, state)
+            pieces, pos = _jpeg_segments(data, pos, deadline)
+            _check_time(deadline)
+            _jpeg_scan(pieces, shape, across, total, restart, state, deadline=deadline)
     if frame is None:
         raise ImageError("JPEG file has no image")
     w, h, comps, hmax, vmax, _mcux, _mcuy = frame
     if len(scanned) != len(comps):
         raise ImageError("JPEG file is missing image data")
+    _check_time(deadline)
     if _core is not None:
         rgba = _core.jpeg_rgba(
             [(c["plane"], c["stride"], hmax // c["h"], vmax // c["v"]) for c in comps],
@@ -1168,6 +1310,8 @@ def decode_jpeg(data):
         need = -(-w // hf)
         rows, last, line = [], -1, b""
         for y in range(h):
+            if deadline is not None and not y & 63:
+                _check_time(deadline)
             sy = y // vf
             if sy != last:
                 src = plane[sy * stride:sy * stride + need]
@@ -1189,27 +1333,198 @@ def decode_jpeg(data):
     else:
         y, cb, cr = full
         clamp = _CLAMP.__getitem__
-        out[0::4] = bytes(map(clamp, map(add, y, map(_CR_R.__getitem__, cr))))
-        out[1::4] = bytes(map(clamp, map(add, map(add, y, map(_CB_G.__getitem__, cb)),
-                                         map(_CR_G.__getitem__, cr))))
-        out[2::4] = bytes(map(clamp, map(add, y, map(_CB_B.__getitem__, cb))))
+        for lo, hi in _bands(w * h, deadline):
+            y1, b1, r1 = y[lo:hi], cb[lo:hi], cr[lo:hi]
+            at, end = lo * 4, hi * 4
+            out[at:end:4] = bytes(map(clamp, map(add, y1, map(_CR_R.__getitem__, r1))))
+            out[at + 1:end:4] = bytes(map(clamp, map(
+                add, map(add, y1, map(_CB_G.__getitem__, b1)), map(_CR_G.__getitem__, r1))))
+            out[at + 2:end:4] = bytes(map(clamp, map(add, y1, map(_CB_B.__getitem__, b1))))
     return Bitmap(w, h, out)
 
 
 # --------------------------------------------------------------------------- #
-def decode(data):
-    """A ``Bitmap`` from the bytes of a picture file, by its signature."""
+# SVG, by the optional module console_ui_svg (rust/conui-svg) in a process of
+# its own (_svg.py)
+# --------------------------------------------------------------------------- #
+#: Interface of the module this console_ui expects; keep in step with
+#: ``SVG_ABI`` in ``rust/conui-svg/src/lib.rs``.
+SVG_ABI = 1
+#: The time one drawing has when the caller names no deadline: a widget that is
+#: given an SVG draws it on the thread of the user interface.
+SVG_SECONDS = 3.0
+#: How far into a file its root element is looked for.
+SVG_HEAD = 65536
+_SVG_ROOT = re.compile(rb"<(?:[A-Za-z_][\w.-]{0,63}:)?svg[\s/>]")
+_SVG_SPACE = re.compile(rb"\s*")
+_SVG_DTD = re.compile(rb"[\"'\[\]>]|<!--|<\?")
+
+
+def _after_doctype(head, at):
+    """Where the DOCTYPE that begins at ``at`` ends, or -1."""
+    inside = False
+    while True:
+        found = _SVG_DTD.search(head, at)
+        if not found:
+            return -1
+        token, at = found.group(), found.end()
+        if token == b">" and not inside:
+            return at
+        if token in (b"[", b"]"):
+            inside = token == b"["
+        elif token != b">":
+            end = {b"<!--": b"-->", b"<?": b"?>"}.get(token, token)
+            at = head.find(end, at) + len(end)
+            if at < len(end):
+                return -1
+
+
+def is_svg(data):
+    """Is this the beginning of an SVG file? It is by its content: UTF-8 text
+    whose first element is ``svg``. Looks at ``SVG_HEAD`` bytes at most."""
+    head = bytes(data[:SVG_HEAD])
+    at = 3 if head[:3] == b"\xef\xbb\xbf" else 0
+    while True:
+        at = _SVG_SPACE.match(head, at).end()
+        if head.startswith(b"<!DOCTYPE", at):
+            at = _after_doctype(head, at + 9)
+        elif head.startswith((b"<?", b"<!--"), at):
+            end = b"?>" if head[at + 1:at + 2] == b"?" else b"-->"
+            at = head.find(end, at + 2)
+            at = at + len(end) if at >= 0 else -1
+        else:
+            return _SVG_ROOT.match(head, at) is not None
+        if at < 0:
+            return False
+
+
+def svg_missing():
+    """Why no SVG can be drawn here, ``""`` when one can: is the module there,
+    and can a process be started? Loads nothing and starts nothing, so whether
+    the module works and has this interface is only known by the first SVG."""
+    from . import _svg
+    return _svg.missing()
+
+
+class Drawing(Bitmap):
+    """The ``Bitmap`` of a file that is drawn, an SVG: at the size it was
+    asked for, ``at()`` any other, and ``part()`` a part of it.
+
+    ``own`` is the size the file names, ``(w, h)`` as floats. ``note`` says
+    what of the file is not drawn, ``""`` when that is nothing. ``slow`` is
+    true once one of the two was not done in time."""
+
+    __slots__ = ("source", "own", "note", "_slow", "_last", "_starting", "_turn")
+
+    def __init__(self, w, h, data, source, own, note=""):
+        super().__init__(w, h, data)
+        self.source, self.own, self.note = source, own, note
+        self._last = None, None             # what was asked last, and the answer
+        self._turn = 0
+        self.slow = False
+
+    @property
+    def slow(self):
+        if self._starting:
+            # Only the helper process was not there. It takes no longer now.
+            from . import _svg
+            if _svg.ready():
+                self.slow = False
+                self._turn += 1
+        return self._slow
+
+    @slow.setter
+    def slow(self, value):
+        self._slow, self._starting = value, False
+
+    @property
+    def turn(self):
+        """Another number once a start of the helper is over that a drawing did
+        not wait for."""
+        self.slow                           # this finds out about it
+        return self._turn
+
+    def tell(self, app):
+        """Have ``app`` draw another frame when the helper is ready, if this
+        waits for it."""
+        if self.slow and self._starting:
+            from . import _svg
+            _svg.tell(app)
+
+    def at(self, w, h, *, deadline=None):
+        """The whole picture drawn on ``w`` x ``h`` pixels, with the same
+        proportions but smaller past ``MAX_PIXELS``. This one when it cannot
+        be drawn by ``deadline``."""
+        w, h = max(1, int(w)), max(1, int(h))
+        if w * h > MAX_PIXELS:
+            over = (w * h / MAX_PIXELS) ** 0.5
+            w, h = max(1, int(w / over)), max(1, int(h / over))
+        if (w, h) == (self.w, self.h):
+            return self
+        return self.part(w, h, 0, 0, w, h, deadline=deadline) or self
+
+    def part(self, fw, fh, x, y, w, h, *, deadline=None):
+        """``w`` x ``h`` pixels from ``x``, ``y`` on of the whole picture as it
+        is on ``fw`` x ``fh`` pixels, however many those are. The last one is
+        kept. None when it cannot be drawn by ``deadline``; then neither this
+        nor ``at()`` tries again. (They do when the helper process had to be
+        started first, which a deadline of less than a second does not allow.)
+        """
+        asked = fw, fh, x, y, w, h
+        if not self.slow and self._last[0] != asked:
+            sx, sy = self.own[0] / fw, self.own[1] / fh
+            try:
+                self._last = asked, _draw_svg(self.source, (w, h),
+                                              (x * sx, y * sy, w * sx, h * sy), deadline)
+            except ImageError as error:
+                self.slow, self._last = True, (None, None)
+                self._starting = getattr(error, "starting", False)
+        return None if self.slow else self._last[1]
+
+
+def _draw_svg(data, size, part, deadline):
+    """A ``Drawing``, or ``ImageError`` whatever becomes of the helper."""
+    from . import _svg
+    seconds = SVG_SECONDS if deadline is None else deadline - time.monotonic()
+    try:
+        got = _svg.draw(data, size, part, seconds, SVG_ABI)
+    except Exception:
+        raise ImageError("SVG cannot be drawn") from None
+    if isinstance(got, str):
+        error = ImageError(got)
+        error.starting = got == _svg.STARTING
+        raise error
+    w, h, pixels, own_w, own_h, no_text, no_pictures = got
+    notes = ["text of this picture is not drawn"] if no_text else []
+    if no_pictures:
+        notes.append("pictures inside it are not drawn")
+    return Drawing(w, h, pixels, data, (own_w, own_h), ", ".join(notes))
+
+
+def decode_svg(data, *, deadline=None, size=None):
+    """A ``Drawing`` from the bytes of an SVG file, at its own size or as large
+    as goes into ``size``, ``(w, h)`` in pixels. Without a ``deadline`` it has
+    ``SVG_SECONDS``."""
+    return _draw_svg(bytes(data), size, None, deadline)
+
+
+# --------------------------------------------------------------------------- #
+def decode(data, *, deadline=None, size=None):
+    """A ``Bitmap`` from the bytes of a picture file, by its signature.
+    ``size`` as for ``load``."""
     data = bytes(data)
     if data[:8] == _PNG_SIG:
-        return decode_png(data)
+        return decode_png(data, deadline=deadline)
     if data[:2] == b"BM":
-        return decode_bmp(data)
+        return decode_bmp(data, deadline=deadline)
     if data[:2] in (b"P5", b"P6"):
-        return decode_pnm(data)
+        return decode_pnm(data, deadline=deadline)
     if data[:2] == b"\xff\xd8":
-        return decode_jpeg(data)
+        return decode_jpeg(data, deadline=deadline)
     if data[:4] == b"GIF8":
-        return decode_gif(data)
+        return decode_gif(data, deadline=deadline)
+    if is_svg(data):
+        return decode_svg(data, deadline=deadline, size=size)
     raise ImageError("unknown image format")
 
 
@@ -1224,20 +1539,29 @@ def _read(source):
         raise ImageError("cannot read %s: %s" % (ascii(source), e))
 
 
-def load(source):
+def load(source, *, deadline=None, size=None):
     """A ``Bitmap`` from ``source``: a ``Bitmap`` (returned as is), the
-    bytes of a picture file, or a path to one. The first frame of a GIF."""
+    bytes of a picture file, or a path to one. The first frame of a GIF.
+
+    ``deadline`` is a ``time.monotonic()`` value. Decoding that is not done
+    by then raises ``ImageError("picture takes too long to decode")``.
+    Reading the file from its path does not count. Without one an SVG has
+    ``SVG_SECONDS``, the other formats have no end.
+
+    ``size``, ``(w, h)`` in pixels, is for a file that is drawn (SVG): as
+    large as goes into that box. The other formats have the size they have."""
     if isinstance(source, Bitmap):
         return source
-    return decode(_read(source))
+    return decode(_read(source), deadline=deadline, size=size)
 
 
-def load_frames(source):
+def load_frames(source, *, deadline=None, size=None):
     """Every frame of ``source`` as ``[(Bitmap, delay_seconds), ...]``: all
-    the frames of a GIF, one frame with delay 0 for anything else."""
+    the frames of a GIF, one frame with delay 0 for anything else.
+    ``deadline`` and ``size`` as for ``load``."""
     if isinstance(source, Bitmap):
         return [(source, 0.0)]
     data = _read(source)
     if data[:4] == b"GIF8":
-        return decode_gif_frames(data)
-    return [(decode(data), 0.0)]
+        return decode_gif_frames(data, deadline=deadline)
+    return [(decode(data, deadline=deadline, size=size), 0.0)]

@@ -183,15 +183,15 @@ class SystemMenuTests(_Base):
 
     def test_items_are_the_stock_seven(self):
         app = demo.build(*SIZE, static=True)
-        self.assertEqual(app.menus()[-1][0], App.SYSTEM_MENU_LABEL)   # last, after nav's
+        self.assertEqual(app.menus()[0][0], App.SYSTEM_MENU_LABEL)    # first, before nav's
         labels = [parse_hotkey(it["label"])[0]
                   for it in app.system_menu_items() if not it.get("sep")]
         self.assertEqual(labels, self._labels())
 
     def test_menu_opens_through_the_harness(self):
         app = demo.build(*SIZE, static=True)
-        # F10 opens the first menu; one step left of it is the system menu.
-        frames = Harness(app, size=SIZE).run([["F10"], ["LEFT"]], max_ticks=2)
+        # F10 opens the first menu: the system menu.
+        frames = Harness(app, size=SIZE).run([["F10"], ["RIGHT", "LEFT"]], max_ticks=2)
         rows = []
         for label in self._labels():
             pos = frames[1].find(label)
@@ -204,7 +204,7 @@ class SystemMenuTests(_Base):
     def test_about_shows_version_and_python(self):
         app = demo.build(*SIZE, static=True)
         hk = parse_hotkey(i18n.t("menu.about"))[2]
-        frames = Harness(app, size=SIZE).run([["F10"], ["LEFT"], [hk]], max_ticks=2)
+        frames = Harness(app, size=SIZE).run([["F10"], ["RIGHT", "LEFT"], [hk]], max_ticks=2)
         box = frames[2]
         self.assertIsNotNone(box.find(i18n.t("menu.about.title")))
         self.assertIsNotNone(box.find(console_ui.__version__))
@@ -237,7 +237,7 @@ class SystemMenuTests(_Base):
         self.assertEqual(DEMO_LANGS, ["en", "hu", "de", "es", "fr"])
         self.assertEqual(sorted(code for code, _ in app.languages()), sorted(DEMO_LANGS))
         hk = parse_hotkey(i18n.t("menu.language"))[2]
-        frames = Harness(app, size=SIZE).run([["F10"], ["LEFT"], [hk]], max_ticks=2)
+        frames = Harness(app, size=SIZE).run([["F10"], ["RIGHT", "LEFT"], [hk]], max_ticks=2)
         box = frames[2]
         self.assertIsNotNone(box.find(i18n.t("menu.language.title")))
         names = dict(i18n.available())
