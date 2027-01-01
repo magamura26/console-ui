@@ -8,12 +8,13 @@ of the screen (the menu bar, table heads, your own sidebar) beyond the 35 roles,
 a terminal emulator widget and file widgets that handle files of any size. Every glyph is a real character and
 every colour is a 24-bit ANSI escape; it works on a bare TTY.
 
-This repository holds six installable packages:
+This repository holds seven installable packages:
 
 | package | directory | what it is |
 |---|---|---|
 | `console-ui` | [`console_ui/`](console_ui/) | the framework, pure Python, standard library only |
 | `console-ui-core` | [`rust/`](rust/) | optional Rust accelerator for the hot paths; same output byte for byte |
+| `console-ui-svg` | [`rust/`](rust/) | optional compiled module that draws SVG pictures; the framework works without it |
 | `conmux` | [`apps/conmux/`](apps/conmux/) | a tmux-class terminal multiplexer built on the framework (Linux only) |
 | `connav` | [`apps/connav/`](apps/connav/) | a dual-pane file manager with its own Rust file engine (Linux and Windows) |
 | `convu` | [`apps/convu/`](apps/convu/) | a tabbed viewer and text editor with live Markdown preview, hex inspection and comparisons |
