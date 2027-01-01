@@ -203,6 +203,59 @@ class Shell(Base):
             self.assertIsNone(term.alone())
         self.assertIs(term.alone(), True)
 
+    @unittest.skipUnless(WINDOWS, "a job object")
+    def test_the_end_of_all_takes_the_oldest_first(self):
+        """A program, its child and the child of that: each is ended and
+        waited for before the one it started, and none is left."""
+        from console_ui import _conpty
+        inner = "import subprocess, sys; subprocess.Popen([sys.executable, '-c', 'input()'], " \
+                "stdin=subprocess.PIPE); print('up', flush=True); input()"
+        code = ("import subprocess, sys\n"
+                "kid = subprocess.Popen([sys.executable, '-c', %r], stdin=subprocess.PIPE, "
+                "stdout=subprocess.PIPE)\n"
+                "kid.stdout.readline(); print('three', flush=True); input()" % inner)
+        term = self.start(_one_py(code))
+        ended, real = [], _conpty._winapi.TerminateProcess
+
+        def end(process, status):
+            # what was ended before must be gone by now
+            gone = [_conpty._winapi.WaitForSingleObject(one, 0) == 0 for _age, one in ended]
+            copy = _conpty._winapi.DuplicateHandle(
+                _conpty._winapi.GetCurrentProcess(), process, _conpty._winapi.GetCurrentProcess(),
+                0, False, _conpty._winapi.DUPLICATE_SAME_ACCESS)
+            ended.append((_conpty._born(process), copy))
+            self.assertTrue(all(gone))
+            return real(process, status)
+
+        def script():
+            yield lambda: "three" in self.text(term.view)
+            me = _conpty._winapi.GetCurrentProcess()
+            # (a handle of our own: the terminal closes its one when the program is gone)
+            job = _conpty._winapi.DuplicateHandle(me, term._term._job, me, 0, False,
+                                                  _conpty._winapi.DUPLICATE_SAME_ACCESS)
+            found = _conpty._JobList()
+
+            def empty():
+                return bool(_conpty._api.QueryInformationJobObject(
+                    job, 3, _conpty.C.byref(found), _conpty.C.sizeof(found), None)
+                ) and found.listed == 0
+            try:
+                with mock.patch.object(_conpty._winapi, "TerminateProcess", end):
+                    term._term._terminate()
+                yield empty
+                yield lambda: self.exits
+            finally:
+                _conpty._winapi.CloseHandle(job)
+        try:
+            self.drive(script())
+            ages = [age for age, _one in ended]
+            self.assertGreaterEqual(len(ages), 3)
+            self.assertEqual(ages, sorted(ages))
+            self.assertNotIn(0, ages)
+        finally:
+            for _age, one in ended:
+                _conpty._winapi.CloseHandle(one)
+
     def test_the_last_output_is_shown_before_the_exit_is_reported(self):
         for i in range(5):
             del self.exits[:]

@@ -24,6 +24,16 @@ so any end of this process does it. Once the program itself has gone the job
 lets go, and a window it had opened (``start notepad``) lives on. Without a
 job (a parent job can forbid it) an atexit handler ends the program.
 
+Ending a job (``_end_job``). TerminateJobObject names no order in which the
+processes end, and a program whose helper ends first can go on with an empty
+answer from it: an ``ssh`` with a program that brings its password would send
+an empty one. So the processes are ended one by one, the oldest first, and
+each is waited for: a process is older than what it started. That is done
+again until none is left that can be opened, then the job is terminated. The
+``conhost.exe`` of the system folder is left for that last step: when a
+console ends, its programs are ended in no order. All of it has one deadline,
+after which the job is terminated at once.
+
 Finding the program. CreateProcess looks for a bare name in the current
 directory before PATH, and that can be a folder of anybody's files. It never
 gets to search here: ``_find`` names the file, and a program is started by
@@ -86,6 +96,15 @@ class _JobIds(C.Structure):
     _fields_ = [("assigned", W.DWORD), ("listed", W.DWORD), ("ids", C.c_size_t * 1)]
 
 
+#: Processes that one list of a job has room for; the next list has the rest.
+LISTED_MOST = 1024
+
+
+class _JobList(C.Structure):
+    # JOBOBJECT_BASIC_PROCESS_ID_LIST with room for LISTED_MOST ids.
+    _fields_ = [("assigned", W.DWORD), ("listed", W.DWORD), ("ids", C.c_size_t * LISTED_MOST)]
+
+
 def _kernel32():
     """kernel32 with the types of what is called here, on an instance of
     its own (``ctypes.windll`` is shared by the whole process)."""
@@ -107,6 +126,11 @@ def _kernel32():
              (W.HANDLE, C.c_int, ptr, W.DWORD, C.POINTER(W.DWORD))),
             ("AssignProcessToJobObject", W.BOOL, (W.HANDLE, W.HANDLE)),
             ("TerminateJobObject", W.BOOL, (W.HANDLE, W.UINT)),
+            ("IsProcessInJob", W.BOOL, (W.HANDLE, W.HANDLE, C.POINTER(W.BOOL))),
+            ("GetProcessTimes", W.BOOL, (W.HANDLE, ptr, ptr, ptr, ptr)),
+            ("QueryFullProcessImageNameW", W.BOOL,
+             (W.HANDLE, W.DWORD, W.LPWSTR, C.POINTER(W.DWORD))),
+            ("GetSystemDirectoryW", W.UINT, (W.LPWSTR, W.UINT)),
             ("CreatePseudoConsole", C.c_long,
              (_Coord, W.HANDLE, W.HANDLE, W.DWORD, C.POINTER(W.HANDLE))),
             ("ResizePseudoConsole", C.c_long, (W.HANDLE, _Coord)),
@@ -125,8 +149,73 @@ _live = set()
 
 @atexit.register
 def _end_live():
+    until = time.monotonic() + KILL_SECS        # one deadline for all of them
     for shell in list(_live):
-        shell._terminate()
+        shell._terminate(until=until)
+
+
+def _same(path):
+    return os.path.normcase(path.replace("/", "\\"))
+
+
+def _console_image():
+    """The path of the program that is the console of others, "" when the
+    system does not say. Nothing is looked up on a disk."""
+    folder = C.create_unicode_buffer(32768)
+    n = _api.GetSystemDirectoryW(folder, len(folder))
+    return _same(folder.value + "\\conhost.exe") if 0 < n < len(folder) else ""
+
+
+def _image(process):
+    """The full path of the program of an open process, "" when unknown."""
+    path, n = C.create_unicode_buffer(32768), W.DWORD(32768)
+    return _same(path.value) if _api.QueryFullProcessImageNameW(process, 0, path, C.byref(n)) else ""
+
+
+def _born(process):
+    """When an open process was made; 0 when the system does not say, and
+    that one goes first."""
+    times = (W.FILETIME * 4)()
+    if not _api.GetProcessTimes(process, *(C.byref(one) for one in times)):
+        return 0
+    return times[0].dwHighDateTime << 32 | times[0].dwLowDateTime
+
+
+def _end_job(job, until):
+    """End every process of ``job``, the oldest first and each waited for
+    (module text), until ``until`` (``time.monotonic()``) at the latest."""
+    console = _console_image()
+    while time.monotonic() < until:
+        found = _JobList()
+        # 3: JobObjectBasicProcessIdList; 234: there are more than have room
+        if not _api.QueryInformationJobObject(job, 3, C.byref(found), C.sizeof(found),
+                                              None) and C.get_last_error() != 234:
+            break
+        others = []
+        for pid in found.ids[:min(found.listed, LISTED_MOST)]:
+            try:
+                # TERMINATE | SYNCHRONIZE | QUERY_LIMITED_INFORMATION
+                process = _winapi.OpenProcess(0x101001, False, pid)
+            except OSError:
+                continue                # gone, or not ours to end: the last step has it
+            inside = W.BOOL()
+            # (a number can have gone to a process that is not in the job)
+            if (_api.IsProcessInJob(process, job, C.byref(inside)) and inside.value
+                    and _image(process) != console):
+                others.append((_born(process), process))
+            else:
+                _winapi.CloseHandle(process)
+        if not others:
+            break
+        for _when, process in sorted(others):
+            try:
+                _winapi.TerminateProcess(process, 1)
+            except OSError:
+                pass                    # it is exiting by itself
+            left = max(0, int((until - time.monotonic()) * 1000))
+            _winapi.WaitForSingleObject(process, left)
+            _winapi.CloseHandle(process)
+    _api.TerminateJobObject(job, 1)
 
 
 def _limit(job, flags, memory=0, processes=0):
@@ -431,13 +520,14 @@ class WindowsShell:
         if not self._gone.wait(KILL_SECS):
             self._terminate(False)
 
-    def _terminate(self, all_of_them=True):
-        """End the program now, with everything in its job or alone."""
+    def _terminate(self, all_of_them=True, until=None):
+        """End the program now, with everything in its job (in the order of
+        ``_end_job``, until ``until`` or for KILL_SECS) or alone."""
         with self._lock:
             if self._process is None:
                 return
             if all_of_them and self._job:
-                _api.TerminateJobObject(self._job, 1)
+                _end_job(self._job, time.monotonic() + KILL_SECS if until is None else until)
                 return
             try:
                 _winapi.TerminateProcess(self._process, 1)

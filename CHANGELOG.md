@@ -3,6 +3,8 @@
 ## Unreleased
 
 - ConNAV: in the attributes dialog of a Linux file, the reason why a flag cannot be changed is shown whole in German and Hungarian too. Where the names of the boxes leave no room beside them, it stands in the title of the line above; the dialog is no taller.
+- `ShellTerminal` on Windows: when the app ends with a program still running in a terminal, the processes of that terminal are ended one by one, the oldest first, and each is waited for, within one second for all terminals. Before, the system ended them in no order, and a program whose helper went first could go on with an empty answer from it: an `ssh` with a program that brings its password could send an empty one.
+- ConNAV: the README names what a given-up connect does not reach on Windows.
 
 ## 1.2.0
 

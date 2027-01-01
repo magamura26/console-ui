@@ -42,7 +42,8 @@
 //! 3. that is done again until the list has none but those two. What was born
 //!    after a list was taken is in the next one. A helper starts nothing, and
 //!    the console of a process nothing either, so after the last list nothing
-//!    is born;
+//!    is born. (A `conhost.exe` that somebody started by hand can start one
+//!    program. That one is in the job too, and the next step ends it);
 //! 4. the job is terminated, which ends the helpers, the console, and what
 //!    could not be opened.
 //!
